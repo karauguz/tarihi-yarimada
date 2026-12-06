@@ -1,0 +1,10 @@
+# büyük ham OSM indirmeleri (sorgular osm_raw/q_*.txt içinde)
+osm_raw/*.json
+osm_raw/names.txt
+
+# yerel ayarlar
+.claude/settings.local.json
+__pycache__/
+*.pyc
+.DS_Store
+Thumbs.db
