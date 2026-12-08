@@ -89,6 +89,8 @@ Bu sistemler `mmo.js`'dedir ve çevrimdışı da çalışır; ilerleme kayda (`s
 
 Dokunmatik ekranlarda ekran düğmeleri otomatik çıkar.
 
+**Sürüş hissi** (`index.html` `carPhys`): araçlar oyun için gerçeğinden çevik. Egeya 0-100'ü 4,1 sn'de yapar, 100 km/s'ten 2,1 sn ve 29 m'de durur. Direksiyon 0,1 sn'de %66 kırılır; Egeya 36 km/s'te ~5 m, 72 km/s'te ~13 m yarıçapla döner. Yavaşta (4,5 m/s altı) dönüş hızı azalır, araç olduğu yerde dönmez. El freninde arka kayar. Galerideki 0-100 süresi aynı fizikle hesaplanır.
+
 ## Dosyalar
 
 | Dosya | İçerik |
