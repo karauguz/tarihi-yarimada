@@ -1,6 +1,8 @@
-# Tarihi Yarımada
+# İstanbulmaca
 
 İstanbul'un Tarihi Yarımada'sında (Eminönü, Sultanahmet, Fatih, Balat, Galata…) geçen, gerçek sokak haritası üzerinde serbest dolaşımlı bir tarayıcı oyunu. Three.js ile 3D, ayrıca 2D kuşbakışı görünümü var.
+
+Oyunun eski çalışma adı "Tarihi Yarımada"ydı; depo ve yayın adresi bu adla (`tarihi-yarimada`) duruyor.
 
 ## Oynamak
 

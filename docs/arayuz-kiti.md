@@ -53,7 +53,7 @@ Dokunmatikte konumlar `mobil.js`'deki gibi kalır; yalnızca görünüş değiş
 
 | Dosya | Boyut | Model | Kullanım |
 |---|---|---|---|
-| `logo.png` | 720×447, saydam | GPT Image 2.6 | krom kamyon yazısı logo, ilk İ'nin noktası nazar boncuğu |
+| `logo.png` | 960×343, saydam | GPT Image 2.6 | "İSTANBULMACA" krom kamyon yazısı, İ'nin noktası nazar boncuğu |
 | `kapak.jpg` | 1920×1086 | GPT Image 2.6 | başlık ekranının ana sahnesi: taksici, kurye, polis ve çaylı kız, arkada Galata |
 | `yukleme1.jpg` | 1600×893 | Nano Banana 2.1 | dört karakter Galata Köprüsü'nde, gün batımı |
 | `yukleme2.jpg` | 1600×893 | Nano Banana 2.1 | taksici, çay, dikiz aynasında nazar, simit arabası |
@@ -76,9 +76,9 @@ Her sahnede karakterler sağ yarıya konur, sol taraf sade bırakılır; menü v
 **Kapak ve logo:** GPT Image 2.6 (max, 2k), görsel başına 7 kredi.
 
 - Kapak aynı komutla, Nano Banana sürümüyle karşılaştırmak için üretildi; daha zengin çıktığı için bu seçildi.
-- Logo komutunun özeti: "TARİHİ YARIMADA", Türk kamyon ve dolmuş yazısı. Eğik kalın harfler, kromdan taksi sarısına geçen dolgu, neon kırmızı iç çizgi, kalın siyah dış çizgi, kobalt mavi 3B gölge. İlk İ'nin noktası küçük bir nazar boncuğu. Saydam zemin.
+- Logo komutunun özeti: tek satırda "İSTANBULMACA", Türk kamyon ve dolmuş yazısı. Eğik kalın harfler, kromdan taksi sarısına geçen dolgu, neon kırmızı iç çizgi, kalın siyah dış çizgi, kobalt mavi 3B gölge. İlk İ'nin noktası küçük bir nazar boncuğu. Saydam zemin.
 
-Bu turda 8 görsel üretildi, 31 kredi harcandı: 5 sahne × 2, 3 görsel × 7. Çini, emaye plaka ve pusula görselleri kaldırıldı.
+Bu turda 8 görsel üretildi, 31 kredi harcandı: 5 sahne × 2, 3 görsel × 7. Oyunun adı İstanbulmaca olunca logo, eski logo referans verilerek iki varyantla yeniden üretildi (14 kredi); tek satırlık sürüm seçildi, çünkü "İSTANBUL / MACA" diye bölününce kelime oyunu kayboluyor. Çini, emaye plaka ve pusula görselleri kaldırıldı.
 
 Yeni bir görsel üretirken aynı dili koru. Adımlar `.claude/skills/arayuz-gorseli/SKILL.md` içinde.
 

@@ -119,7 +119,7 @@ body:not(.touch) #ytchase{left:auto;right:24px;bottom:auto;top:210px;width:300px
 #screen.kapak .panel{background:none;box-shadow:none;-webkit-backdrop-filter:none;backdrop-filter:none;text-align:left!important;max-width:min(520px,92vw)!important;
  margin-left:max(5vw,20px);max-height:96vh;overflow:auto;scrollbar-width:none;padding:6px 0;display:flex;flex-direction:column;align-items:flex-start;gap:8px}
 #screen.kapak .panel>br{display:none}
-#screen.kapak .logo{width:min(470px,80vw,56vh);height:auto;display:block;filter:drop-shadow(0 12px 24px rgba(0,0,0,.6));margin:0 0 4px}
+#screen.kapak .logo{width:min(540px,86vw,140vh);height:auto;display:block;filter:drop-shadow(0 12px 24px rgba(0,0,0,.6));margin:0 0 4px}
 #screen.kapak .sub{color:var(--ak);text-shadow:1px 1px 2px #000;font-size:18px;margin:2px 0 10px!important}
 #screen.kapak .btn{margin:0;min-width:250px;text-align:left;font-size:17px!important;padding:12px 24px 11px!important}
 #screen.kapak .btn.dark{background:rgba(245,241,232,.16);color:var(--ak);font-size:15px!important}
@@ -127,7 +127,7 @@ body:not(.touch) #ytchase{left:auto;right:24px;bottom:auto;top:210px;width:300px
 #screen.kapak .sub:last-child{font-size:13px;color:var(--soluk);margin-top:10px!important}
 @media (orientation:portrait){#screen.kapak{background:linear-gradient(0deg,rgba(8,9,12,.96) 0%,rgba(8,9,12,.86) 48%,rgba(8,9,12,0) 78%);align-items:flex-end}
  #screen.kapak .panel{margin:0 0 4vh 20px;max-width:calc(100vw - 40px)!important}#vitrin div{background-position:68% center}}
-@media (max-height:520px){#screen.kapak .logo{width:min(300px,62vh)}#screen.kapak .sub{font-size:15px;margin:0 0 4px!important}
+@media (max-height:520px){#screen.kapak .logo{width:min(380px,100vh)}#screen.kapak .sub{font-size:15px;margin:0 0 4px!important}
  #screen.kapak .panel{gap:5px}#screen.kapak .btn{padding:8px 20px 7px!important;font-size:14px!important;min-width:200px}#screen.kapak .btn.dark{font-size:13px!important}}
 #loading{background:linear-gradient(90deg,rgba(8,9,12,.85),rgba(8,9,12,0) 60%),var(--yuk,none) center/cover var(--asfalt);
  align-items:flex-start;justify-content:flex-end;padding:0 0 9vh 6vw;font:400 34px var(--fd);letter-spacing:.01em;color:var(--taksi);
@@ -192,8 +192,10 @@ let son=NaN;(function don(){const a=-Math.PI/2-(typeof VROT==='number'?VROT:-Mat
 // başlık ekranı: sahneler 7 saniyede bir yavaşça değişir
 const scr=$('screen'),V=el('div','vitrin');V.setAttribute('aria-hidden','true');scr.before(V);
 const kat=SAHNE.map(u=>{const d=document.createElement('div');d.dataset.u=u;V.appendChild(d);return d;});
-let sira=0,zaman=null;
-function sahne(i){kat.forEach((d,j)=>{if(j===i){if(!d.style.backgroundImage)d.style.backgroundImage=`url(${d.dataset.u})`;d.classList.remove('on');void d.offsetWidth;d.classList.add('on');}else d.classList.remove('on');});
+let sira=0,zaman=null,ilk=true;
+function sahne(i){kat.forEach((d,j)=>{if(j===i){if(!d.style.backgroundImage)d.style.backgroundImage=`url(${d.dataset.u})`;d.classList.remove('on');
+  if(ilk){d.style.transition='none';ilk=false;requestAnimationFrame(()=>requestAnimationFrame(()=>{d.style.transition='';}));} // ilk sahne siyahtan belirmesin
+  void d.offsetWidth;d.classList.add('on');}else d.classList.remove('on');});
  const n=kat[(i+1)%kat.length];if(!n.style.backgroundImage)n.style.backgroundImage=`url(${n.dataset.u})`;}
 const kapakMi=()=>{const on=typeof MODE!=='undefined'&&MODE==='title'&&scr.classList.contains('on');scr.classList.toggle('kapak',on);V.classList.toggle('on',on);
  if(on&&!zaman){sahne(sira);zaman=setInterval(()=>{sira=(sira+1)%kat.length;sahne(sira);},7000);}

@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
-<title>Tarihi Yarımada</title>
+<title>İstanbulmaca</title>
 <style>
 html,body{margin:0;height:100%;background:#0d1418;overflow:hidden;font-family:"Trebuchet MS",Verdana,sans-serif;color:#f4efe4;user-select:none;-webkit-user-select:none}
 #c{display:block;position:fixed;inset:0}
@@ -163,7 +163,7 @@ body.touch #ytchase{bottom:auto;top:150px;left:12px;width:204px}body.touch .yt-f
 <div id="status"></div>
 <div id="osm">Harita verisi © OpenStreetMap katkıcıları</div>
 <div id="help">
-<h3>TARİHİ YARIMADA</h3>
+<h3>İSTANBULMACA</h3>
 <kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> / oklar: yürü · sür &nbsp;<kbd>Shift</kbd> koş<br>
 <kbd>E</kbd> araca bin / in · <b style="color:#ffd84a">!</b> işaretli kişiyle konuş &nbsp;<kbd>Space</kbd> el freni &nbsp;<kbd>Q</kbd> korna &nbsp;<kbd>R</kbd>/<kbd>Y</kbd> radyo<br>
 <kbd>F</kbd> yakındaki adamla kavga et &nbsp;<kbd>O</kbd> sohbet &nbsp;<kbd>Esc</kbd> menü<br><kbd>I</kbd> karakter &amp; eşyalar &nbsp;<kbd>G</kbd> yiyecekle can doldur<br><span style="color:#ff8c1e">⚠ Riskli semtlerde çeteler saldırır; geceleri daha sert. Yen, deneyim ve eşya topla.</span><br>
@@ -1158,7 +1158,7 @@ let isTouch=matchMedia('(pointer:coarse)').matches;
 const joy={id:null,ox:0,oy:0,x:0,y:0};
 const $=id=>document.getElementById(id),tbE=$('tbE'),joyBase=$('joybase'),joyKnob=$('joyknob');
 function enableTouch(){if(document.body.classList.contains('touch'))return;isTouch=true;document.body.classList.add('touch');
- helpEl.innerHTML='<h3>TARİHİ YARIMADA</h3>Ekranın <b>sol yarısında</b> parmağını sürükle: yürü / sür (arabayı gitmek istediğin yöne çevir). Sonuna kadar it: koş.<br><b>BİN/İN</b> · <b>FREN</b> el freni · <b>KORNA</b><br><b>GÖREV</b>: taksideyken müşteri al · <b>SAAT +1</b><br><span style="color:#41d0e8">Belirli saatlerde 3 motor çıkar; yetişirsen senin.</span><br><span style="color:#ffb04a">⚙ tamirhane · bej taşlı yollar trafiğe kapalı!</span>';}
+ helpEl.innerHTML='<h3>İSTANBULMACA</h3>Ekranın <b>sol yarısında</b> parmağını sürükle: yürü / sür (arabayı gitmek istediğin yöne çevir). Sonuna kadar it: koş.<br><b>BİN/İN</b> · <b>FREN</b> el freni · <b>KORNA</b><br><b>GÖREV</b>: taksideyken müşteri al · <b>SAAT +1</b><br><span style="color:#41d0e8">Belirli saatlerde 3 motor çıkar; yetişirsen senin.</span><br><span style="color:#ffb04a">⚙ tamirhane · bej taşlı yollar trafiğe kapalı!</span>';}
 if(isTouch)enableTouch();
 addEventListener('touchstart',()=>{enableTouch();audio();},{passive:true,once:true});
 const JR=55;
@@ -1327,7 +1327,7 @@ const CTRL=`<div class="row"><span>Yürü / sür</span><span>W A S D · oklar ·
 <div class="row"><span>Blok (basılı tut)</span><span>L · Shift · S · BLOK</span></div><div class="row"><span>Geri kaç</span><span>Space · KAÇ</span></div>`;
 function hasSave(){return Object.keys(state.disc).length||Object.keys(state.motos).length||state.cars.length||state.money!==250||state.arena||(state.story&&state.story.ch);}
 function showTitle(){MODE='title';scrEl.innerHTML=`<div class="panel" style="text-align:center;max-width:560px">
-<img class="logo" src="assets/ui/logo.png" width="720" height="447" alt="Tarihi Yarımada">
+<img class="logo" src="assets/ui/logo.png" width="960" height="343" alt="İstanbulmaca">
 <div class="sub" style="margin:12px 0 14px">İstanbul'un gerçek sokaklarında serbest dolaşım.<br>Sür, keşfet, taksicilik ve kuryelik yap, kavga et, polisten kaç.</div>
 <button class="btn" data-act="play" style="font-size:22px;padding:12px 36px">${hasSave()?'DEVAM ET':'OYNA'}</button><br>
 <button class="btn dark" data-act="controls">KONTROLLER</button>${hasSave()?'<button class="btn dark" data-act="reset">YENİ OYUN</button>':''}

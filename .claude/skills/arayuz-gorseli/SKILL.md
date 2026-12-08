@@ -1,6 +1,6 @@
 ---
 name: arayuz-gorseli
-description: Tarihi Yarımada oyununun arayüz kiti için yeni görsel (yükleme sahnesi, kapak, logo, simge, piktogram) üretirken veya var olanı yenilerken kullan. Higgsfield'da model seçimi, kredi tahmini, "gece dolmuşu" görsel dili (suç-macera oyunu HUD'u + Türk sokak kültürü), saydam zemin kontrolü ve görselin assets/ui'ye işlenip arayuz.js'e bağlanma adımlarını anlatır.
+description: İstanbulmaca oyununun (depo: tarihi-yarimada) arayüz kiti için yeni görsel (yükleme sahnesi, kapak, logo, simge, piktogram) üretirken veya var olanı yenilerken kullan. Higgsfield'da model seçimi, kredi tahmini, "gece dolmuşu" görsel dili (suç-macera oyunu HUD'u + Türk sokak kültürü), saydam zemin kontrolü ve görselin assets/ui'ye işlenip arayuz.js'e bağlanma adımlarını anlatır.
 ---
 
 # Arayüz görseli üretimi (Higgsfield)

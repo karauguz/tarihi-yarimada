@@ -1,6 +1,6 @@
 ---
 name: levha-blender
-description: Tarihi Yarımada oyununa trafik levhası, yön tabelası ya da başka küçük sokak donatısı (direk, pano, bariyer, bank…) eklerken veya değiştirirken kullan. Blender'ı arayüzsüz çalıştırıp bmesh ile model kurma, assets/levhalar.json'a aktarma, levhalar.js'de yerleştirme ve oyun içinde görsel doğrulama adımlarını anlatır.
+description: İstanbulmaca oyununa (depo: tarihi-yarimada) trafik levhası, yön tabelası ya da başka küçük sokak donatısı (direk, pano, bariyer, bank…) eklerken veya değiştirirken kullan. Blender'ı arayüzsüz çalıştırıp bmesh ile model kurma, assets/levhalar.json'a aktarma, levhalar.js'de yerleştirme ve oyun içinde görsel doğrulama adımlarını anlatır.
 ---
 
 # Levha hattı: Blender → JSON → three.js
