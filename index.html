@@ -166,7 +166,7 @@ body.touch #ytchase{bottom:auto;top:150px;left:12px;width:204px}body.touch .yt-f
 <h3>İSTANBULMACA</h3>
 <kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> / oklar: yürü · sür &nbsp;<kbd>Shift</kbd> koş<br>
 <kbd>E</kbd> araca bin / in · <b style="color:#ffd84a">!</b> işaretli kişiyle konuş &nbsp;<kbd>Space</kbd> el freni &nbsp;<kbd>Q</kbd> korna &nbsp;<kbd>R</kbd>/<kbd>Y</kbd> radyo<br>
-<kbd>F</kbd> yakındaki adamla kavga et &nbsp;<kbd>O</kbd> sohbet &nbsp;<kbd>Esc</kbd> menü<br><kbd>I</kbd> karakter &amp; eşyalar &nbsp;<kbd>G</kbd> yiyecekle can doldur<br><kbd>1</kbd> <kbd>2</kbd> tabanca / M16 · sol tık ateş · <kbd>R</kbd> doldur<br><span style="color:#ff8c1e">⚠ Riskli semtlerde çeteler saldırır; geceleri daha sert. Yen, deneyim ve eşya topla.</span><br>
+<kbd>F</kbd> yakındaki adamla kavga et &nbsp;<kbd>O</kbd> sohbet &nbsp;<kbd>Esc</kbd> menü<br><kbd>I</kbd> karakter &amp; eşyalar &nbsp;<kbd>G</kbd> yiyecekle can doldur<br><kbd>1</kbd>–<kbd>4</kbd> tabanca / M16 / bomba / RPG · sol tık ateş · <kbd>R</kbd> doldur<br>fare: bak · <kbd>Esc</kbd> imleci bırak, tıkla: geri al<br><span style="color:#ff8c1e">⚠ Riskli semtlerde çeteler saldırır; geceleri daha sert. Yen, deneyim ve eşya topla.</span><br>
 <span style="color:#ff5c8a">★ pembe yıldızlı kişiler hikâyeyi ilerletir: yanına git, <kbd>E</kbd> ile konuş.</span><br>
 <kbd>T</kbd> iş al: taksi · polis aracı · otobüs · Kurye Merkezi<br>
 <kbd>M</kbd> harita: tıkla → hedef + rota &nbsp;<kbd>C</kbd> görünüm: 3D / 2D · fareyle sürükle: kamerayı çevir<br><kbd>N</kbd> saati 1 saat ileri al<br>
@@ -1435,12 +1435,12 @@ function sirenSound(){const a=AC;if(!a)return;
 const scrEl=document.getElementById('screen'),fadeEl=document.getElementById('fade');
 let screenPrev='world',screenOnClose=null;
 function showScreen(html,onClose){if(MODE!=='screen')screenPrev=MODE==='title'?'world':MODE;MODE='screen';delete scrEl.dataset.menu;scrEl.innerHTML='<div class="panel">'+html+'</div>';scrEl.classList.add('on');screenOnClose=onClose||null;for(const k in keys)keys[k]=false;joy.id=null;joy.x=joy.y=0;}
-function closeScreen(){scrEl.classList.remove('on');scrEl.innerHTML='';delete scrEl.dataset.menu;MODE=screenPrev;const f=screenOnClose;screenOnClose=null;if(f)f();}
+function closeScreen(){scrEl.classList.remove('on');scrEl.innerHTML='';delete scrEl.dataset.menu;MODE=screenPrev;const f=screenOnClose;screenOnClose=null;if(f)f();if(MODE==='world')FARE.iste();}
 const CTRL=`<div class="row"><span>Yürü / sür</span><span>W A S D · oklar · (dokunmatik: sol yarıda sürükle)</span></div>
 <div class="row"><span>Koş</span><span>Shift</span></div><div class="row"><span>Araca bin / in</span><span>E · BİN</span></div>
 <div class="row"><span>El freni · korna</span><span>Space · Q</span></div><div class="row"><span>Radyo (araçta, istasyon değiştir)</span><span>R · Y · RADYO yazısına tıkla</span></div><div class="row"><span>Kavga başlat</span><span>F · KAVGA</span></div>
 <div class="row"><span>İş al (taksi / polis aracı / otobüs / kurye)</span><span>T · GÖREV</span></div><div class="row"><span>İnsanlarla konuş (sarı ! işaretli · hikâye için pembe ★)</span><span>E · KONUŞ</span></div><div class="row"><span>Konuşmada ilerle · atla</span><span>E · Enter · Space · dokun / Esc</span></div><div class="row"><span>Polis aracında siren</span><span>Q · KORNA</span></div><div class="row"><span>Harita: tıkla = hedef koy / kaldır, tekerlek = yakınlaştır, sürükle = kaydır</span><span>M · HARİTA</span></div><div class="row"><span>Görünüm: 3D üçüncü şahıs / 2D takip / 2D üstten</span><span>C · KAMERA</span></div><div class="row"><span>3D'de kamerayı çevir</span><span>fareyle sürükle · ekranın sağında parmakla sürükle</span></div><div class="row"><span>Saat +1</span><span>N</span></div>
-<div class="row"><span>Karakter: seviye, stat puanı, eşyalar, itibar</span><span>I · SV çipine tıkla</span></div><div class="row"><span>Çantadaki yiyecekle can doldur</span><span>G</span></div><div class="row"><span>Tabanca / M16 çek, kaldır · ateş · şarjör doldur</span><span>1 / 2 · sol tık · R</span></div><div class="row"><span>Sohbet (Google ile giriş yapınca)</span><span>O · SOHBET</span></div><div class="row"><span>Menü / duraklat</span><span>Esc · P · MENÜ</span></div>
+<div class="row"><span>Karakter: seviye, stat puanı, eşyalar, itibar</span><span>I · SV çipine tıkla</span></div><div class="row"><span>Çantadaki yiyecekle can doldur</span><span>G</span></div><div class="row"><span>Tabanca / M16 / el bombası / RPG çek, kaldır · ateş · doldur</span><span>1–4 · sol tık · R</span></div><div class="row"><span>Kamera fareyi izler · imleci bırak / geri al</span><span>fare · Esc / tıkla</span></div><div class="row"><span>Sohbet (Google ile giriş yapınca)</span><span>O · SOHBET</span></div><div class="row"><span>Menü / duraklat</span><span>Esc · P · MENÜ</span></div>
 <div class="row"><span><b>Dövüşte</b> hareket</span><span>A / D · ← → · joystick</span></div>
 <div class="row"><span>Yumruk (3'lü seri = aparkat)</span><span>J · Z · YUMRUK</span></div><div class="row"><span>Tekme</span><span>K · X · TEKME</span></div>
 <div class="row"><span>Blok (basılı tut)</span><span>L · Shift · S · BLOK</span></div><div class="row"><span>Geri kaç</span><span>Space · KAÇ</span></div>`;
@@ -1451,7 +1451,7 @@ function showTitle(){MODE='title';scrEl.innerHTML=`<div class="panel" style="tex
 <button class="btn" data-act="play" style="font-size:22px;padding:12px 36px">${hasSave()?'DEVAM ET':'OYNA'}</button><br>
 <button class="btn dark" data-act="controls">KONTROLLER</button>${hasSave()?'<button class="btn dark" data-act="reset">YENİ OYUN</button>':''}
 ${window.netTitleHtml?netTitleHtml():''}<div class="sub" style="margin-top:14px;margin-bottom:0">Harita verisi © OpenStreetMap katkıcıları (ODbL)</div></div>`;scrEl.classList.add('on');}
-function startGame(){scrEl.classList.remove('on');scrEl.innerHTML='';MODE='world';CX=BX=VX=player.x;CY=BY=VY=player.y;
+function startGame(){scrEl.classList.remove('on');scrEl.innerHTML='';MODE='world';FARE.iste();CX=BX=VX=player.x;CY=BY=VY=player.y;
  if(hasSave())toast('Kayıt yüklendi: ₺'+state.money+' · '+Object.keys(state.disc).length+' keşif · '+state.cars.length+' araç','good');
  else toast('Hoş geldin! Saat '+clockStr()+'. İlk motor 09:00\'da Galata Kulesi önünde çıkacak.','moto');}
 function toggleMenu(){if(MODE==='screen'&&scrEl.dataset.menu){closeScreen();return;}if(MODE!=='world'&&MODE!=='fight')return;if(fightIntro)return;openMenu('durum');}
@@ -2265,7 +2265,18 @@ DLG.chap.addEventListener('click',()=>{if(DLG.on)dlgAdvance();});
 // =============================================================== GERÇEK 3D GÖRÜNÜM (three.js)
 const HAS3D=typeof THREE!=='undefined';
 let R3=null;
-const cam3={yaw:-Math.PI/2,pitch:0.3,dist:9,uYaw:0,uPitch:0,uT:0,drag:null,x:0,y:10,z:0,init:false};
+const cam3={yaw:-Math.PI/2,pitch:0.3,dist:9,uYaw:0,uPitch:0,uT:0,drag:null,x:0,y:10,z:0,init:false,mP:0,aK:0};
+// fareyle bakış (masaüstü, 3D): oyuna girince imleç kilitlenir, kamera farenin hareketini izler (sağa kaydır: sağa bak, aşağı: aşağı bak).
+// Yayayken fare kamerayı doğrudan çevirir; W kameranın baktığı yöne yürütür. Araçta serbest bakış: fare durunca kamera 1,5 sn'de arkaya döner.
+// Esc imleci bırakır (menü, harita, ekranlar da bırakır); sahneye tıklamak yeniden kilitler. Silah eldeyken kamera sağ omza geçer, nişangâh ekranın ortasıdır.
+const FARE={
+ kilit:()=>document.pointerLockElement===cv,
+ uygun:()=>!isTouch&&MODE==='world'&&V3()&&!bigMap&&!fightIntro,
+ iste(){if(!FARE.uygun()||FARE.kilit())return;try{const r=cv.requestPointerLock();if(r&&r.catch)r.catch(()=>{});}catch(e){}}};
+window.FARE=FARE; // silahlar.js nişangâhı ekranın ortasına alır
+document.addEventListener('mousemove',e=>{if(!FARE.kilit())return;const dx=e.movementX||0,dy=e.movementY||0;if(Math.abs(dx)>250||Math.abs(dy)>250)return; // kilit anındaki sıçrama
+ const k=0.0026;if(player.car){cam3.uYaw+=dx*k;cam3.uPitch=clamp(cam3.uPitch+dy*k*0.8,-0.22,0.9);cam3.uT=1.5;}
+ else{cam3.yaw+=dx*k;cam3.mP=clamp(cam3.mP+dy*k*0.8,-0.45,0.75);}});
 function V3(){return !!(R3&&state.view==='3d');}
 function rgb3(c,k=1){return new THREE.Color(Math.min(255,c[0]*k)/255,Math.min(255,c[1]*k)/255,Math.min(255,c[2]*k)/255);}
 const MAT3={};function mat3(c,o){const k=c.join(',')+(o?JSON.stringify(o):'');return MAT3[k]||(MAT3[k]=new THREE.MeshLambertMaterial(Object.assign({color:rgb3(c)},o||{})));}
@@ -2296,7 +2307,8 @@ function init3d(){if(!HAS3D)return;
   ring:new THREE.RingGeometry(0.85,1,40).rotateX(-Math.PI/2),beam:new THREE.CylinderGeometry(1,1,1,16,1,true),cone:new THREE.ConeGeometry(1,1,12)};
  addEventListener('resize',()=>{if(R3){R3.renderer.setSize(W,H,false);R3.camera.aspect=W/H;R3.camera.updateProjectionMatrix();}});
  // fareyle kamera çevirme (sürükle) — dokunmatikte sağ taraf
- cv.addEventListener('pointerdown',e=>{if(!V3()||bigMap||MODE!=='world')return;cam3.drag={id:e.pointerId,x:e.clientX,y:e.clientY,yaw:cam3.uYaw,pitch:cam3.uPitch};});
+ cv.addEventListener('pointerdown',e=>{if(!V3()||bigMap||MODE!=='world')return;
+  if(e.pointerType==='mouse'&&e.button===0&&!FARE.kilit()&&FARE.uygun()){FARE.iste();return;}if(FARE.kilit())return;cam3.drag={id:e.pointerId,x:e.clientX,y:e.clientY,yaw:cam3.uYaw,pitch:cam3.uPitch};});
  addEventListener('pointermove',e=>{const d=cam3.drag;if(!d||d.id!==e.pointerId)return;cam3.uYaw=d.yaw-(e.clientX-d.x)*0.006;cam3.uPitch=clamp(d.pitch+(e.clientY-d.y)*0.004,-0.22,0.9);cam3.uT=2.2;});
  addEventListener('pointerup',e=>{if(cam3.drag&&cam3.drag.id===e.pointerId)cam3.drag=null;});
  // ilk açılışta yakındaki döşemeleri hemen hazırla
@@ -2522,7 +2534,9 @@ function camera3(dt){const pc=player.car,cam=R3.camera;let tx,ty,ah=0,dist,pitch
   const big=pc.type==='bus'?2.2:pc.type==='moto'?0.75:1;dist=(6.2+pc.L*0.55+Math.min(sp,50)*0.09)*big;pitch=0.2+(pc.type==='bus'?0.08:0);lookH=1.2*big;ah=2.5+Math.min(sp,40)*0.08;
   yawT=fw<-3?pc.a:pc.a;}
  else{tx=player.x;ty=player.y;dist=5.2;pitch=0.28;lookH=1.5;yawT=cam3.yaw;
-  const mv=Math.hypot(player.x-(cam3.lpx??player.x),player.y-(cam3.lpy??player.y));if(mv>0.01&&Math.abs(angDiff(player.a,cam3.yaw))<1.9&&!(window.SILAH&&SILAH.aktif()&&!isTouch))yawT=player.a;}
+  pitch+=isTouch?0:cam3.mP;
+  const mv=Math.hypot(player.x-(cam3.lpx??player.x),player.y-(cam3.lpy??player.y));if(mv>0.01&&Math.abs(angDiff(player.a,cam3.yaw))<1.9&&!(window.SILAH&&SILAH.aktif()&&!isTouch)&&!FARE.kilit())yawT=player.a;}
+ if(FARE.kilit()&&!FARE.uygun())document.exitPointerLock();
  cam3.lpx=player.x;cam3.lpy=player.y;
  if(!cam3.init){cam3.yaw=yawT;cam3.init=true;}
  const rate=fightIntro?6:pc?3.2:1.3;cam3.yaw+=angDiff(yawT,cam3.yaw)*Math.min(1,dt*rate);
@@ -2533,8 +2547,16 @@ function camera3(dt){const pc=player.car,cam=R3.camera;let tx,ty,ah=0,dist,pitch
  const gh=hAt(tx,ty);cam3.gh=(cam3.gh??gh);cam3.gh+=(gh-cam3.gh)*Math.min(1,dt*8);lookH+=cam3.gh;
  const cx=tx-fx*cam3.d*Math.cos(pt),cy=ty-fy*cam3.d*Math.cos(pt),cz=Math.max(lookH+cam3.d*Math.sin(pt)+0.6,hAt(cx,cy)+1.2);
  const shx=shake?(Math.random()-0.5)*shake*0.5:0,shz=shake?(Math.random()-0.5)*shake*0.5:0;
- cam.position.set(cx+shx,cz,cy+shz);cam.lookAt(tx+fx*ah,lookH,ty+fy*ah);
- const fov=62+(pc?Math.min(14,Math.hypot(pc.vx,pc.vy)*0.22):0);if(Math.abs(cam.fov-fov)>0.1){cam.fov+=(fov-cam.fov)*Math.min(1,dt*3);cam.updateProjectionMatrix();}
+ // omuz kamerası: silah eldeyken ve imleç kilitliyken kamera sağ omzun arkasına yaklaşır, bakış ekranın ortasından ileri gider (nişangâh orada)
+ const aimOn=!pc&&!fightIntro&&FARE.kilit()&&!!(window.SILAH&&SILAH.aktif());cam3.aK+=((aimOn?1:0)-cam3.aK)*Math.min(1,dt*7);
+ let px_=cx,py_=cy,pz_=cz,lx_=tx+fx*ah,ly_=ty+fy*ah,lz_=lookH;
+ if(cam3.aK>0.01){const k=cam3.aK,ap=clamp(0.03+cam3.mP*0.8,-0.5,0.62),ca=Math.cos(ap),sa=Math.sin(ap);let off=0.62;
+  if(!walk(tx-fy*off,ty+fx*off))off=0.15;const ox=tx-fy*off,oy=ty+fx*off,oh=cam3.gh+1.62;let d2=2.9;
+  for(let s=0.5;s<d2;s+=0.25){if(!walk(ox-fx*s*ca,oy-fy*s*ca)){d2=Math.max(0.5,s-0.3);break;}}
+  const ax=ox-fx*d2*ca,ay=oy-fy*d2*ca,az=Math.max(oh+d2*sa,hAt(ax,ay)+0.4);
+  px_+=(ax-px_)*k;py_+=(ay-py_)*k;pz_+=(az-pz_)*k;lx_+=(ox+fx*ca*30-lx_)*k;ly_+=(oy+fy*ca*30-ly_)*k;lz_+=(oh-sa*30-lz_)*k;}
+ cam.position.set(px_+shx,pz_,py_+shz);cam.lookAt(lx_,lz_,ly_);
+ const fov=62-cam3.aK*7+(pc?Math.min(14,Math.hypot(pc.vx,pc.vy)*0.22):0);if(Math.abs(cam.fov-fov)>0.1){cam.fov+=(fov-cam.fov)*Math.min(1,dt*3);cam.updateProjectionMatrix();}
  return[tx,ty];}
 function render3d(dt){if(!R3)return;
  const[tx,ty]=camera3(dt||0.016);

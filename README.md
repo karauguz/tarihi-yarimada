@@ -85,18 +85,23 @@ Bu sistemler `mmo.js`'dedir ve çevrimdışı da çalışır; ilerleme kayda (`s
 | I | karakter: seviye, stat puanı, eşyalar, itibar |
 | G | çantadaki yiyecekle can doldur |
 | O | sohbet (Google ile giriş yapınca) |
-| Fare sürükle | 3D'de kamerayı çevir (silah eldeyken sağ tıkla sürükle) |
-| 1 / 2 | tabancayı / M16'yı çek; aynı tuşa yeniden basınca kaldırır |
-| Sol tık | ateş (M16 basılı tutunca tarar); nişangah fareyi izler, insanın üstüne gelince kırmızıya döner |
+| Fare | 3D'de kamera fareyi izler: oyuna girince imleç kilitlenir, fareyi kaydırdıkça bakış döner, W baktığın yöne yürütür. Araçta serbest bakış, fare durunca kamera arkaya döner |
+| Esc | imleci bırakır (menü, harita ve ekranlar da bırakır); sahneye tıklayınca fareyle bakış geri gelir. İmleç serbestken tekrar Esc menüyü açar |
+| 1 / 2 / 3 / 4 | tabanca / M16 / el bombası / RPG; aynı tuşa yeniden basınca kaldırır |
+| Sol tık | ateş (M16 basılı tutunca tarar). Silah eldeyken kamera sağ omza geçer, nişangah ekranın ortasıdır; insanın üstüne gelince kırmızıya döner |
 | E (çocuk bıçak çekince) | istediği parayı ver |
 
-Dokunmatik ekranlarda ekran düğmeleri otomatik çıkar. Silah alınca **SİLAH** (çek / kaldır) ve **ATEŞ** düğmeleri belirir; dokunmatikte nişangah bakılan yöndeki en yakın kişiye kendiliğinden kilitlenir.
+Dokunmatik ekranlarda ekran düğmeleri otomatik çıkar. Silah varken **SİLAH** (silahları sırayla çeker, sonuncudan sonra kaldırır) ve **ATEŞ** düğmeleri belirir; dokunmatikte nişangah bakılan yöndeki en yakın kişiye kendiliğinden kilitlenir.
 
 **Sürüş hissi** (`index.html` `carPhys`): araçlar oyun için gerçeğinden çevik. Egeya 0-100'ü 4,1 sn'de yapar, 100 km/s'ten 1,6 sn ve 23 m'de durur. Direksiyon 0,1 sn'de %66 kırılır; Egeya 36 km/s'te ~5 m, 72 km/s'te ~13 m yarıçapla döner. Yavaşta (4,5 m/s altı) dönüş hızı azalır, araç olduğu yerde dönmez. El freni direksiyon düzken aracı sert durdurur (70 km/s'ten ~1,9 sn); direksiyon kırıkken az yavaşlatır, arka tutuşunu kaybeder ve araç ~25-30° yan kayarak döner (drift). Bırakınca araç 0,2 sn'de toparlanır. Yokuşlar fiziğe girer: yerçekiminin yola paralel bileşeni yukarıda yavaşlatır, aşağıda hızlandırır; gazsız araç yokuştan kayar, el freni ya da dururken basılı fren onu tutar. Gövde yolun eğimine (öne-arkaya ve yana) yumuşakça oturur, virajda hafifçe dışa yatar. Galerideki 0-100 süresi aynı fizikle hesaplanır.
 
 **Trafik ve yayalar:** sireni açık polis aracı (oyuncunun ya da kovalayan polislerin) yaklaşınca öndeki araçlar sağa çekilip durur, karşıdan gelenler yavaşlar; siren geçince yola dönerler. Yayalar bir yere gider gibi yürür: kaldırımdan 80-300 m'lik yolculuğa çıkar, kavşakta çoğunlukla düz devam eder, varınca biraz durur. Araç yolu olmayan meydan ve parklarda 25-70 m ötedeki bir noktaya yürürler. Kaza, yere düşen biri ya da patlama bir olaydır: 50 m içindeki yayalar (en çok 14 kişi) koşar adım gelip etrafına halka olur, olay bitince dağılır.
 
-**Silahlar** (`silahlar.js`): tabanca (12'lik şarjör, 40 hasar) ve M16 (30'luk, otomatik, 30 hasar). Silah dükkânda satılmaz, sokaktan alınır:
+**Silahlar** (`silahlar.js`): tabanca (12'lik şarjör, 40 hasar), M16 (30'luk, otomatik, 30 hasar), el bombası ve RPG. Oyuna her girişte tabanca (60 mermi), M16 (120 mermi), 5 el bombası, RPG (4 roket) ve kurşun geçirmez yelekle doğulur; eksik olan tamamlanır. Silah dükkânda satılmaz, sokaktan da alınır:
+- **El bombası:** nişangahın yerde gösterdiği noktaya (en çok 30 m) kavisle atılır; turuncu kesikli halka öldürücü alanı gösterir. Seker, duvardan ve arabadan döner, 2,4 sn sonra patlar. Yere düşünce çevredekiler kaçar.
+- **RPG:** roket omuzdan nişana düz gider, ilk değdiği yerde (bina, yer, insan, araç) patlar. Atıştan sonra doldurma 2,6 sn.
+- **Patlama:** 7,5 m içindekiler yaralanır (≈3,5 m içinde ölür), 4,5 m içindeki araçlar havaya uçar ve bir süre yanıp tüter. Oyuncu da etkilenir. Patlama aranmayı 2 yıldız artırır (15 sn'de bir).
+- **Kurşun geçirmez yelek:** HUD'da can çipinin yanında mavi kalkanla zırh puanı (100). Kurşun ve patlama hasarını candan önce zırh yer; zırh varken can düşmez, vuruşta ekran maviye döner. Bıçağı tutmaz. Ölen polislerin bir kısmından yelek düşer (+50).
 - **Polisi ezersen** (≈32 km/s üstü) ölür ve yere tabancası düşer; sarı halkalı silahın üstünden geçince alınır. 4 yıldız ve üstünde peşine düşen polislerin bir kısmı M16 taşır, onlardan M16 düşer.
 - **Silahlı kabadayılar:** kabadayıların bir kısmında tabanca var; kızınca ateş eder, vurulunca silahı düşer.
 - **Polis ateş eder:** 2 yıldız ve üstünde polis 30 m'den (M16'yla 40 m) vurur; koşan ya da araçtaki oyuncuyu daha zor tutturur. Mermiler duvardan ve arabadan geçmez.
