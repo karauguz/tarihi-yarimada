@@ -75,7 +75,7 @@ Bu sistemler `mmo.js`'dedir ve çevrimdışı da çalışır; ilerleme kayda (`s
 |---|---|
 | W A S D / oklar | yürü · sür (S: fren, durunca geri vites) |
 | E / Enter | araca bin / in, işaretli kişiyle konuş |
-| Space | el freni |
+| Space | el freni (direksiyon kırıkken drift) |
 | Q | korna (polis aracında siren) |
 | R / Y | radyo istasyonu (araçtayken; alttaki radyo yazısına tıklamak da olur) |
 | M | büyük harita + adres arama |
@@ -89,7 +89,9 @@ Bu sistemler `mmo.js`'dedir ve çevrimdışı da çalışır; ilerleme kayda (`s
 
 Dokunmatik ekranlarda ekran düğmeleri otomatik çıkar.
 
-**Sürüş hissi** (`index.html` `carPhys`): araçlar oyun için gerçeğinden çevik. Egeya 0-100'ü 4,1 sn'de yapar, 100 km/s'ten 2,1 sn ve 29 m'de durur. Direksiyon 0,1 sn'de %66 kırılır; Egeya 36 km/s'te ~5 m, 72 km/s'te ~13 m yarıçapla döner. Yavaşta (4,5 m/s altı) dönüş hızı azalır, araç olduğu yerde dönmez. El freninde arka kayar. Galerideki 0-100 süresi aynı fizikle hesaplanır.
+**Sürüş hissi** (`index.html` `carPhys`): araçlar oyun için gerçeğinden çevik. Egeya 0-100'ü 4,1 sn'de yapar, 100 km/s'ten 1,6 sn ve 23 m'de durur. Direksiyon 0,1 sn'de %66 kırılır; Egeya 36 km/s'te ~5 m, 72 km/s'te ~13 m yarıçapla döner. Yavaşta (4,5 m/s altı) dönüş hızı azalır, araç olduğu yerde dönmez. El freni direksiyon düzken aracı sert durdurur (70 km/s'ten ~1,9 sn); direksiyon kırıkken az yavaşlatır, arka tutuşunu kaybeder ve araç ~25-30° yan kayarak döner (drift). Bırakınca araç 0,2 sn'de toparlanır. Yokuşlar fiziğe girer: yerçekiminin yola paralel bileşeni yukarıda yavaşlatır, aşağıda hızlandırır; gazsız araç yokuştan kayar, el freni ya da dururken basılı fren onu tutar. Gövde yolun eğimine (öne-arkaya ve yana) yumuşakça oturur, virajda hafifçe dışa yatar. Galerideki 0-100 süresi aynı fizikle hesaplanır.
+
+**Trafik ve yayalar:** sireni açık polis aracı (oyuncunun ya da kovalayan polislerin) yaklaşınca öndeki araçlar sağa çekilip durur, karşıdan gelenler yavaşlar; siren geçince yola dönerler. Yayalar bir yere gider gibi yürür: kaldırımdan 80-300 m'lik yolculuğa çıkar, kavşakta çoğunlukla düz devam eder, varınca biraz durur. Araç yolu olmayan meydan ve parklarda 25-70 m ötedeki bir noktaya yürürler. Kaza, yere düşen biri ya da patlama bir olaydır: 50 m içindeki yayalar (en çok 14 kişi) koşar adım gelip etrafına halka olur, olay bitince dağılır.
 
 ## Dosyalar
 
