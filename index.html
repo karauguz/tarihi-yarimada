@@ -373,7 +373,7 @@ let tram=null,TRAM=null;
 // acc: m/s² ivme, vmax: m/s azami hız, hp: dayanıklılık (100 = standart)
 const COMMON=CARCOL;
 const MODELS={
- // mesh: assets/araclar.json içindeki 3D model (araclar.js). Anahtarlar eski kayıtlar bozulmasın diye korunur.
+ // mesh: assets/araclar/<ad>.json 3D modeli (araclar.js). Anahtarlar eski kayıtlar bozulmasın diye korunur.
  egea:{n:'Fiyat Egeya',L:4.53,W:1.79,acc:4.0,vmax:50,hp:100,body:'sedan',mesh:'egea',price:9500,d:'Ülkenin en çok satan sedanı. Ekonomik, parçası her yerde.'},
  dogan:{n:'Tufaş Şahinci',L:4.34,W:1.66,acc:2.7,vmax:41,hp:82,body:'box',mesh:'sahin',price:3200,cols:[[236,236,232],[200,40,36],[60,90,150],[226,214,180],[90,110,70],[150,90,50]],d:'Efsane kutu. Yavaş ama tamiri kolay; gönüllerin şampiyonu.'},
  korola:{n:'Tufaş Kartalcık',L:4.36,W:1.66,acc:2.8,vmax:42,hp:100,body:'box',mesh:'kartal',price:4600,cols:[[236,236,232],[150,30,36],[40,70,120],[200,190,160],[60,60,64]],d:'Kutunun station hâli. Bagajına bir düğün sığar, tavan barına bir kanepe.'},
@@ -2335,7 +2335,7 @@ function beam(col){const grp=new THREE.Group(),G=R3.G;const b=new THREE.Mesh(G.b
 // ---------------- her karede dinamik nesneleri eşitle
 function sync3(){const sc=R3.scene,used=new Set(),G=R3.G,pc=player.car,px=pc?pc.x:player.x,py=pc?pc.y:player.y;
  for(const c of cars){if(Math.abs(c.x-px)>320||Math.abs(c.y-py)>320)continue;let o=R3.dyn.get(c);if(!o||o.userData.col!==c.col.join()){if(o)sc.remove(o);o=carMesh(c);o.userData.col=c.col.join();sc.add(o);R3.dyn.set(c,o);}
-  used.add(c);slopeSet(o,c.x,c.y,c.a,Math.max(1.4,c.L*0.8));if(c.dive)o.rotation.z+=c.dive;const ud=o.userData;
+  used.add(c);slopeSet(o,c.x,c.y,c.a,Math.max(1.4,c.L*0.8));if(c.dive)o.rotation.z+=c.dive;const ud=o.userData;if(ud.tick)ud.tick(c);
   for(const w of ud.wheels)w.rotation.y=-(c.steer||0)*0.45;ud.tail.emissiveIntensity=c.brk?1.4:(DARK>0.35?0.6:0.15);ud.head.emissiveIntensity=DARK>0.35?1.2:0.25;
   if(ud.lb){const on=((T*7)|0)%2;ud.lb[0].material.emissiveIntensity=c.siren&&on?2:0;ud.lb[1].material.emissiveIntensity=c.siren&&!on?2:0;}
   if(ud.door){ud.door.visible=c.door>0.01;ud.door.rotation.y=c.door*1.15;}

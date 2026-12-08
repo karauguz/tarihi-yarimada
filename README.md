@@ -99,7 +99,7 @@ Dokunmatik ekranlarda ekran düğmeleri otomatik çıkar.
 | `online.js` | Çevrimiçi kısım: Google ile giriş, bulut kaydı, oyuncular, sohbet, oyuncu pazarı, boss canı (Supabase) |
 | `arayuz.js` | Arayüz kiti "gece dolmuşu": yüzen HUD, nazar halkalı mini harita, kamyon yazısı başlıklar, İŞ TAMAM / ENSELENDİN afişleri, sahneli başlık ekranı (bkz. `docs/arayuz-kiti.md`) |
 | `levhalar.js` | Trafik levhaları, yön panoları, zebra ve dur çizgileri: yol grafiğinden yerleşim, 2D simge, 3D model |
-| `araclar.js` | Türk sokak arabalarının 3D modelleri: ihtiyaç anında yükleme, boya maskesiyle renklendirme, far/stop, tepe lambası ve taksi/dolmuş tabelası (bkz. `docs/araclar.md`) |
+| `araclar.js` | Türk sokak arabalarının 3D modelleri: ihtiyaç anında yükleme, boya maskesiyle renklendirme, dönen ve kırılan tekerlekler, far/stop, tepe lambası ve taksi/dolmuş tabelası (bkz. `docs/araclar.md`) |
 | `assets/ui/` | Arayüz görselleri: logo, kapak, yükleme sahneleri, simgeler (Higgsfield · GPT Image 2.6, Nano Banana 2.1) |
 | `assets/levhalar.json` | Levha ve direk modelleri — `tools/blender/levhalar.py` ile Blender'da üretilir |
 | `assets/araclar/` | Araç modelleri (`<ad>.json`) ve dokuları (`<ad>.jpg`): Higgsfield referans karesi → Meshy image-to-3D → `tools/blender/araclar.py` |
