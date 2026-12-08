@@ -102,7 +102,7 @@ Dokunmatik ekranlarda ekran düğmeleri otomatik çıkar.
 | `araclar.js` | Türk sokak arabalarının 3D modelleri: ihtiyaç anında yükleme, boya maskesiyle renklendirme, dönen ve kırılan tekerlekler, far/stop, tepe lambası ve taksi/dolmuş tabelası (bkz. `docs/araclar.md`) |
 | `assets/ui/` | Arayüz görselleri: logo, kapak, yükleme sahneleri, simgeler (Higgsfield · GPT Image 2.6, Nano Banana 2.1) |
 | `assets/levhalar.json` | Levha ve direk modelleri — `tools/blender/levhalar.py` ile Blender'da üretilir |
-| `assets/araclar/` | Araç modelleri (`<ad>.json`) ve dokuları (`<ad>.jpg`): Higgsfield referans karesi → Meshy image-to-3D → `tools/blender/araclar.py` |
+| `assets/araclar/` | Araç modelleri (`<ad>.json`) ve dokuları (`<ad>.jpg`): Higgsfield referans karesi → Meshy (doğrudan) image-to-3D → `tools/blender/araclar.py`; İETT otobüsü dahil |
 | `supabase/migrations/*.sql` | Sunucu şeması: tablolar, satır güvenliği, oyuncular arası işlemler |
 | `data.js` | Harita verisi (`window.MAPDATA`) — `tools/build_map.py` ile üretilir |
 | `tools/build_map.py` | OSM ham verisini `data.js`'e çeviren betik |

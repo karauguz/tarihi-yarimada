@@ -20,15 +20,17 @@ os.makedirs(DOKU, exist_ok=True)
 # Üçgen azaltma UV'leri bozup dokuyu gövdede lekeye çeviriyor; varsayılan olarak Meshy'nin mesh'i olduğu gibi kalır.
 HEDEF_UCGEN = int(arg[2]) if len(arg) > 2 else 0
 UZUNLUK = 4.5
+# gerçek boyuna yakın ölçeklenmesi gereken araçlar (tekerlek eşikleri metre cinsinden; 12 m'lik otobüs 4,5 m'ye küçülünce tutmuyor)
+UZUN = {'otobus': 12.0}
 TEX = int(arg[3]) if len(arg) > 3 else 1024
 # Meshy modelleri burnu Blender -X yönünde verdi; YON=-1 bunu oyunun +x'ine çevirir. Ters çıkan model olursa burada +1 yap.
 YON = {}
 YON_VARSAYILAN = -1
-# tekerlek yarıçapı (4,5 m'ye ölçekli modelde). Otomatik tahmin bazı modellerde tutmadı; yandan halkalarla bakılıp elle girildi.
-YARICAP = {'anadol': 0.31, 'doblu': 0.33, 'egea': 0.35, 'polis': 0.35, 'kartal': 0.31, 'murat': 0.30, 'sahin': 0.31,
-           'stc': 0.33, 'tokk': 0.38, 'toros': 0.31, 'tranzit': 0.29}
+# tekerlek yarıçapı (4,5 m'ye ölçekli modelde; otobüs 12 m). Otomatik tahmin bazı modellerde tutmadı; yandan halkalarla bakılıp elle girildi.
+YARICAP = {'anadol': 0.33, 'doblu': 0.33, 'egea': 0.315, 'polis': 0.37, 'kartal': 0.33, 'murat': 0.29, 'sahin': 0.31,
+           'stc': 0.36, 'tokk': 0.37, 'toros': 0.33, 'tranzit': 0.27, 'otobus': 0.6}
 # far / stop yüksekliği (araç yüksekliğinin oranı)
-ISIK = {'_': (0.42, 0.55), 'tranzit': (0.36, 0.42), 'doblu': (0.45, 0.42), 'tokk': (0.55, 0.62), 'stc': (0.45, 0.6), 'anadol': (0.5, 0.58)}
+ISIK = {'_': (0.42, 0.55), 'tranzit': (0.36, 0.42), 'doblu': (0.45, 0.42), 'tokk': (0.55, 0.62), 'stc': (0.45, 0.6), 'anadol': (0.5, 0.58), 'otobus': (0.24, 0.3)}
 
 
 def temizle():
@@ -86,7 +88,7 @@ def isle(ad, yol):
     s = YON.get(ad, YON_VARSAYILAN)
     cx, cy, z0 = (max(xs) + min(xs)) / 2, (max(ys) + min(ys)) / 2, min(zs)
     boy = ey if uzun_y else ex
-    k = UZUNLUK / boy
+    k = UZUN.get(ad, UZUNLUK) / boy
 
     def cevir(c):
         x, y, z = c.x - cx, c.y - cy, c.z - z0
@@ -158,7 +160,7 @@ def isle(ad, yol):
           'teker', ' '.join('%+.2f/%+.2f r%.3f %d' % (t['x'], t['z'], t['r'], len(t['tri'])) for t in tekerler))
     g = paket(vs, UV, govde, (0, 0, 0))
     out = {'boy': [round(L, 3), round(H, 3), round(W, 3)], 'on': isin(oh, 1), 'arka': isin(ah, -1), 'cati': cati, **g,
-           'teker': [dict(paket(vs, UV, t['tri'], (t['x'], t['r'], t['z'])), x=round(t['x'], 3), y=round(t['r'], 3), z=round(t['z'], 3), r=round(t['r'], 3)) for t in tekerler]}
+           'teker': [dict(paket(vs, UV, t['tri'], (t['x'], t['y'], t['z'])), x=round(t['x'], 3), y=round(t['y'], 3), z=round(t['z'], 3), r=round(t['r'], 3)) for t in tekerler]}
     return out
 
 
@@ -185,40 +187,42 @@ def tekerlek_ayir(vs, UV, tris, r_el=None):
     # Tekerlekler gövdeyle tek mesh geliyor. Yere değen köşelerden aks yerini bul; her teker için (aks, r) merkezli
     # çembere oturan köşe sayısını çevreye bölerek en iyi r'yi seç, aracın dört tekerinin ortancasını kullan.
     # O silindirin içindeki üçgenler ayrı tekerlek mesh'i olur (oyunda döner, öndekiler direksiyonla kırılır).
-    alt = [v for v in vs if v.y < 0.03]
+    # Her aks kendi en alt noktasına göre: model hafif eğik gelince (Meshy otobüsü) arka lastikler yere tam değmiyor.
     yerler = []
     for sx in (1, -1):
-        grp = [v for v in alt if v.x * sx > 0.5]
-        if not grp:
+        yari = [v for v in vs if v.x * sx > 0.5]
+        if not yari:
             continue
+        ay = min(v.y for v in yari)
+        grp = [v for v in yari if v.y < ay + 0.03]
         ax = sum(v.x for v in grp) / len(grp)
         for sz in (1, -1):
             yan = [v for v in vs if v.z * sz > 0 and abs(v.x - ax) < 0.75 and v.y < 1.0]
             if not yan:
                 continue
-            zout = max(abs(v.z) for v in yan if v.y < 0.6)
+            zout = max(abs(v.z) for v in yan if v.y < ay + 0.6)
             dis = [v for v in yan if abs(v.z) > zout - 0.3]
             best = (0, 0.3)
-            for i in range(220, 430, 2):
+            for i in range(220, 620, 2):
                 r = i / 1000
-                n = sum(1 for v in dis if abs(math.hypot(v.x - ax, v.y - r) - r) < 0.012) / r
+                n = sum(1 for v in dis if abs(math.hypot(v.x - ax, v.y - ay - r) - r) < 0.012) / r
                 if n > best[0]:
                     best = (n, r)
-            yerler.append((ax, sz, zout, best[1]))
+            yerler.append((ax, ay, sz, zout, best[1]))
     if not yerler:
         return tris, []
-    rs = sorted(y[3] for y in yerler)
+    rs = sorted(y[4] for y in yerler)
     r = r_el or rs[len(rs) // 2]
     secili, tekerler = set(), []
-    for ax, sz, zout, _ in yerler:
-        ic = lambda v: v.z * sz > 0 and abs(v.z) > zout - 0.34 and math.hypot(v.x - ax, v.y - r) < r * 1.04
+    for ax, ay, sz, zout, _ in yerler:
+        ic = lambda v: v.z * sz > 0 and abs(v.z) > zout - 0.34 and math.hypot(v.x - ax, v.y - ay - r) < r * 1.04
         idx = [ti for ti, t in enumerate(tris) if ti not in secili and all(ic(vs[j]) for j in t)]
         if len(idx) < 20:
             continue
         secili |= set(idx)
         tt = [tris[ti] for ti in idx]
         zz = [abs(vs[j].z) for t in tt for j in t]
-        tekerler.append({'x': ax, 'z': sz * (min(zz) + max(zz)) / 2, 'r': r, 'tri': tt})
+        tekerler.append({'x': ax, 'y': ay + r, 'z': sz * (min(zz) + max(zz)) / 2, 'r': r, 'tri': tt})
     govde = [t for ti, t in enumerate(tris) if ti not in secili]
     return govde, tekerler
 

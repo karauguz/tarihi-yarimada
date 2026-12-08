@@ -50,20 +50,25 @@ function malzeme(ad,col){const k=ad+':'+col.join(',');if(MAT[k])return MAT[k];
 
 // index.html carMesh bunu çağırır; model hazır değilse null döner ve kutu araba çizilir
 function kur(c){const m=c.m;if(!m.mesh)return null;const A=MOD[m.mesh];if(!A){yukle(m.mesh);return null;}
- const grp=new THREE.Group(),G=R3.G,L=c.L,Wd=c.Wd,sx=L/A.boy[0],sz=Wd/A.boy[2],sy=sx;
+ // yükseklik uzunlukla orantılı; MODELS'te H verilmişse ona basılır (Meshy otobüsün kesitini büyük çıkardı)
+ const grp=new THREE.Group(),G=R3.G,L=c.L,Wd=c.Wd,sx=L/A.boy[0],sz=Wd/A.boy[2],sy=m.H?m.H/A.boy[1]:sx;
  const tail=new THREE.MeshLambertMaterial({color:0x7a1010,emissive:0xff2010,emissiveIntensity:0.2}),head=new THREE.MeshLambertMaterial({color:0xfff6d8,emissive:0xfff2c0,emissiveIntensity:0.3});
  grp.userData={tail,head,wheels:[]};
  const add=(geo,mat,x,y,z,a,b,d,shadow=true)=>{const o=new THREE.Mesh(geo,mat);o.position.set(x,y,z);o.scale.set(a,b,d);o.castShadow=shadow;grp.add(o);return o;};
  const GG=geo(m.mesh);
- const govde=new THREE.Mesh(GG.govde,malzeme(m.mesh,c.col));govde.scale.set(sx,sy,sz);govde.castShadow=true;govde.receiveShadow=true;grp.add(govde);
+ // boya:0 → renkler dokuda (İETT otobüsü); yalnız yanmış enkaz koyulaşır
+ const renk=m.boya===0&&!c.wreck?[255,255,255]:c.col;
+ const govde=new THREE.Mesh(GG.govde,malzeme(m.mesh,renk));govde.scale.set(sx,sy,sz);govde.castShadow=true;govde.receiveShadow=true;grp.add(govde);
  // tekerlekler: Blender gövdeden ayırdı. Boyanmaz (jant beyazı araç rengine dönmesin); öndekiler direksiyonla kırılır
  // (sync3 ud.wheels'in rotation.y'sini yazar), hepsi yol aldıkça kendi ekseninde döner (ud.tick).
  const tm=malzeme(m.mesh,[255,255,255]),don=[];let ri=0.33;
  for(const t of GG.teker){const pv=new THREE.Group();pv.position.set(t.x*sx,t.y*sy,t.z*sz);
-  const w=new THREE.Mesh(t.g,tm);w.scale.set(sx,sy,sz);w.castShadow=true;pv.add(w);grp.add(pv);don.push(w);ri=t.r*sy;if(t.x>0)grp.userData.wheels.push(pv);}
+  // ölçek ayrı grupta: dönen mesh'e eşit olmayan ölçek verilirse tekerlek dönerken yalpalar
+  const ol=new THREE.Group();ol.scale.set(sx,sy,sz);pv.add(ol);
+  const w=new THREE.Mesh(t.g,tm);w.castShadow=true;ol.add(w);grp.add(pv);don.push(w);ri=t.r*sy;if(t.x>0)grp.userData.wheels.push(pv);}
  if(don.length){let ox=c.x,oy=c.y,aci=0;
   grp.userData.tick=k=>{const dx=k.x-ox,dy=k.y-oy;ox=k.x;oy=k.y;const d=dx*Math.cos(k.a)+dy*Math.sin(k.a);if(Math.abs(d)>4)return;
-   aci-=d/ri;for(const w of don)w.rotation.z=aci;};}
+   aci-=d/(ri*sx/sy);for(const w of don)w.rotation.z=aci;};}
  // farlar ve stoplar: Blender'ın ışınla bulduğu gövde yüzeyine ince parlak plakalar. Gündüz dokudaki lambalar yeter;
  // plakalar yalnız yanınca görünür. sync3 her karede emissiveIntensity yazar, burada o değere göre gizlenip açılırlar.
  const on=A.on,ar=A.arka,hl=[],tl=[];
@@ -75,8 +80,12 @@ function kur(c){const m=c.m;if(!m.mesh)return null;const A=MOD[m.mesh];if(!A){yu
   grp.userData.lb=[add(G.box,new THREE.MeshLambertMaterial({color:0x661111,emissive:0xff2222,emissiveIntensity:0}),cx,cy+0.13,0.32,0.26,0.1,0.42,false),
    add(G.box,new THREE.MeshLambertMaterial({color:0x111a55,emissive:0x2266ff,emissiveIntensity:0}),cx,cy+0.13,-0.32,0.26,0.1,0.42,false)];}
  if(c.type==='taxi'){add(G.box,mat3([30,30,30]),cx,cy+0.08,0,0.34,0.2,0.9);add(G.box,mat3([250,240,200],{emissive:0xffe080,emissiveIntensity:0.4}),cx,cy+0.12,0,0.36,0.13,0.92,false);}
- if(c.type==='dolmus')add(G.box,mat3([250,250,250]),L/2-1.3,cy+0.1,0,0.3,0.2,1.1);
+ if(c.type==='dolmus'){const dx=(L/2-1.3)/sx;add(G.box,mat3([250,250,250]),L/2-1.3,tavan(GG.govde,dx)*sy+0.1,0,0.3,0.2,1.1);}
  return grp;}
+
+// tavanın x noktasındaki yüksekliği (model biriminde): tabela havada kalmasın
+function tavan(g,x){if(!g.userData.tv)g.userData.tv={};const k=x.toFixed(2);if(g.userData.tv[k]!=null)return g.userData.tv[k];
+ const p=g.attributes.position.array;let y=0;for(let i=0;i<p.length;i+=3)if(Math.abs(p[i]-x)<0.15&&Math.abs(p[i+2])<0.3&&p[i+1]>y)y=p[i+1];return g.userData.tv[k]=y;}
 
 // model yüklenince o modelin kutu arabalarını kaldır; sync3 bir sonraki karede yenilerini kurar
 function yenile(ad){if(typeof R3==='undefined'||!R3.dyn)return;for(const[c,o]of[...R3.dyn])if(c&&c.m&&c.m.mesh===ad){R3.scene.remove(o);R3.dyn.delete(c);}}
