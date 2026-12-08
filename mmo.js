@@ -19,8 +19,8 @@ const ITEMS={
  tespih:{n:'Kehribar Tespih',s:'aks',b:{sans:2}},nazar:{n:'Nazar Boncuğu',s:'aks',b:{day:1,sans:1}},kolye:{n:'Altın Kolye',s:'aks',b:{kar:2}},gozluk:{n:'Güneş Gözlüğü',s:'aks',b:{sur:1,cev:1}},
  cay:{n:'Çay',use:25,price:15,d:'+25 can'},simit:{n:'Simit',use:45,price:25,d:'+45 can'},lokum:{n:'Lokum',use:80,price:50,d:'+80 can'}};
 const GEAR=Object.keys(ITEMS).filter(k=>ITEMS[k].s),BAG=24;
-function makeItem(k,r){const T=ITEMS[k],b={};for(const s in T.b)b[s]=T.b[s]*(T.b[s]>0?RAR[r].m:1);
- const xs=['guc','cev','day','sur','sans','kar'];for(let i=0;i<r;i++){const s=pick(xs);b[s]=(b[s]||0)+1+(r===2&&rnd()<0.5?1:0);}
+function makeItem(k,r,rf){rf=rf||rnd;const T=ITEMS[k],b={};for(const s in T.b)b[s]=T.b[s]*(T.b[s]>0?RAR[r].m:1);
+ const xs=['guc','cev','day','sur','sans','kar'];for(let i=0;i<r;i++){const s=xs[Math.floor(rf()*xs.length)];b[s]=(b[s]||0)+1+(r===2&&rf()<0.5?1:0);}
  return{id:Date.now().toString(36)+Math.floor(rnd()*1e6).toString(36),k,r,b};}
 function itemName(it){return ITEMS[it.k]?ITEMS[it.k].n:'?';}
 function bonusTxt(b){return Object.keys(b).filter(s=>b[s]).map(s=>(b[s]>0?'+':'')+b[s]+' '+SN[s]).join(' · ');}
@@ -51,6 +51,8 @@ function karmaAdd(v){const r=rpg(),o=karmaTier(r.karma);r.karma=clamp(Math.round
  applyPerks();hudRpg();}
 function karmaTier(k){return k<=-60?{k:'azili',n:'AZILI',c:'#e64a3c'}:k<=-20?{k:'kotu',n:'KÖTÜ ŞÖHRET',c:'#ff8c1e'}:k>=30?{k:'sevilen',n:'MAHALLENİN SEVGİLİSİ',c:'#4fd06a'}:{k:'sira',n:'SIRADAN',c:'#c9d1d9'};}
 
+HOOK.stat.push(k=>{if(k==='taxi'||k==='kurye'||k==='npc'||k==='fw')dqAdd(k);});
+HOOK.money.push(v=>{if(v>0)dqAdd('earn',v);});
 const XPS={taxi:18,kurye:14,polis:20,sefer:30,durak:3,npc:40,hikaye:120},GOOD=new Set(['taxi','kurye','polis','sefer','npc','hikaye']);
 HOOK.stat.push(k=>{if(XPS[k])gainXp(XPS[k]);if(GOOD.has(k))karmaAdd(k==='hikaye'?3:1);});
 HOOK.crime.push(lvl=>karmaAdd(-3*lvl));
@@ -91,10 +93,11 @@ function zoneTick(){const z=zoneAt(player.car?player.car.x:player.x,player.car?p
 HOOK.fight.push((F,win)=>{MM.grace=6;const p=F.ped;
  if(F.arena!=null){if(win)gainXp(25*(F.arena+1),'dövüş kulübü');return;}
  if(!p)return;
+ if(p.gang&&p.gang.boss){bossFightEnd(F,win,p);return;}
  if(p.gang){if(!win)return;const G=p.gang,r=rpg();G.beat=1;p.angry=0;r.kills++;r.zk[G.d]=(r.zk[G.d]||0)+1;
   gainXp((10+G.lvl*8)*(G.boss?4:1),G.boss?'çete lideri':'çete');karmaAdd(1);
   const cash=Math.round(R(10,25)*G.lvl*(1+0.05*Math.max(0,totals().sans)));money(cash,G.n+' üyesinin cebinden');
-  rollDrop(G);if(window.gangDefeated)gangDefeated(p);return;}
+  rollDrop(G);dqAdd('gang');if(G.tier>=2)dqAdd('gangT');if(window.gangDefeated)gangDefeated(p);return;}
  if(win&&!p.cop&&!p.quest&&!p.story)gainXp(6,'sokak kavgası');});
 function rollDrop(G){const t=G.tier||1,luck=1+0.08*Math.max(0,totals().sans),boss=!!G.boss;
  if(rnd()<0.12*luck){addItem({k:pick(['cay','simit','simit','lokum']),q:1},true);}
@@ -177,7 +180,7 @@ ACTS.rpgPlus=b=>{const r=rpg();if(!r.pts)return;r.st[b.dataset.s]++;r.pts--;appl
 ACTS.rpgEq=b=>{const r=rpg(),i=+b.dataset.i,it=r.inv[i];if(!it||!ITEMS[it.k].s)return;const s=ITEMS[it.k].s;r.inv.splice(i,1);if(r.eq[s])r.inv.push(r.eq[s]);r.eq[s]=it;applyPerks();save();tone([440,660],0.12,'triangle',0.05);openMenu('karakter');};
 ACTS.rpgUneq=b=>{const r=rpg(),s=b.dataset.s;if(!r.eq[s])return;if(r.inv.length>=BAG){toast('Çanta dolu, önce bir eşya at.','bad');return;}r.inv.push(r.eq[s]);delete r.eq[s];applyPerks();save();openMenu('karakter');};
 function useItem(i){const r=rpg(),it=r.inv[i];if(!it)return false;const T=ITEMS[it.k];if(!T.use)return false;if(player.hp>=PERK.hp-0.5){toast('Canın zaten dolu.');return false;}
- player.hp=Math.min(PERK.hp,player.hp+T.use);if(--it.q<=0)r.inv.splice(i,1);save();tone([520,780],0.15,'sine',0.05);toast(T.n+' iyi geldi: can '+Math.round(player.hp)+'/'+PERK.hp,'good');return true;}
+ player.hp=Math.min(PERK.hp,player.hp+T.use);if(--it.q<=0)r.inv.splice(i,1);dqAdd('heal');save();tone([520,780],0.15,'sine',0.05);toast(T.n+' iyi geldi: can '+Math.round(player.hp)+'/'+PERK.hp,'good');return true;}
 ACTS.rpgUse=b=>{if(useItem(+b.dataset.i))openMenu('karakter');};
 ACTS.rpgDrop=b=>{const r=rpg(),i=+b.dataset.i,it=r.inv[i];if(!it)return;if(it.r>0&&!confirm(RAR[it.r].n+' eşya '+itemName(it)+' atılsın mı? Geri gelmez.'))return;r.inv.splice(i,1);save();openMenu('karakter');};
 HOOK.key.push(code=>{if(code==='KeyI')openMenu('karakter');if(code==='KeyG')quickHeal();});
@@ -185,6 +188,156 @@ HOOK.key.push(code=>{if(code==='KeyI')openMenu('karakter');if(code==='KeyG')quic
 function quickHeal(){const r=rpg();if(player.hp>=PERK.hp-0.5){toast('Canın dolu.');return;}const miss=PERK.hp-player.hp;
  const f=r.inv.map((it,i)=>[it,i]).filter(([it])=>ITEMS[it.k].use).sort((a,b)=>Math.abs(ITEMS[a[0].k].use-miss)-Math.abs(ITEMS[b[0].k].use-miss))[0];
  if(!f){toast('Çantada yiyecek yok. Kapalıçarşı\'dan çay, simit al.','bad');return;}useItem(f[1]);}
+
+// =============================================================== Kapalıçarşı: esnaf, satış, oyuncu pazarı
+// Fiyatlar saatten saate dalgalanır (aynı saatte her oyuncu için aynı). Kötü şöhret pahalıya alır.
+PLACES.carsi={la:41.01098,lo:28.96722,n:'Kapalıçarşı · Esnaf ve Oyuncu Pazarı',short:'ÇARŞI',col:'#d9a441',ic:'🛍',r:4};
+const hourIdx=()=>Math.floor(Date.now()/3600000);
+const CATS={yiyecek:0,silah:1,ust:2,el:3,ayak:4,aks:5},CATN={yiyecek:'simitçiler',silah:'hırdavatçılar',ust:'terziler',el:'eldivenciler',ayak:'kunduracılar',aks:'kuyumcular'};
+function mf(cat,h){h=h==null?hourIdx():h;const s=CATS[cat]||0;return Math.round((1+0.22*Math.sin(h*0.9+s*1.7)+0.08*Math.sin(h*2.3+s))*100)/100;}
+const catOf=it=>ITEMS[it.k].s||'yiyecek';
+function srand(seed){let t=seed>>>0;return()=>{t=t+0x6D2B79F5|0;let x=Math.imul(t^t>>>15,t|1);x^=x+Math.imul(x^x>>>7,x|61);return((x^x>>>14)>>>0)/4294967296;};}
+function shopStock(){const h=hourIdx(),r=srand(h*7919+13),out=[];const ks=GEAR.slice();for(let i=0;i<4;i++){const k=ks.splice(Math.floor(r()*ks.length),1)[0],q=r(),ra=q<0.07?2:q<0.32?1:0;out.push(makeItem(k,ra,r));}return out;}
+const buyPrice=it=>it.q!=null||ITEMS[it.k].use?Math.round(ITEMS[it.k].price*mf('yiyecek')*priceMul()):Math.round(itemValue(it)*2.6*mf(catOf(it))*priceMul());
+const sellPrice=it=>Math.max(1,Math.round(itemValue(it)*mf(catOf(it))));
+function moodLine(){const c=Object.keys(CATS).map(k=>[k,mf(k)]).sort((a,b)=>b[1]-a[1]),up=c[0],dn=c[c.length-1],pc=v=>Math.round(Math.abs(v-1)*100);
+ return `Bu saat ${CATN[up[0]]} coşkulu <b style="color:#4fd06a">▲%${pc(up[1])}</b>, ${CATN[dn[0]]} durgun <b style="color:#e64a3c">▼%${pc(dn[1])}</b>. Fiyatlar her saat değişir.`;}
+const MKT={tab:'esnaf',list:null,loading:false,err:'',listing:-1,earn:0};
+function cleanItem(it){if(!it||!ITEMS[it.k])return null;const T=ITEMS[it.k];if(T.use)return{k:it.k,q:clamp(Math.round(+it.q||1),1,20)};
+ const r=clamp(Math.round(+it.r||0),0,2),b={};for(const s of['guc','cev','day','sur','sans','kar'])if(it.b&&it.b[s])b[s]=clamp(Math.round(+it.b[s]),-3,3*r+4);
+ return{id:Date.now().toString(36)+Math.floor(rnd()*1e6).toString(36),k:it.k,r,b};}
+function openBazaar(tab){if(tab)MKT.tab=tab;MKT.listing=-1;showScreen('<div id="bz"></div>');bzRender();if(MKT.tab==='pazar')bzLoad();bzCollect();}
+function bzRender(){const el=$('bz');if(!el)return;const r=rpg(),pm=priceMul(),kt=karmaTier(r.karma);
+ const tabs=[['esnaf','ESNAF'],['sat','SAT'],['pazar','OYUNCU PAZARI']].map(([k,n])=>`<button class="btn ${k===MKT.tab?'':'dark'}" data-act="bzTab" data-t="${k}">${n}</button>`).join('');
+ let h=`<h2>🛍 KAPALIÇARŞI</h2><div class="sub">Paran: <b style="color:#ffd84a">₺${state.money.toLocaleString('tr-TR')}</b> · ${moodLine()}${pm>1?`<br><span style="color:${kt.c}">İtibarın yüzünden esnaf %${Math.round((pm-1)*100)} fazla istiyor.</span>`:pm<1?`<br><span style="color:#4fd06a">Esnaf sana %${Math.round((1-pm)*100)} indirim yapıyor.</span>`:''}</div><div class="tabs">${tabs}</div>`;
+ if(MKT.tab==='esnaf'){h+='<h3 style="margin:4px 0 6px;font:400 17px Impact,sans-serif;letter-spacing:1px;color:#ffd84a">SİMİTÇİ · ÇAY OCAĞI</h3>';
+  for(const k of['cay','simit','lokum']){const T=ITEMS[k],p=buyPrice({k,q:1});h+=`<div class="row"><span><b>${T.n}</b> · ${T.d}</span><span><button class="btn" data-act="bzFood" data-k="${k}" data-n="1" ${state.money<p?'disabled':''}>AL ₺${p}</button> <button class="btn dark" data-act="bzFood" data-k="${k}" data-n="5" ${state.money<p*5?'disabled':''}>5 TANE ₺${p*5}</button></span></div>`;}
+  const h_=hourIdx();if(!r.shop||r.shop.h!==h_)r.shop={h:h_,b:[]};const mins=60-new Date().getMinutes();
+  h+=`<h3 style="margin:14px 0 6px;font:400 17px Impact,sans-serif;letter-spacing:1px;color:#ffd84a">BU SAATİN MALLARI <span style="font:700 12px 'Trebuchet MS',sans-serif;color:#8b96a0;letter-spacing:0">${mins} dk sonra yenilenir</span></h3><div class="bag" style="max-height:none">`;
+  shopStock().forEach((it,i)=>{const p=buyPrice(it),sold=r.shop.b.includes(i);h+=itemCard(it,sold?'<button disabled>SATILDI</button>':`<button class="y" data-act="bzGear" data-i="${i}" ${state.money<p?'disabled':''}>AL ₺${p.toLocaleString('tr-TR')}</button>`);});
+  h+='</div>';}
+ else if(MKT.tab==='sat'){const items=r.inv.map((it,i)=>[it,i]);
+  h+=`<div class="sub">Esnaf hemen alır. ${netOn()?'Daha iyi fiyat istersen <b>PAZARA KOY</b>: diğer oyuncular alınca para gelir.':'Oyuncu pazarı için başlık ekranından Google ile giriş yap.'} Kuşandığın eşyayı satmak için önce çıkar (I).</div>`;
+  if(!items.length)h+='<p>Çantan boş.</p>';
+  h+='<div class="bag" style="max-height:52vh">'+items.map(([it,i])=>{const p=sellPrice(it);
+   if(MKT.listing===i)return itemCard(it,`<label style="flex-basis:100%;font-size:11px;color:#aab" for="bzprice">Fiyat (₺)</label><input id="bzprice" type="number" min="1" max="1000000" value="${Math.round(p*2)}" style="width:100%;box-sizing:border-box;font:600 15px 'Trebuchet MS',sans-serif;padding:6px;border-radius:3px;border:2px solid #ffd84a;background:#0d1418;color:#fff"><button class="y" data-act="bzListGo" data-i="${i}">KOY</button><button data-act="bzListCancel">VAZGEÇ</button>`);
+   return itemCard(it,`<button class="y" data-act="bzSell" data-i="${i}">SAT ₺${p}</button>${netOn()&&!ITEMS[it.k].use?`<button data-act="bzList" data-i="${i}">PAZARA KOY</button>`:''}`);}).join('')+'</div>';}
+ else{if(!netOn())h+='<p>Oyuncu pazarında diğer oyuncuların koyduğu eşyaları alıp kendi eşyanı satabilirsin. Bunun için başlık ekranından <b>Google ile giriş yap</b>.</p>';
+  else{h+=`<div class="sub">Diğer oyuncuların eşyaları. Kendi eşyanı SAT sekmesinden koyarsın; satılınca para kendiliğinden gelir. <button class="btn dark" data-act="bzLoad" style="padding:3px 10px;font-size:12px">YENİLE</button></div>`;
+   if(MKT.err)h+=`<p style="color:#e64a3c">${hx(MKT.err)}</p>`;
+   if(MKT.loading&&!MKT.list)h+='<p>Pazar yükleniyor…</p>';
+   else if(MKT.list&&!MKT.list.length)h+='<p>Pazarda şu an ilan yok. İlk ilanı sen koy!</p>';
+   else if(MKT.list)h+='<div class="bag" style="max-height:52vh">'+MKT.list.map(l=>{const it=cleanItem(l.item);if(!it)return'';const mine=l.seller===NET.user.id;
+    return itemCard(it,`<span style="flex-basis:100%;font-size:11px;color:#aab">${mine?'senin ilanın':'satan: '+hx(l.seller_name)}</span>`+(mine?`<button data-act="bzWithdraw" data-id="${l.id}">GERİ ÇEK</button>`:`<button class="y" data-act="bzMBuy" data-id="${l.id}" ${state.money<l.price?'disabled':''}>AL ₺${l.price.toLocaleString('tr-TR')}</button>`));}).join('')+'</div>';}}
+ h+='<div style="margin-top:12px"><button class="btn dark" data-act="close">ÇIK</button></div>';el.innerHTML=h;
+ const pi=$('bzprice');if(pi){pi.focus();pi.select();}}
+async function bzLoad(){if(!netOn())return;MKT.loading=true;MKT.err='';bzRender();try{MKT.list=await netMarketList();}catch(e){MKT.err='Pazar yüklenemedi: '+e.message;}MKT.loading=false;bzRender();}
+async function bzCollect(){if(!netOn())return;try{const v=await netMarketCollect();if(v>0){money(v,'Pazardaki eşyaların satıldı');bzRender();}}catch(e){console.warn(e);}}
+setInterval(()=>{if(netOn()&&MODE!=='title')bzCollect();},90000);
+ACTS.bzTab=b=>{MKT.tab=b.dataset.t;MKT.listing=-1;bzRender();if(MKT.tab==='pazar')bzLoad();};
+ACTS.bzLoad=()=>bzLoad();
+ACTS.bzFood=b=>{const k=b.dataset.k,n=+b.dataset.n,p=buyPrice({k,q:1})*n;if(state.money<p)return;if(!addItem({k,q:n}))return;money(-p,n+' '+ITEMS[k].n);bzRender();};
+ACTS.bzGear=b=>{const r=rpg(),i=+b.dataset.i,it=shopStock()[i];if(!r.shop||r.shop.h!==hourIdx())r.shop={h:hourIdx(),b:[]};if(r.shop.b.includes(i))return;const p=buyPrice(it);if(state.money<p)return;
+ it.id=Date.now().toString(36)+Math.floor(rnd()*1e6).toString(36);if(!addItem(it))return;r.shop.b.push(i);money(-p,itemName(it)+' alındı');tone([523,784],0.25,'triangle',0.06);bzRender();};
+ACTS.bzSell=b=>{const r=rpg(),i=+b.dataset.i,it=r.inv[i];if(!it)return;const p=sellPrice(it);
+ if(ITEMS[it.k].use){if(--it.q<=0)r.inv.splice(i,1);}else{if(it.r>0&&!confirm(RAR[it.r].n+' '+itemName(it)+' esnafa ₺'+p+'\'ye satılsın mı?'))return;r.inv.splice(i,1);}
+ money(p,itemName(it)+' satıldı');dqAdd('sell');bzRender();};
+ACTS.bzList=b=>{MKT.listing=+b.dataset.i;bzRender();};
+ACTS.bzListCancel=()=>{MKT.listing=-1;bzRender();};
+ACTS.bzListGo=async b=>{const r=rpg(),i=+b.dataset.i,it=r.inv[i],pr=Math.round(+($('bzprice')||{}).value);
+ if(!it||!(pr>=1&&pr<=1000000)){toast('Fiyat 1 ile 1.000.000 arasında olmalı.','bad');return;}b.disabled=true;
+ try{const send=it.q!=null?{k:it.k,q:1}:{k:it.k,r:it.r,b:it.b};await netMarketPut(send,pr);
+  if(it.q!=null){if(--it.q<=0)r.inv.splice(i,1);}else r.inv.splice(i,1);save();MKT.listing=-1;toast('📦 '+itemName(it)+' pazarda: ₺'+pr,'good');MKT.list=null;}
+ catch(e){toast('İlan verilemedi: '+e.message,'bad');}bzRender();};
+ACTS.bzMBuy=async b=>{const id=+b.dataset.id,l=MKT.list&&MKT.list.find(x=>x.id===id);if(!l)return;if(state.money<l.price)return;
+ if(bagCount()>=BAG&&!ITEMS[l.item.k].use){toast('Çanta dolu.','bad');return;}b.disabled=true;
+ try{const res=await netMarketBuy(id);if(!res){toast('Bu eşya az önce satıldı.','bad');}
+  else{const it=cleanItem(res.item);money(-res.price,(it?itemName(it):'Eşya')+' oyuncudan alındı');if(it)addItem(it);tone([523,784],0.25,'triangle',0.06);}}
+ catch(e){toast('Satın alınamadı: '+e.message,'bad');}MKT.list=MKT.list.filter(x=>x.id!==id);bzRender();};
+ACTS.bzWithdraw=async b=>{const id=+b.dataset.id;b.disabled=true;
+ try{const it=await netMarketWithdraw(id);if(it){const c=cleanItem(it);if(c)addItem(c);toast('İlan geri çekildi, eşya çantanda.','good');}else toast('İlan bulunamadı (satılmış olabilir).','bad');}
+ catch(e){toast('Geri çekilemedi: '+e.message,'bad');}MKT.list=(MKT.list||[]).filter(x=>x.id!==id);bzRender();bzCollect();};
+addEventListener('keydown',e=>{if(e.target&&e.target.id==='bzprice'){e.stopPropagation();if(e.key==='Enter'){const b=scrEl.querySelector('[data-act="bzListGo"]');if(b)b.click();}if(e.key==='Escape')ACTS.bzListCancel();}},true);
+function bazaarTick(){const c=PLACES.carsi;if(c.x==null)return;const d=Math.hypot(c.x-player.x,c.y-player.y);
+ if(!player.car&&!player.hidden&&!player.anim&&d<3&&!c.inside&&MODE==='world'){c.inside=true;openBazaar();}if(d>5)c.inside=false;}
+
+// =============================================================== dünya bossu: Karaköy'de, her yarım saatin ilk 10 dakikası
+// Çevrimiçiyken tüm oyuncular aynı can havuzunu (6000) eritir; çevrimdışı tek başına 1500'lük havuz.
+const BOSS={n:'Demir Yumruk Sadi',at:[41.02215,28.97445],place:'Karaköy Meydanı',lvl:12,slot:-1,hp:0,max:0,killer:null,doneSlot:-1,ped:null,pos:null,dmg:0,warned:-1};
+const bossSlot=()=>Math.floor(Date.now()/1800000),bossSec=()=>Date.now()/1000-bossSlot()*1800;
+const bossActive=()=>bossSec()<600&&BOSS.hp>0;
+function bossReset(s){BOSS.slot=s;BOSS.max=netOn()?6000:1500;BOSS.hp=BOSS.max;BOSS.killer=null;BOSS.dmg=0;}
+function bossRow(row){if(!row)return;const s=bossSlot();if(row.slot!==s){if(BOSS.slot!==s)bossReset(s);return;}
+ if(BOSS.slot!==s)bossReset(s);BOSS.max=row.max_hp||6000;BOSS.hp=row.hp;if(row.killed_at&&BOSS.doneSlot!==s)bossKilled(row.killer,true);}
+function bossTick(){const s=bossSlot();if(BOSS.slot!==s)bossReset(s);if(!BOSS.pos){const[x,y]=P(...BOSS.at);BOSS.pos=freeSpot(x,y,0.6);}
+ const on=bossActive(),p=BOSS.ped;
+ if(on&&(!p||!peds.includes(p))){const q=mkPed(BOSS.pos[0],BOSS.pos[1],[28,28,32]);q.hair=[200,200,200];q.keep=1;q.v=0;q.gang={boss:1,n:BOSS.n,lvl:BOSS.lvl,tier:3,kick:1,d:'Karaköy'};BOSS.ped=q;}
+ if(!on&&p){const i=peds.indexOf(p);if(i>=0)peds.splice(i,1);BOSS.ped=null;}
+ if(BOSS.ped&&!(BOSS.ped.down>0))BOSS.ped.a=Math.atan2(player.y-BOSS.ped.y,player.x-BOSS.ped.x);
+ const sec=bossSec(),pre=1800-sec;if(pre<300&&BOSS.warned!==s+1&&MODE==='world'){BOSS.warned=s+1;toast('☠ 5 dakika sonra '+BOSS.n+' '+BOSS.place+'\'nda! Üst ortadaki çubuğa tıklayıp yol al.','bad');}
+ if(sec<2&&BOSS.warned!==s&&MODE==='world'){BOSS.warned=s;toast('☠ '+BOSS.n+' '+BOSS.place+'\'nda belirdi! '+(netOn()?'Bütün şehir ona karşı.':'Yaklaş, F ile dövüş.'),'bad');tone([220,165,110],0.6,'sawtooth',0.05);}
+ bossBar();}
+function bossFightEnd(F,win,p){const dmg=Math.max(0,Math.round(F.en.hpMax-F.en.hp));p.down=win?6:0;p.angry=0;if(!dmg)return;
+ gainXp(dmg/4,'boss');dqAdd('boss',dmg);BOSS.dmg+=dmg;const s=bossSlot();
+ if(netOn()&&window.netBossHit){netBossHit(dmg).then(res=>{if(!res)return;if(res.slot===s){BOSS.hp=res.hp;BOSS.max=res.max;if(res.hp<=0&&BOSS.doneSlot!==s)bossKilled(res.killer,true);}}).catch(e=>console.warn(e));}
+ else{BOSS.hp=Math.max(0,BOSS.hp-dmg);if(BOSS.hp<=0&&BOSS.doneSlot!==s)bossKilled('sen',false);}
+ toast('☠ '+BOSS.n+'\'ya '+dmg+' hasar verdin.'+(BOSS.hp>0?' Kalan: '+Math.max(0,BOSS.hp-(netOn()?dmg:0))+'. Tekrar F!':''),'good');}
+function bossKilled(killer,online){const s=bossSlot();BOSS.doneSlot=s;BOSS.hp=0;BOSS.killer=killer;
+ toast('🏆 '+BOSS.n+' yenildi! Son darbe: '+(killer||'?'),'good');tone([523,659,784,1046],0.6,'triangle',0.07);
+ if(online){if(window.netBossClaim)netBossClaim().then(bossPay).catch(e=>console.warn(e));}
+ else if(BOSS.dmg>0)bossPay([{dmg:BOSS.dmg,para:Math.min(3000,Math.round(BOSS.dmg*1.5))}]);}
+function bossPay(list){for(const x of list||[]){if(!x.para)continue;money(x.para,'Boss ödülü ('+x.dmg+' hasar katkısı)');gainXp(100,'boss yenildi');rollDrop({tier:3,boss:true});}}
+(function(){const st=document.createElement('style');st.textContent=`
+#boss{position:fixed;top:12px;left:50%;transform:translateX(-50%);z-index:3;width:min(380px,calc(100% - 460px));min-width:250px;background:rgba(10,14,18,.86);border:2px solid #e64a3c;border-radius:6px;padding:5px 10px 7px;cursor:pointer;display:none;font:700 12px "Trebuchet MS",sans-serif;color:#f4efe4;text-align:left}
+#boss:hover{background:rgba(40,20,20,.92)}#boss:focus-visible{outline:3px solid #ffd84a}
+#boss .bh{display:flex;justify-content:space-between;gap:8px;align-items:baseline}#boss b{font:400 15px Impact,"Arial Black",sans-serif;letter-spacing:1.5px;color:#e64a3c}
+#boss .hb{height:9px;background:#3a0d0d;border-radius:3px;overflow:hidden;margin-top:4px}#boss .hb i{display:block;height:100%;background:linear-gradient(90deg,#e64a3c,#ff8c1e);transition:width .4s}
+#boss small{color:#aab3bb;font-size:11px}
+body.fight #boss,body.cine #boss{display:none!important}body.touch #boss{top:auto;bottom:110px;width:calc(100% - 180px)}
+#screen.on~#boss{display:none!important}
+@media(max-width:760px){#boss{top:auto;bottom:120px;width:calc(100% - 24px);min-width:0}}
+`;document.head.appendChild(st);const d=document.createElement('button');d.id='boss';d.type='button';document.body.appendChild(d);
+ d.addEventListener('click',()=>{if(MODE!=='world'||!BOSS.pos)return;state.wp=[BOSS.pos[0],BOSS.pos[1]];state.wpName=BOSS.place;toast('📍 '+BOSS.place+' işaretlendi.','good');});})();
+function bossBar(){const el=$('boss');if(!el)return;const sec=bossSec(),on=sec<600,pre=1800-sec;let show=false,h='';
+ const mm=v=>Math.floor(v/60)+':'+String(Math.floor(v%60)).padStart(2,'0');
+ if(on&&BOSS.hp>0){show=true;h=`<span class="bh"><b>☠ ${BOSS.n.toLocaleUpperCase('tr-TR')}</b><small>${mm(600-sec)} kaldı · 📍 ${BOSS.place}</small></span><div class="hb"><i style="width:${Math.round(BOSS.hp/BOSS.max*100)}%"></i></div><small>${BOSS.hp.toLocaleString('tr-TR')} / ${BOSS.max.toLocaleString('tr-TR')} can · ${netOn()?'tüm oyuncular ortak':'çevrimdışı: tek başına'}${BOSS.dmg?' · senin hasarın '+BOSS.dmg:''}</small>`;}
+ else if(on&&BOSS.doneSlot===bossSlot()&&sec<600){show=true;h=`<span class="bh"><b style="color:#4fd06a">🏆 ${BOSS.n.toLocaleUpperCase('tr-TR')} YENİLDİ</b><small>son darbe: ${hx(BOSS.killer||'?')}</small></span><small>Sonraki boss ${mm(1800-sec)} sonra.</small>`;}
+ else if(pre<300){show=true;h=`<span class="bh"><b>☠ ${BOSS.n.toLocaleUpperCase('tr-TR')}</b><small>${mm(pre)} sonra</small></span><small>📍 ${BOSS.place} · tıkla, yol göstereyim</small>`;}
+ el.style.display=show&&MODE==='world'?'block':'none';if(el.dataset.h!==h){el.dataset.h=h;el.innerHTML=h;el.setAttribute('aria-label',el.textContent);}}
+HOOK.mini.push((P2,s)=>{if(!BOSS.ped||!bossActive())return;const[x,y]=P2(BOSS.ped.x,BOSS.ped.y);mg2.fillStyle='#e64a3c';mg2.strokeStyle='#fff';mg2.lineWidth=1.5;mg2.beginPath();mg2.arc(clamp(x,7,s-7),clamp(y,7,s-7),5+Math.sin(T*6),0,TAU);mg2.fill();mg2.stroke();});
+
+// =============================================================== günlük görev panosu (her gün herkes için aynı üç görev)
+const DQ=[
+ {k:'gang',n:'Riskli semtlerde {n} çete üyesi yen',need:[4,6],xp:90,m:250},
+ {k:'gangT',n:'Orta ya da yüksek riskli semtte {n} çete üyesi yen',need:[2,3],xp:120,m:350},
+ {k:'taxi',n:'{n} taksi seferi tamamla',need:[2,4],xp:80,m:200},
+ {k:'kurye',n:'{n} kurye paketi teslim et',need:[3,5],xp:80,m:200},
+ {k:'earn',n:'₺{n} kazan',need:[12,25],mul:100,xp:70,m:150},
+ {k:'boss',n:'Dünya bossuna {n} hasar ver',need:[2,4],mul:100,xp:150,m:400},
+ {k:'sell',n:'Kapalıçarşı\'da {n} eşya sat',need:[1,3],xp:60,m:120},
+ {k:'fw',n:'{n} dövüş kazan',need:[3,5],xp:80,m:180},
+ {k:'npc',n:'{n} sarı ! görevini bitir',need:[1,2],xp:100,m:250},
+ {k:'heal',n:'Çay, simit ya da lokumla {n} kez can doldur',need:[2,3],xp:40,m:80}];
+const dayKey=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');};
+function daily(){const r=rpg(),k=dayKey();if(r.daily&&r.daily.d===k)return r.daily;let h=0;for(const ch of k)h=(h*31+ch.charCodeAt(0))|0;const rf=srand(h),pool=DQ.slice(),q=[];
+ while(q.length<3){const i=Math.floor(rf()*pool.length),D=pool.splice(i,1)[0];const n=(D.need[0]+Math.floor(rf()*(D.need[1]-D.need[0]+1)))*(D.mul||1);q.push({k:D.k,need:n,p:0,done:0});}
+ r.daily={d:k,q,bonus:0};return r.daily;}
+function dqText(q){const D=DQ.find(x=>x.k===q.k);return D.n.replace('{n}',q.need.toLocaleString('tr-TR'));}
+function dqAdd(k,v){const dl=daily();let ch=false;for(const q of dl.q){if(q.k!==k||q.done)continue;q.p=Math.min(q.need,q.p+(v||1));ch=true;
+  if(q.p>=q.need){q.done=1;const D=DQ.find(x=>x.k===q.k);toast('📋 Günlük görev tamam: '+dqText(q)+' · +₺'+D.m+' +'+D.xp+' XP','good');tone([660,880,1100],0.35,'triangle',0.06);setTimeout(()=>{money(D.m,'Günlük görev');gainXp(D.xp,'günlük');},50);}}
+ if(ch&&!dl.bonus&&dl.q.every(q=>q.done)){dl.bonus=1;setTimeout(()=>{const it=makeItem(pick(GEAR),rnd()<0.2?2:1);if(addItem(it))toast('🎁 Üç günlük görevin hepsi bitti! Ödül: '+RAR[it.r].n+' '+itemName(it)+' ('+bonusTxt(it.b)+')','moto');},400);}
+ if(ch)save();}
+HOOK.tabs.push(['gunluk','GÜNLÜK']);
+HOOK.tab.gunluk=()=>{const dl=daily(),now=new Date(),end=new Date(now.getFullYear(),now.getMonth(),now.getDate()+1),left=Math.round((end-now)/60000);
+ let h=`<div class="sub">Bugünün görevleri bütün oyuncular için aynı. Yenilenmeye ${Math.floor(left/60)} sa ${left%60} dk. Üçü de bitince nadir ya da efsane eşya.</div>`;
+ for(const q of dl.q){const D=DQ.find(x=>x.k===q.k),pc=Math.round(q.p/q.need*100);
+  h+=`<div class="row" style="display:block"><div style="display:flex;justify-content:space-between;gap:10px"><span>${q.done?'✅':'📋'} <b>${dqText(q)}</b></span><span style="color:#ffd84a;white-space:nowrap">₺${D.m} · ${D.xp} XP</span></div>
+  <div class="xpbar" style="margin:6px 0 2px"><i style="width:${pc}%;background:${q.done?'#4fd06a':'#7fd4ff'}"></i></div><small style="color:#8b96a0">${q.p.toLocaleString('tr-TR')} / ${q.need.toLocaleString('tr-TR')}</small></div>`;}
+ h+=`<div class="row"><span>🎁 Üçü birden</span><span>${dl.bonus?'<b style="color:#4fd06a">alındı</b>':dl.q.filter(q=>q.done).length+' / 3'}</span></div>`;
+ h+=`<div class="sub" style="margin-top:10px">☠ Dünya bossu her yarım saatin ilk 10 dakikasında ${BOSS.place}'nda. 🛍 Kapalıçarşı'da esnaf ve oyuncu pazarı var (haritada ÇARŞI).</div>`;
+ return h;};
+
+let mm4T=0;HOOK.tick.push(dt=>{if(MODE!=='world')return;bazaarTick();mm4T-=dt;if(mm4T<0){mm4T=0.5;bossTick();}});
 
 // ---------------------------------------------------------------- başlangıç
 rpg();applyPerks();setTimeout(hudRpg,0);

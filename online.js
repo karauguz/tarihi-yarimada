@@ -147,6 +147,29 @@ let profT=0;function netProfileSync(){if(!netOn())return;clearTimeout(profT);pro
  NET.prof.level=l;NET.prof.karma=k;mpRetrack();await NET.sb.from('profiles').update({level:l,karma:k,updated_at:new Date().toISOString()}).eq('id',NET.user.id);},2500);}
 NET.hooks.push(()=>{if(netOn()&&NET.prof&&(NET.prof.level!==myLvl()||NET.prof.karma!==Math.round(myKarma())))netProfileSync();});
 NET.hooks.push(mpJoin);
+
+// ---------------------------------------------------------------- oyuncu pazarı ve dünya bossu (sunucu çağrıları)
+const rpcOk=({data,error})=>{if(error)throw new Error(error.message);return data;};
+async function netMarketList(){return rpcOk(await NET.sb.from('listings').select('id,seller,seller_name,item,price,created_at').is('buyer',null).order('created_at',{ascending:false}).limit(60));}
+async function netMarketPut(item,price){return rpcOk(await NET.sb.from('listings').insert({seller:NET.user.id,seller_name:NET.prof.name,item,price}));}
+async function netMarketBuy(id){return rpcOk(await NET.sb.rpc('ilan_satin_al',{lid:id}));}
+async function netMarketWithdraw(id){const rows=rpcOk(await NET.sb.from('listings').delete().eq('id',id).eq('seller',NET.user.id).is('buyer',null).select('item'));return rows&&rows[0]?rows[0].item:null;}
+async function netMarketCollect(){return rpcOk(await NET.sb.rpc('satis_tahsil'))||0;}
+async function netBossHit(dmg){return rpcOk(await NET.sb.rpc('boss_vur',{dmg:Math.round(dmg)}));}
+async function netBossClaim(){return rpcOk(await NET.sb.rpc('boss_odul'))||[];}
+// Boss canı ve semt sahipleri tablo değişikliklerinden canlı izlenir.
+const WATCH={ch:null};
+async function netWatch(){
+ if(WATCH.ch){try{await NET.sb.removeChannel(WATCH.ch);}catch(e){}WATCH.ch=null;}
+ if(!netOn())return;
+ try{const{data}=await NET.sb.from('boss').select('*').eq('id',1).maybeSingle();if(data&&window.bossRow)bossRow(data);}catch(e){console.warn(e);}
+ netBossClaim().then(l=>{if(l.length&&window.bossPay)bossPay(l);}).catch(e=>console.warn(e)); // kaçırılan boss ödülleri
+ try{const{data}=await NET.sb.from('districts').select('*');if(data&&window.districtRows)districtRows(data);}catch(e){console.warn(e);}
+ WATCH.ch=NET.sb.channel('tablolar')
+  .on('postgres_changes',{event:'UPDATE',schema:'public',table:'boss'},({new:row})=>{if(window.bossRow)bossRow(row);})
+  .on('postgres_changes',{event:'*',schema:'public',table:'districts'},({new:row})=>{if(row&&row.id&&window.districtRows)districtRows([row]);})
+  .subscribe();}
+NET.hooks.push(netWatch);
 function mpGet(id){let o=OTHERS.get(id);if(!o){const L=lookOf(id);o={id,n:'?',l:1,k:0,c:L.c,x:0,y:0,a:0,tx:0,ty:0,ta:0,s:0,m:'',car:null,z:0,seen:0,vis:false,fresh:true,
   look:{x:0,y:0,a:0,step:0,col:L.c.slice(),hair:L.h.slice(),down:0}};OTHERS.set(id,o);}return o;}
 function mpPos(p){if(!p||!p.i||p.i===(NET.user&&NET.user.id))return;const o=mpGet(p.i);
