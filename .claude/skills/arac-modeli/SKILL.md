@@ -37,10 +37,12 @@ description: İstanbulmaca oyununa (depo: tarihi-yarimada) yeni bir araç modeli
 ```
 
 - Klasördeki her GLB için `assets/araclar/<ad>.json` ve `<ad>.jpg` yazılır.
-- Model başına çıktı satırı: `ARAC <ad> ucgen 3000 …`.
+- Varsayılan: üçgen azaltma yok, doku 1024 px. İsteğe bağlı: `-- <glb> <çıktı> [üçgen] [doku px]`. Üçgen azaltma UV'leri bozar ve dokuyu lekeye çevirir; gerekmedikçe kullanma.
+- **Tekerlek:** betik dört tekerleği gövdeden ayırır. Yeni modelin yarıçapını `YARICAP` tablosuna gir: yandan bakıp tekerleğin üstüne halka çizerek seç. Tablo boşsa betik tahmin eder, ama bazı modellerde tutmadı.
 - **Ters bakan model:** Model geri geri gidiyorsa `YON` tablosuna `'<ad>': 1` ekle.
 - **Far ya da stop yanlış yükseklikte:** `ISIK` tablosuna oran gir.
-- **Tek büyük dosya yapma:** Hepsini tek JSON'da toplama. ~1 MB'lık dosya yerel sunucuda yarıda kesildi (içeriğe bağlı); model başına küçük dosyalar sorunsuz.
+- **Tek büyük dosya yapma:** Hepsini tek JSON'da toplama, model başına dosya kullan.
+- **Yerel sunucu:** Python'un `http.server`'ı bu makinede bazı dosyaları (büyük JSON, 1024 px JPG) yarıda kesiyor (içeriğe bağlı). Doğrulamayı Node ile basit bir statik sunucuda yap.
 
 ## 4. Oyuna bağla (`index.html`)
 
@@ -54,7 +56,7 @@ description: İstanbulmaca oyununa (depo: tarihi-yarimada) yeni bir araç modeli
 
 ## 5. Doğrula
 
-Yerel sunucuyu aç (`harita`, port 8765). Tarayıcı panelinde:
+Yerel bir statik sunucu aç (yukarıdaki not: Python sunucusu dosyaları kesebilir). Tarayıcı panelinde:
 
 ```js
 ARAC.yukle('<ad>')        // modeli hemen yükle
@@ -73,6 +75,7 @@ Kontrol listesi:
 - Burun +x'e bakıyor mu? Far önde, stop arkada mı?
 - Boya gövdeye oturuyor mu, camlar ve lastikler boyanmıyor mu?
 - Gece far ve stop yanıyor mu?
+- Tekerlek kendi merkezinde dönüyor mu (yalpalamıyor mu)? Jant boyanmıyor mu?
 
 **Oyun içi kare:** Panel gizliyken döngü durur. `update(0.05)` ve `render3d(0.05)` fonksiyonlarını elle çağırarak trafiği doldur, sonra kamerayı bir arabanın önüne koy.
 

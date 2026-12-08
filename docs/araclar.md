@@ -17,20 +17,24 @@ Trafikteki arabalar Türkiye yollarının tanıdık yüzleri. İlk bakışta tan
    - Doğrudan Meshy MCP'si de aynı işi görür, ama giriş ister.
 3. **Blender.**
    - Komut: `tools/blender/araclar.py`. Model başına şunları yapar:
-     - tek mesh'e birleştirir, 3000 üçgene indirir
+     - tek mesh'e birleştirir; üçgen sayısını **düşürmez** (Meshy ~8000 üçgen verir)
      - oyun eksenine çevirir (+x ön, y yukarı)
      - uzunluğu 4,5 m'ye ölçekler
      - far, stop ve tavan noktalarını ışınla bulur
+     - dört tekerleği gövdeden ayırır: aks yeri yere değen köşelerden, yarıçap betikteki `YARICAP` tablosundan gelir
    - Çıktı:
      - `assets/araclar/<ad>.json`: köşeler base64 Int16; normaller oyunda hesaplanır.
-     - `assets/araclar/<ad>.jpg`: 512 px doku.
+     - `assets/araclar/<ad>.json` içinde `teker`: dört tekerlek, her biri kendi merkezine göre.
+     - `assets/araclar/<ad>.jpg`: 1024 px doku.
+   - **Neden sıkıştırma yok:** İlk sürüm 3000 üçgene inip 512 px doku kullanıyordu. Üçgen azaltma UV'leri bozdu, doku gövdede lekeye döndü, modeller kötü göründü. Tam mesh ve 1024 px doku ile model başına ~400 KB tutuyor.
    - Meshy modelleri burnu Blender'ın −X yönüne bakar şekilde verdi; betikteki `YON_VARSAYILAN = -1` bunu çevirir.
 4. **Oyun (`araclar.js`).**
    - `MODELS[mk].mesh` alanı modeli seçer. Model ilk gerektiğinde yüklenir; o ana kadar eski kutu araba görünür.
-   - **Boya maskesi:** dokudaki parlak ve doygunluğu düşük pikseller boya sayılır. Gölgelendirici bu pikselleri aracın rengiyle çarpar.
+   - **Boya maskesi:** dokudaki parlak ve doygunluğu düşük pikseller boya sayılır. Maske 2 px genişletilir, yoksa doku parçalarının kenarı gövdede beyaz çizgi olarak kalır. Gölgelendirici bu pikselleri aracın rengiyle çarpar.
    - **Far ve stop plakaları:** yalnız yanınca (gece, frende) görünür.
    - **Eklemeler:** polisin tepe lambası, taksi ve dolmuş tabelası prosedürel olarak eklenir.
-   - **Tekerlekler** modele gömülüdür ve dönmez.
+   - **Tekerlekler** ayrı parçadır ve boyanmaz (jantlar beyaz kalır). Araç yol aldıkça dönerler (`userData.tick`); öndekiler direksiyonla kırılır.
+   - **Bilinen kusur:** boş plakalar da beyaz olduğu için aracın rengini alır.
    - **2D görünüm** prosedürel kalır; `body` alanı oradaki biçimi belirler.
 
 ## Modeller

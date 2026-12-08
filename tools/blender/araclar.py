@@ -1,12 +1,14 @@
 # Meshy'nin ürettiği araç GLB'lerini oyunun hafif biçimine çevirir.
 #   blender -b -P tools/blender/araclar.py -- <glb klasörü> assets/araclar
-# Her <ad>.glb için: tek mesh'e birleştir, üçgen sayısını düşür, oyun eksenine çevir
-# (+x ön, y yukarı, z sağ-sol), uzunluğu 4,5 m'ye ölçekle, dokuyu 512 px JPEG kaydet.
+# Her <ad>.glb için: tek mesh'e birleştir (üçgen azaltma yok), oyun eksenine çevir
+# (+x ön, y yukarı, z sağ-sol), uzunluğu 4,5 m'ye ölçekle, tekerlekleri gövdeden ayır, dokuyu 1024 px JPEG kaydet.
 # Çıktı: model başına assets/araclar/<ad>.json + <ad>.jpg. Tek büyük JSON yerel sunucuda yarıda kesildi
 # (içeriğe bağlı, büyük olasılıkla virüs tarayıcısı); küçük dosyalar ayrıca ihtiyaç anında yüklenir.
 # JSON: {surum, boy:[uzunluk,yükseklik,genişlik], p, uv, i  (base64 Int16 LE: p mm, uv ×32767; i Uint16),
 #        normaller oyunda computeVertexNormals ile hesaplanır,
-#        on:[x,y,z], arka:[x,y,z], cati:[x,y]}  · on/arka: far ve stop lambasının gövde yüzeyindeki yeri
+#        on:[x,y,z], arka:[x,y,z], cati:[x,y],
+#        teker:[{p,uv,i, x,y,z, r}]}  · on/arka: far ve stop lambasının gövde yüzeyindeki yeri;
+#        teker: dört tekerlek, köşeleri kendi merkezine (x,y,z) göre, r yarıçap
 import bpy, bmesh, sys, os, json, math, base64, array
 from mathutils import Vector, Matrix
 from mathutils.bvhtree import BVHTree
@@ -14,12 +16,17 @@ from mathutils.bvhtree import BVHTree
 arg = sys.argv[sys.argv.index('--') + 1:]
 GIRDI, DOKU = arg[0], arg[1]
 os.makedirs(DOKU, exist_ok=True)
-HEDEF_UCGEN = 3000
+# isteğe bağlı: -- <glb> <çıktı> [üçgen] [doku px]
+# Üçgen azaltma UV'leri bozup dokuyu gövdede lekeye çeviriyor; varsayılan olarak Meshy'nin mesh'i olduğu gibi kalır.
+HEDEF_UCGEN = int(arg[2]) if len(arg) > 2 else 0
 UZUNLUK = 4.5
-TEX = 512
+TEX = int(arg[3]) if len(arg) > 3 else 1024
 # Meshy modelleri burnu Blender -X yönünde verdi; YON=-1 bunu oyunun +x'ine çevirir. Ters çıkan model olursa burada +1 yap.
 YON = {}
 YON_VARSAYILAN = -1
+# tekerlek yarıçapı (4,5 m'ye ölçekli modelde). Otomatik tahmin bazı modellerde tutmadı; yandan halkalarla bakılıp elle girildi.
+YARICAP = {'anadol': 0.31, 'doblu': 0.33, 'egea': 0.35, 'polis': 0.35, 'kartal': 0.31, 'murat': 0.30, 'sahin': 0.31,
+           'stc': 0.33, 'tokk': 0.38, 'toros': 0.31, 'tranzit': 0.29}
 # far / stop yüksekliği (araç yüksekliğinin oranı)
 ISIK = {'_': (0.42, 0.55), 'tranzit': (0.36, 0.42), 'doblu': (0.45, 0.42), 'tokk': (0.55, 0.62), 'stc': (0.45, 0.6), 'anadol': (0.5, 0.58)}
 
@@ -66,7 +73,7 @@ def isle(ad, yol):
     me = o.data
     # üçgen sayısını düşür
     ucgen = sum(len(p.vertices) - 2 for p in me.polygons)
-    if ucgen > HEDEF_UCGEN:
+    if HEDEF_UCGEN and ucgen > HEDEF_UCGEN:
         d = o.modifiers.new('dec', 'DECIMATE')
         d.ratio = HEDEF_UCGEN / ucgen
         d.use_symmetry = True
@@ -135,6 +142,7 @@ def isle(ad, yol):
         return [round(x, 3), round(y, 3), round(z, 3)]
     tavan = [v for v in vs if v.y > H * 0.97]
     cati = [round(sum(v.x for v in tavan) / len(tavan), 3), round(H, 3)]
+    govde, tekerler = tekerlek_ayir(vs, UV, tr, YARICAP.get(ad))
     # doku
     img = doku_bul(o)
     dosya = None
@@ -146,10 +154,73 @@ def isle(ad, yol):
         sc.render.image_settings.quality = 84
         dosya = os.path.join(DOKU, ad + '.jpg')
         img.save_render(dosya, scene=sc)
-    print('ARAC', ad, 'ucgen', len(I) // 3, 'kose', len(P) // 3, 'boy', round(L, 2), round(H, 2), round(W, 2), 'doku', bool(img))
-    b64 = lambda t, a: base64.b64encode(array.array(t, a).tobytes()).decode()
-    return {'boy': [round(L, 3), round(H, 3), round(W, 3)], 'p': b64('h', P), 'uv': b64('h', UV), 'i': b64('H', I),
-            'on': isin(oh, 1), 'arka': isin(ah, -1), 'cati': cati}
+    print('ARAC', ad, 'ucgen', len(I) // 3, 'kose', len(P) // 3, 'boy', round(L, 2), round(H, 2), round(W, 2), 'doku', bool(img),
+          'teker', ' '.join('%+.2f/%+.2f r%.3f %d' % (t['x'], t['z'], t['r'], len(t['tri'])) for t in tekerler))
+    g = paket(vs, UV, govde, (0, 0, 0))
+    out = {'boy': [round(L, 3), round(H, 3), round(W, 3)], 'on': isin(oh, 1), 'arka': isin(ah, -1), 'cati': cati, **g,
+           'teker': [dict(paket(vs, UV, t['tri'], (t['x'], t['r'], t['z'])), x=round(t['x'], 3), y=round(t['r'], 3), z=round(t['z'], 3), r=round(t['r'], 3)) for t in tekerler]}
+    return out
+
+
+def b64(t, a):
+    return base64.b64encode(array.array(t, a).tobytes()).decode()
+
+
+def paket(vs, UV, tris, merkez):
+    # yalnız kullanılan köşeleri al, merkeze göre mm cinsinden yaz
+    yeni, P, U2, I = {}, [], [], []
+    for t in tris:
+        for j in t:
+            k = yeni.get(j)
+            if k is None:
+                k = yeni[j] = len(P) // 3
+                v = vs[j]
+                P += [round((v.x - merkez[0]) * 1000), round((v.y - merkez[1]) * 1000), round((v.z - merkez[2]) * 1000)]
+                U2 += UV[j * 2:j * 2 + 2]
+            I.append(k)
+    return {'p': b64('h', P), 'uv': b64('h', U2), 'i': b64('H', I)}
+
+
+def tekerlek_ayir(vs, UV, tris, r_el=None):
+    # Tekerlekler gövdeyle tek mesh geliyor. Yere değen köşelerden aks yerini bul; her teker için (aks, r) merkezli
+    # çembere oturan köşe sayısını çevreye bölerek en iyi r'yi seç, aracın dört tekerinin ortancasını kullan.
+    # O silindirin içindeki üçgenler ayrı tekerlek mesh'i olur (oyunda döner, öndekiler direksiyonla kırılır).
+    alt = [v for v in vs if v.y < 0.03]
+    yerler = []
+    for sx in (1, -1):
+        grp = [v for v in alt if v.x * sx > 0.5]
+        if not grp:
+            continue
+        ax = sum(v.x for v in grp) / len(grp)
+        for sz in (1, -1):
+            yan = [v for v in vs if v.z * sz > 0 and abs(v.x - ax) < 0.75 and v.y < 1.0]
+            if not yan:
+                continue
+            zout = max(abs(v.z) for v in yan if v.y < 0.6)
+            dis = [v for v in yan if abs(v.z) > zout - 0.3]
+            best = (0, 0.3)
+            for i in range(220, 430, 2):
+                r = i / 1000
+                n = sum(1 for v in dis if abs(math.hypot(v.x - ax, v.y - r) - r) < 0.012) / r
+                if n > best[0]:
+                    best = (n, r)
+            yerler.append((ax, sz, zout, best[1]))
+    if not yerler:
+        return tris, []
+    rs = sorted(y[3] for y in yerler)
+    r = r_el or rs[len(rs) // 2]
+    secili, tekerler = set(), []
+    for ax, sz, zout, _ in yerler:
+        ic = lambda v: v.z * sz > 0 and abs(v.z) > zout - 0.34 and math.hypot(v.x - ax, v.y - r) < r * 1.04
+        idx = [ti for ti, t in enumerate(tris) if ti not in secili and all(ic(vs[j]) for j in t)]
+        if len(idx) < 20:
+            continue
+        secili |= set(idx)
+        tt = [tris[ti] for ti in idx]
+        zz = [abs(vs[j].z) for t in tt for j in t]
+        tekerler.append({'x': ax, 'z': sz * (min(zz) + max(zz)) / 2, 'r': r, 'tri': tt})
+    govde = [t for ti, t in enumerate(tris) if ti not in secili]
+    return govde, tekerler
 
 
 adlar = []
@@ -157,8 +228,8 @@ for f in sorted(os.listdir(GIRDI)):
     if f.lower().endswith('.glb'):
         ad = f[:-4]
         m = isle(ad, os.path.join(GIRDI, f))
-        m['surum'] = 1
+        m['surum'] = 2
         with open(os.path.join(DOKU, ad + '.json'), 'w', encoding='utf-8') as fp:
             json.dump(m, fp, separators=(',', ':'))
         adlar.append(ad)
-print('ARACLAR', DOKU, len(adlar), 'model', HEDEF_UCGEN * len(adlar), 'ucgen')
+print('ARACLAR', DOKU, len(adlar), 'model')

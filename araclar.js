@@ -1,7 +1,7 @@
 'use strict';
 // =============================================================== Türk sokak arabaları (3D)
 // Referans kareler Higgsfield'da (gpt_image_2_6) beyaz boyalı, logosuz çizildi; Meshy image-to-3D ile mesh'e çevrildi;
-// tools/blender/araclar.py üçgen sayısını düşürüp assets/araclar/<ad>.json (base64 Int16) ve <ad>.jpg olarak yazdı.
+// tools/blender/araclar.py tekerlekleri gövdeden ayırıp assets/araclar/<ad>.json (base64 Int16) ve <ad>.jpg (1024 px) olarak yazdı.
 // Her model, trafikte ilk kez gerektiğinde yüklenir.
 // Boya rengi: dokudaki beyaz gövde boyası tarayıcıda bir maskeye çıkarılır, gölgelendiricide aracın rengiyle çarpılır.
 // MODELS[mk].mesh hangi modelin kullanılacağını söyler; model yüklenmemişse index.html'deki kutu araba çizilir.
@@ -16,11 +16,13 @@ function yukle(ad){if(YUK[ad])return;YUK[ad]=1;
 function b64(s,T){const b=atob(s),u=new Uint8Array(b.length);for(let i=0;i<b.length;i++)u[i]=b.charCodeAt(i);return new T(u.buffer);}
 
 function geo(ad){if(GEO[ad])return GEO[ad];const m=MOD[ad];
+ return GEO[ad]={govde:parca(m),teker:(m.teker||[]).map(t=>({g:parca(t),x:t.x,y:t.y,z:t.z,r:t.r}))};}
+function parca(m){
  const p=b64(m.p,Int16Array),uv=b64(m.uv,Int16Array),ix=b64(m.i,Uint16Array);
  const pf=new Float32Array(p.length);for(let i=0;i<p.length;i++)pf[i]=p[i]/1000;
  const uf=new Float32Array(uv.length);for(let i=0;i<uv.length;i++)uf[i]=uv[i]/32767;
  const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.BufferAttribute(pf,3));g.setAttribute('uv',new THREE.BufferAttribute(uf,2));
- g.setIndex(new THREE.BufferAttribute(ix,1));g.computeVertexNormals();g.computeBoundingSphere();return GEO[ad]=g;}
+ g.setIndex(new THREE.BufferAttribute(ix,1));g.computeVertexNormals();g.computeBoundingSphere();return g;}
 
 // doku + boya maskesi: parlak ve doygunluğu düşük pikseller (beyaz gövde boyası) = 1
 function doku(ad){return new Promise((tamam,hata)=>{
@@ -29,6 +31,10 @@ function doku(ad){return new Promise((tamam,hata)=>{
   const d=x.getImageData(0,0,W,H),a=d.data;
   for(let i=0;i<a.length;i+=4){const r=a[i],g=a[i+1],b=a[i+2],mx=Math.max(r,g,b),mn=Math.min(r,g,b),v=mx/255,s=mx?(mx-mn)/mx:0;
    const k=Math.min(1,Math.max(0,(v-0.76)/0.12))*Math.min(1,Math.max(0,(0.16-s)/0.08)),m=(k*255)|0;a[i]=a[i+1]=a[i+2]=m;a[i+3]=255;}
+  // maskeyi 2 px genişlet: doku parçalarının kenarı boyasız kalıp gövdede beyaz çizgi olarak görünmesin
+  const M=new Uint8Array(W*H);for(let i=0;i<W*H;i++)M[i]=a[i*4];const T2=new Uint8Array(W*H);
+  for(let y=0;y<H;y++)for(let x=0;x<W;x++){let b=0;for(let d=-2;d<=2;d++){const q=x+d;if(q>=0&&q<W){const u=M[y*W+q];if(u>b)b=u;}}T2[y*W+x]=b;}
+  for(let y=0;y<H;y++)for(let x=0;x<W;x++){let b=0;for(let d=-2;d<=2;d++){const q=y+d;if(q>=0&&q<H){const u=T2[q*W+x];if(u>b)b=u;}}a[(y*W+x)*4]=a[(y*W+x)*4+1]=a[(y*W+x)*4+2]=b;}
   const cm=document.createElement('canvas');cm.width=W;cm.height=H;cm.getContext('2d').putImageData(d,0,0);
   map.image=img;map.needsUpdate=true;maske.image=cm;maske.needsUpdate=true;map.anisotropy=maske.anisotropy=4;tamam({map,maske});};
  img.src=U+'araclar/'+ad+'.jpg';});}
@@ -48,7 +54,16 @@ function kur(c){const m=c.m;if(!m.mesh)return null;const A=MOD[m.mesh];if(!A){yu
  const tail=new THREE.MeshLambertMaterial({color:0x7a1010,emissive:0xff2010,emissiveIntensity:0.2}),head=new THREE.MeshLambertMaterial({color:0xfff6d8,emissive:0xfff2c0,emissiveIntensity:0.3});
  grp.userData={tail,head,wheels:[]};
  const add=(geo,mat,x,y,z,a,b,d,shadow=true)=>{const o=new THREE.Mesh(geo,mat);o.position.set(x,y,z);o.scale.set(a,b,d);o.castShadow=shadow;grp.add(o);return o;};
- const govde=new THREE.Mesh(geo(m.mesh),malzeme(m.mesh,c.col));govde.scale.set(sx,sy,sz);govde.castShadow=true;govde.receiveShadow=true;grp.add(govde);
+ const GG=geo(m.mesh);
+ const govde=new THREE.Mesh(GG.govde,malzeme(m.mesh,c.col));govde.scale.set(sx,sy,sz);govde.castShadow=true;govde.receiveShadow=true;grp.add(govde);
+ // tekerlekler: Blender gövdeden ayırdı. Boyanmaz (jant beyazı araç rengine dönmesin); öndekiler direksiyonla kırılır
+ // (sync3 ud.wheels'in rotation.y'sini yazar), hepsi yol aldıkça kendi ekseninde döner (ud.tick).
+ const tm=malzeme(m.mesh,[255,255,255]),don=[];let ri=0.33;
+ for(const t of GG.teker){const pv=new THREE.Group();pv.position.set(t.x*sx,t.y*sy,t.z*sz);
+  const w=new THREE.Mesh(t.g,tm);w.scale.set(sx,sy,sz);w.castShadow=true;pv.add(w);grp.add(pv);don.push(w);ri=t.r*sy;if(t.x>0)grp.userData.wheels.push(pv);}
+ if(don.length){let ox=c.x,oy=c.y,aci=0;
+  grp.userData.tick=k=>{const dx=k.x-ox,dy=k.y-oy;ox=k.x;oy=k.y;const d=dx*Math.cos(k.a)+dy*Math.sin(k.a);if(Math.abs(d)>4)return;
+   aci-=d/ri;for(const w of don)w.rotation.z=aci;};}
  // farlar ve stoplar: Blender'ın ışınla bulduğu gövde yüzeyine ince parlak plakalar. Gündüz dokudaki lambalar yeter;
  // plakalar yalnız yanınca görünür. sync3 her karede emissiveIntensity yazar, burada o değere göre gizlenip açılırlar.
  const on=A.on,ar=A.arka,hl=[],tl=[];
