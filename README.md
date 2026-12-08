@@ -14,6 +14,16 @@ Sonra tarayıcıda <http://localhost:8765/> adresini aç. (`index.html` dosyası
 
 3D görünüm için internet bağlantısı gerekir (three.js CDN'den yüklenir); yoksa oyun 2D görünümle açılır.
 
+## Hikâye: Hezarfen'in Defteri
+
+Altı bölümlük ana görev hattı. Haritada pembe ★ ile işaretli kişiye gidip <kbd>E</kbd> ile konuşunca bölüm başlar. Saatçi Hilmi Usta'nın çalınan defterinin peşinde Eminönü'den Kapalıçarşı'ya, oradan Fener'e, Balat'a ve Galata Kulesi'ne gidilir. Bölümlerde süreli yürüyüş, kovalamaca, yolcu taşıma, alan arama, araç takibi ve dövüş var. İlerleme kayda yazılır, menüdeki **HİKÂYE** sekmesinden izlenir.
+
+Konuşmalarda <kbd>E</kbd> / <kbd>Enter</kbd> / <kbd>Space</kbd> ya da dokunma ilerletir, <kbd>Esc</kbd> sahneyi atlar. Bölümler `index.html` içindeki `// ==== hikâye` bölümünde, `STORY` dizisinde tanımlı; yeni bölüm eklemek için oraya bir nesne eklemek yeter.
+
+## Kovalamaca müziği
+
+Polis peşine düştüğünde (en az 1 yıldız) `CHASE_SONG` sabitindeki ses dosyası baştan çalar, polis izini kaybedince kısılarak durur. Dosya `index.html` ile aynı klasörde olmalı; yoksa oyun sessiz devam eder. Telifli müzik dosyalarını depoya eklemeyin.
+
 ## Kontroller
 
 | Tuş | İş |

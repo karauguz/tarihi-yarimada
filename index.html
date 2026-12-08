@@ -96,6 +96,42 @@ body.touch #card{left:12px;top:150px;bottom:auto;max-width:calc(100% - 170px)}
 body.touch #zone{top:auto;bottom:22px;font-size:24px}
 body.touch #obj{top:92px;bottom:auto;left:12px;transform:none;max-width:calc(100% - 165px);font-size:12px;text-align:left;padding:5px 9px}
 body.touch #help{top:auto;bottom:150px;max-width:55%}
+
+/* ---- hikâye: sinema şeritleri, diyalog çubuğu, bölüm kartı */
+#cine{position:fixed;inset:0;pointer-events:none;z-index:7}
+#cine i{position:absolute;left:0;right:0;height:9vh;background:#000;transform:scaleY(0);transition:transform .35s cubic-bezier(.2,.8,.2,1)}
+#cine i:first-child{top:0;transform-origin:top}#cine i:last-child{bottom:0;transform-origin:bottom}
+body.cine #cine i{transform:scaleY(1)}
+body.cine #hud,body.cine #mini,body.cine #street,body.cine #obj,body.cine #card,body.cine #status,body.cine #help,body.cine #radio,body.cine #toasts,body.cine #touch,body.cine #zone,body.cine #msearch{visibility:hidden}
+body.cine #osm{z-index:10}
+#dlg{position:fixed;left:50%;bottom:calc(9vh - 22px);width:min(760px,calc(100% - 24px));box-sizing:border-box;z-index:9;display:flex;gap:16px;align-items:flex-start;
+ background:#141b21;border:2px solid #ffd84a;border-radius:8px;padding:24px 18px 14px;box-shadow:0 12px 44px rgba(0,0,0,.75);
+ opacity:0;transform:translate(-50%,24px);pointer-events:none;transition:opacity .2s ease-out,transform .28s cubic-bezier(.2,.8,.2,1);cursor:pointer}
+body.cine #dlg.on{opacity:1;transform:translate(-50%,0);pointer-events:auto}
+.dl-face{width:84px;height:84px;flex:none;border-radius:50%;border:2px solid #ffd84a;background:#10171c;margin-top:-2px}
+.dl-main{flex:1;min-width:0}
+.dl-name{position:absolute;top:-19px;left:118px;background:#ffd84a;color:#141b21;font:400 18px Impact,"Arial Black",sans-serif;letter-spacing:1.5px;padding:4px 14px 3px;
+ border:2px solid #141b21;border-radius:3px;transform:rotate(-2deg);box-shadow:3px 3px 0 rgba(0,0,0,.6);text-transform:uppercase;white-space:nowrap}
+.dl-name.me{background:#141b21;color:#ffd84a;border-color:#ffd84a;transform:rotate(1.5deg)}
+.dl-chap{position:absolute;top:-11px;right:14px;font:700 11px "Trebuchet MS",sans-serif;letter-spacing:2px;color:#ff5c8a;background:#141b21;padding:2px 8px;border:1px solid #ff5c8a;border-radius:3px}
+.dl-chap:empty{display:none}
+.dl-text{margin:2px 0 0;font:400 18px/1.55 "Trebuchet MS",Verdana,sans-serif;color:#f4efe4;min-height:3.1em}
+.dl-text .rest{visibility:hidden}
+.dl-act{display:flex;justify-content:flex-end;align-items:center;gap:8px;margin-top:8px}
+.dl-pips{margin-right:auto;font-size:12px;color:#8b96a0;letter-spacing:3px}
+.dl-btns{display:flex;gap:8px}
+.dl-btns .btn{margin:0;min-height:44px;min-width:96px}
+.btn:focus-visible{outline:3px solid #ff5c8a;outline-offset:2px}
+#chap{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;z-index:9;pointer-events:none;opacity:0;text-align:center;padding:0 16px}
+#chap.on{animation:chapIn 2.3s ease-out forwards;pointer-events:auto;cursor:pointer}
+#chap small{font:700 13px "Trebuchet MS",sans-serif;letter-spacing:6px;color:#ff5c8a;margin-bottom:6px}
+#chap b{font:400 clamp(44px,9vw,96px) Impact,"Arial Black",sans-serif;letter-spacing:4px;color:#ffd84a;text-shadow:4px 4px 0 #000,-1px -1px 0 #000;line-height:.95}
+#chap span{font:700 14px "Trebuchet MS",sans-serif;letter-spacing:3px;color:#f4efe4;text-transform:uppercase;margin-top:12px;border-top:2px solid #ffd84a;padding-top:8px;text-shadow:1px 1px 0 #000}
+@keyframes chapIn{0%{opacity:0;transform:scale(1.08)}14%{opacity:1;transform:none}82%{opacity:1;transform:none}100%{opacity:0;transform:scale(.98)}}
+.stEnd{text-align:center;min-width:min(420px,80vw)}.stEnd small{display:block;font:700 12px "Trebuchet MS",sans-serif;letter-spacing:4px;color:#ff5c8a;margin-bottom:4px}
+.stEnd h2{font-size:44px}.stEnd .row{text-align:left}
+@media (max-width:560px){#dlg{gap:10px;padding:22px 12px 12px}.dl-face{width:56px;height:56px}.dl-name{left:78px;font-size:15px}.dl-text{font-size:16px}.dl-chap{display:none}}
+@media (prefers-reduced-motion:reduce){#cine i,#dlg{transition:none}#chap.on{animation:none;opacity:1}}
 </style>
 </head>
 <body>
@@ -115,6 +151,7 @@ body.touch #help{top:auto;bottom:150px;max-width:55%}
 <kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> / oklar: yürü · sür &nbsp;<kbd>Shift</kbd> koş<br>
 <kbd>E</kbd> araca bin / in · <b style="color:#ffd84a">!</b> işaretli kişiyle konuş &nbsp;<kbd>Space</kbd> el freni &nbsp;<kbd>Q</kbd> korna &nbsp;<kbd>R</kbd> radyo<br>
 <kbd>F</kbd> yakındaki adamla kavga et &nbsp;<kbd>Esc</kbd> menü<br>
+<span style="color:#ff5c8a">★ pembe yıldızlı kişiler hikâyeyi ilerletir: yanına git, <kbd>E</kbd> ile konuş.</span><br>
 <kbd>T</kbd> iş al: taksi · polis aracı · otobüs · Kurye Merkezi<br>
 <kbd>M</kbd> harita: tıkla → hedef + rota &nbsp;<kbd>C</kbd> görünüm: 3D / 2D · fareyle sürükle: kamerayı çevir<br><kbd>N</kbd> saati 1 saat ileri al<br>
 <kbd>+</kbd><kbd>-</kbd> / tekerlek: zoom &nbsp;<kbd>H</kbd> yardımı gizle<br>
@@ -128,6 +165,7 @@ body.touch #help{top:auto;bottom:150px;max-width:55%}
 <div class="tb" id="tbZi">+</div><div class="tb" id="tbZo">−</div>
 <div class="tb" id="tbF">KAVGA</div><div class="tb" id="tbP">MENÜ</div><div class="tb" id="tbC">KAMERA</div><div class="tb" id="tbR">RADYO</div>
 </div>
+<div id="cine" aria-hidden="true"><i></i><i></i></div><div id="chap" role="status" aria-live="polite"></div><div id="dlg" role="dialog" aria-label="Konuşma"><div class="dl-chap"></div><canvas class="dl-face" width="168" height="168" aria-hidden="true"></canvas><div class="dl-main"><div class="dl-name"></div><p class="dl-text" aria-live="polite"></p><div class="dl-act"><span class="dl-pips" aria-hidden="true"></span><span class="dl-btns"></span></div></div></div>
 <div id="fade"></div><div id="screen"></div>
 <div id="loading">İSTANBUL YÜKLENİYOR…<small>36 bin gerçek bina, 8 bin sokak işleniyor</small></div>
 <script src="https://cdn.jsdelivr.net/npm/three@0.149.0/build/three.min.js"></script>
@@ -392,7 +430,7 @@ function pushCircle(x,y,r){let px=0,py=0;cstamp++;
 
 // =============================================================== oyun durumu, kayıt, ses
 const SAVEKEY='tarihiyarimada_v2';
-const state={money:250,disc:{},motos:{},min:8*60+30,cars:[],arena:0,st:{},wp:null,chase:true,view:'3d'};
+const state={money:250,disc:{},motos:{},min:8*60+30,cars:[],arena:0,st:{},wp:null,chase:true,view:'3d',story:{ch:0}};
 let MODE='loading',wanted=0,wantT=0,bustT=0,crimeCool=0,copSpawnT=0,sirenOn=false,GARAGE=[0,0];
 function stat(k){state.st[k]=(state.st[k]||0)+1;}
 try{const s=JSON.parse(localStorage.getItem(SAVEKEY)||'null');if(s)Object.assign(state,s);}catch(e){}
@@ -456,7 +494,7 @@ addEventListener('keydown',e=>{keys[e.code]=true;audio();
  if(['ArrowUp','ArrowDown','ArrowLeft','ArrowRight','Space'].includes(e.code)&&MODE!=='screen')e.preventDefault();
  if(e.repeat)return;
  if(MODE==='title'){if(e.code==='Enter'||e.code==='Space')startGame();return;}
- if(MODE==='screen'){if(e.code==='Escape'||(e.code==='KeyP'&&scrEl.dataset.menu))closeScreen();return;}
+ if(MODE==='screen'){if(DLG.on){dlgKey(e);return;}if(e.code==='Escape'||(e.code==='KeyP'&&scrEl.dataset.menu))closeScreen();return;}
  if(bigMap&&e.code==='Escape'&&MODE==='world'){setBigMap(false);return;}
  if(e.code==='Escape'||e.code==='KeyP'){toggleMenu();return;}
  if(MODE==='fight'){fightKey(e.code);return;}
@@ -484,6 +522,7 @@ function toggleCar(){
   const moto=c.type==='moto';let side=1,[dx,dy]=doorPos(c,1);
   {const q=pushCircle(dx,dy,0.4);if(!walk(dx,dy)||Math.hypot(q[0],q[1])>0.4){side=-1;[dx,dy]=doorPos(c,-1);}}
   player.anim={k:'exit',c,t:0,side,dx,dy,moto};return;}
+ if(storyTalkTry())return;
  {const qn=nearQuestNpc();if(qn){const nc=nearestCar();if(!nc||Math.hypot(qn.x-player.x,qn.y-player.y)<Math.hypot(nc.x-player.x,nc.y-player.y)+0.8){talkTo(qn);return;}}}
  const c=nearestCar();if(!c)return;
  const occupied=!!(c.ai||c.cop);
@@ -628,7 +667,7 @@ function taxiJob(){
  toast('🚕 Müşteri seni bekliyor — sarı işarete git ve yanında dur.','good');}
 function endMission(msg,cls){cleanupMission();if(mission.ped)mission.ped.keep=false;mission.stage=null;mission.kind=null;mission.ped=null;mission.dest=null;if(msg)toast(msg,cls);}
 function updateMission(dt){
- if(!mission.stage)return;if(mission.kind==='polis'){updatePolice(dt);return;}if(mission.kind==='otobus'){updateBus(dt);return;}if(mission.kind==='npc'){updateQuest(dt);return;}const c=player.car;mission.t-=dt;
+ if(!mission.stage)return;if(mission.kind==='polis'){updatePolice(dt);return;}if(mission.kind==='otobus'){updateBus(dt);return;}if(mission.kind==='npc'){updateQuest(dt);return;}if(mission.kind==='hikaye'){updateStory(dt);return;}const c=player.car;mission.t-=dt;
  if(mission.kind==='kurye'){
   if(mission.t<0){endMission('📦 Teslimat gecikti, iş iptal oldu.','bad');return;}
   const px=c?c.x:player.x,py=c?c.y:player.y,v=c?Math.hypot(c.vx,c.vy):0;
@@ -822,6 +861,7 @@ function drawPed(p){if(p.down>0){g.fillStyle=sh(p.col,0.8);g.save();g.translate(
  const f=pf(1.4);g.fillStyle=p.cs||(p.cs=sh(p.col,1));g.beginPath();g.ellipse(CX+(p.x-CX)*f,CY+(p.y-CY)*f,0.42*f,0.25*f,p.a+Math.PI/2,0,TAU);g.fill();
  const fh=pf(1.72);g.fillStyle=p.hs||(p.hs=sh(p.hair,1));g.beginPath();g.arc(CX+(p.x-CX)*fh,CY+(p.y-CY)*fh,0.19*fh,0,TAU);g.fill();
  if(p.quest){const f2=pf(2.9+Math.sin(T*3+p.x)*0.15),bx=CX+(p.x-CX)*f2,by=CY+(p.y-CY)*f2,ret=mission.q&&mission.q.giver===p;g.fillStyle=ret?'#4fd06a':'#ffd84a';g.strokeStyle='#000';g.lineWidth=0.08;g.beginPath();g.arc(bx,by,0.55,0,TAU);g.fill();g.stroke();g.fillStyle='#111';g.font='bold 0.8px sans-serif';g.textAlign='center';g.fillText(ret?(mission.q.stage==='return'?'?':'…'):'!',bx,by+0.28);}
+ if(p.story)drawStoryBadge(p);
  if(p.angry>0||p.cop){const f2=pf(2.7);g.fillStyle=p.cop?'#3a7cff':'#e64a3c';g.font='bold 1.3px sans-serif';g.textAlign='center';g.fillText(p.cop?'▼':'!',CX+(p.x-CX)*f2,CY+(p.y-CY)*f2);}}
 const PLAYERLOOK={x:0,y:0,a:0,step:0,col:[220,40,40],hair:[30,22,16],down:0};
 function drawPlayer(){const p=player;g.fillStyle='rgba(0,0,0,0.25)';g.beginPath();g.arc(p.x,p.y,0.55,0,TAU);g.fill();
@@ -869,7 +909,7 @@ function render(){
  // tek yön okları
  if(S>3.5){g.fillStyle='rgba(255,255,255,0.2)';g.beginPath();for(let j=tj0;j<=tj1;j++)for(let i=ti0;i<=ti1;i++){const A=TILES[j*TW+i].arrows;if(!A)continue;
   for(const a of A){if(a[0]<vx0||a[0]>vx1||a[1]<vy0||a[1]>vy1)continue;const c=Math.cos(a[2]),s=Math.sin(a[2]);g.moveTo(a[0]+c*1.3,a[1]+s*1.3);g.lineTo(a[0]-c*0.7-s*0.7,a[1]-s*0.7+c*0.7);g.lineTo(a[0]-c*0.7+s*0.7,a[1]-s*0.7-c*0.7);g.closePath();}}g.fill();}
- drawSkids2D(vx0,vy0,vx1,vy1);drawQuestArea();drawRoute();
+ drawSkids2D(vx0,vy0,vx1,vy1);drawQuestArea();drawStoryArea();drawRoute();
  // tamirhaneler
  for(const s of SHOPPOS){if(s[0]<vx0-10||s[0]>vx1+10||s[1]<vy0-10||s[1]>vy1+10)continue;g.fillStyle='rgba(255,140,30,0.35)';g.beginPath();g.arc(s[0],s[1],7,0,TAU);g.fill();g.strokeStyle='#ff8c1e';g.lineWidth=0.4;g.setLineDash([1.5,1]);g.stroke();g.setLineDash([]);
   g.fillStyle='#ff8c1e';g.font='bold 3px Impact,sans-serif';g.textAlign='center';g.fillText('⚙ TAMİR',s[0],s[1]+1);}
@@ -941,6 +981,7 @@ function drawMini(){const s=200,v=700;mg2.save();mg2.clearRect(0,0,s,s);mg2.begi
  if(mission.q&&mission.q.t==='kedi'&&mission.q.stage!=='return'){const[x,y]=P2(mission.q.ax,mission.q.ay);mg2.fillStyle='rgba(255,160,64,0.3)';mg2.beginPath();mg2.arc(x,y,30*k,0,TAU);mg2.fill();}
  if(gps.path){const Q=gps.path;mg2.strokeStyle=gps.col;mg2.lineWidth=4;mg2.lineJoin='round';mg2.lineCap='round';mg2.beginPath();for(let i=gps.pi;i<Q.length;i++){const[x,y]=P2(Q[i][0],Q[i][1]);i===gps.pi?mg2.moveTo(x,y):mg2.lineTo(x,y);}mg2.stroke();}
  for(const p of peds)if(p.quest){const[x,y]=P2(p.x,p.y);if(x<0||y<0||x>s||y>s)continue;mg2.fillStyle='#ffd84a';mg2.strokeStyle='#000';mg2.lineWidth=1;mg2.beginPath();mg2.arc(x,y,4,0,TAU);mg2.fill();mg2.stroke();mg2.fillStyle='#000';mg2.font='bold 7px sans-serif';mg2.textAlign='center';mg2.fillText('!',x,y+2.5);}
+ drawStoryMini(P2,s);
  const pulse=3+Math.sin(T*6)*1.5;
  MOTO_EV.forEach((ev,i)=>{if(ev.ent&&!state.motos[i]){const[x,y]=P2(ev.ent.x,ev.ent.y);mg2.fillStyle='#41d0e8';mg2.strokeStyle='#fff';mg2.beginPath();mg2.arc(clamp(x,6,s-6),clamp(y,6,s-6),pulse+2,0,TAU);mg2.fill();mg2.stroke();}});
  for(const k in PLACES){const p=PLACES[k],[x,y]=P2(p.x,p.y);if(x<-5||y<-5||x>s+5||y>s+5)continue;mg2.fillStyle=p.col;mg2.strokeStyle='#000';mg2.lineWidth=1;mg2.beginPath();mg2.arc(x,y,4.5,0,TAU);mg2.fill();mg2.stroke();}
@@ -969,6 +1010,7 @@ function drawBigMap(){const pad=30,{sc,ox,oy}=bmGeom();
   if(ev.ent&&!state.motos[i]){g.fillStyle='#41d0e8';g.beginPath();g.arc(x,y,6+Math.sin(T*6)*2,0,TAU);g.fill();}
   else if(!state.motos[i]){g.strokeStyle='#41d0e8';g.lineWidth=2;g.beginPath();g.arc(x,y,5,0,TAU);g.stroke();g.font='bold 10px sans-serif';g.fillStyle='#41d0e8';g.fillText('🏍 '+clockStr(ev.from)+'–'+clockStr(ev.to),x,y+16);}});
  if(mission.stage){const[x,y]=tp(mission.target[0],mission.target[1]);g.fillStyle=mission.col||'#ffd84a';g.beginPath();g.arc(x,y,6,0,TAU);g.fill();}
+ drawStoryBig(ox,oy,sc);
  const px=player.car?player.car.x:player.x,py=player.car?player.car.y:player.y,[x,y]=tp(px,py);
  g.fillStyle='#e53030';g.strokeStyle='#fff';g.lineWidth=2;g.beginPath();g.arc(x,y,6+Math.sin(T*6)*1.5,0,TAU);g.fill();g.stroke();
  g.font='900 20px Impact,sans-serif';g.fillStyle='#ffd84a';g.textAlign='left';if(W<700){g.font='900 15px Impact,sans-serif';g.fillText('Dokun: hedef koy · +/−: yakınlaştır',14,H-46);g.fillText('Sürükle: kaydır · hedefe dokun: kaldır',14,H-28);return;}g.fillText('HARİTA — tıkla: hedef koy · hedefe tıkla: kaldır · tekerlek/+−: yakınlaştır · sürükle: kaydır · M/Esc: kapat',pad,H-30);
@@ -1009,7 +1051,7 @@ function update(dt){
  for(let k=0;nai<44&&k<3;k++){if(spawnAI(player,T<1?30:200,360))nai++;}
  let npark=0;for(const c of cars)if(!c.ai&&!c.keep&&c!==player.car)npark++;
  if(npark<18&&rnd()<0.08)spawnParked(160,330);
- updatePeds(dt);updateQuestNpcs(dt);updateMotos();updateMission(dt);updateGPS(dt);dutyTick();updateRules(dt);updateParticles(dt);updateWanted(dt);updatePlaces();
+ updatePeds(dt);updateQuestNpcs(dt);updateMotos();updateMission(dt);storyIdle();updateGPS(dt);dutyTick();updateRules(dt);updateParticles(dt);updateWanted(dt);updatePlaces();
  if(state.wp&&Math.hypot(state.wp[0]-player.x,state.wp[1]-player.y)<20){state.wp=null;toast('📍 Hedefe vardın.','good');}
  if(tram){const t=tram;if(t.wait>0)t.wait-=dt;else{let tv=9;const fx=Math.cos(t.a)*t.dir,fy=Math.sin(t.a)*t.dir;
   const blk=(x,y)=>{const dx=x-t.x,dy=y-t.y,ah=dx*fx+dy*fy;if(ah>0&&ah<26&&Math.abs(-dx*fy+dy*fx)<2.4)tv=0;};
@@ -1049,8 +1091,8 @@ function update(dt){
   let st='';
   if(c){const nm=c.m.n.toLocaleUpperCase('tr-TR');const hp=Math.round(c.hp);
    st=`${nm} <span style="color:#ffd84a">${Math.round(sp*3.6)} km/s</span>`;}
-  else{st='YAYA';if(nearQuestNpc())st+=' · <span style="color:#ffd84a">'+(isTouch?'KONUŞ':'[E] konuş')+'</span>';const n=nearestCar();if(n)st+=' · <span style="color:#ffd84a">'+(isTouch?'BİN':'[E] bin')+'</span>';if(peds.some(p=>!p.down&&!p.quest&&Math.hypot(p.x-player.x,p.y-player.y)<2.6))st+=' · <span style="color:#e64a3c">'+(isTouch?'KAVGA':'[F] kavga')+'</span>';if(Math.hypot(PLACES.kurye.x-player.x,PLACES.kurye.y-player.y)<12&&!mission.stage)st+=' · <span style="color:#4fd06a">'+(isTouch?'GÖREV':'[T]')+' kurye işi</span>';}
-  statEl.innerHTML=st;tbE.textContent=player.car?'İN':nearQuestNpc()?'KONUŞ':'BİN';
+  else{st='YAYA';if(nearQuestNpc()||stTalkable())st+=' · <span style="color:#ffd84a">'+(isTouch?'KONUŞ':'[E] konuş')+'</span>';const n=nearestCar();if(n)st+=' · <span style="color:#ffd84a">'+(isTouch?'BİN':'[E] bin')+'</span>';if(peds.some(p=>!p.down&&!p.quest&&Math.hypot(p.x-player.x,p.y-player.y)<2.6))st+=' · <span style="color:#e64a3c">'+(isTouch?'KAVGA':'[F] kavga')+'</span>';if(Math.hypot(PLACES.kurye.x-player.x,PLACES.kurye.y-player.y)<12&&!mission.stage)st+=' · <span style="color:#4fd06a">'+(isTouch?'GÖREV':'[T]')+' kurye işi</span>';}
+  statEl.innerHTML=st;tbE.textContent=player.car?'İN':(nearQuestNpc()||stTalkable())?'KONUŞ':'BİN';
   let ob='';
   if(objFlash>0)ob=objFlashMsg;
   else if(mission.stage&&mission.ob)ob=mission.ob;
@@ -1059,7 +1101,8 @@ function update(dt){
   else if(mission.stage==='drive')ob='🚕 '+mission.dest.n+' · '+Math.ceil(mission.t)+' sn';
   else if(state.wp)ob='📍 Hedef · '+fmtDist(gps.len||0)+' · '+(state.wpName||streetAt(state.wp[0],state.wp[1],40)||'işaretli nokta');
   else{const a=MOTO_EV.findIndex((ev,i)=>ev.ent&&!state.motos[i]&&player.car!==ev.ent);if(a>=0){const ev=MOTO_EV[a];ob='🏍 '+ev.name+' · '+ev.place+' · son saat '+clockStr(ev.to);}}
-  objEl.style.display=ob?'block':'none';objEl.textContent=ob;objEl.style.borderColor=objFlash>0?'#e64a3c':'#ffd84a';}
+  if(!ob)ob=storyHudLine();
+  objEl.style.display=ob?'block':'none';objEl.textContent=ob;objEl.style.borderColor=objFlash>0?'#e64a3c':(mission.kind==='hikaye'||ob.startsWith('★'))?STORY_COL:'#ffd84a';}
  if(zoneT>0){zoneT-=dt;if(zoneT<=0)zoneEl.style.opacity=0;}
  if(helpT<1e8){helpT-=dt;if(helpT<0){helpOn=false;helpT=1e9;}}helpEl.style.display=helpOn?'block':'none';}
 let SGRID=null,lastStreet='',lastStreetT=0;const streetEl=document.getElementById('street');
@@ -1251,12 +1294,12 @@ function closeScreen(){scrEl.classList.remove('on');scrEl.innerHTML='';delete sc
 const CTRL=`<div class="row"><span>Yürü / sür</span><span>W A S D · oklar · (dokunmatik: sol yarıda sürükle)</span></div>
 <div class="row"><span>Koş</span><span>Shift</span></div><div class="row"><span>Araca bin / in</span><span>E · BİN</span></div>
 <div class="row"><span>El freni · korna</span><span>Space · Q</span></div><div class="row"><span>Radyo (araçta, istasyon değiştir)</span><span>R · RADYO</span></div><div class="row"><span>Kavga başlat</span><span>F · KAVGA</span></div>
-<div class="row"><span>İş al (taksi / polis aracı / otobüs / kurye)</span><span>T · GÖREV</span></div><div class="row"><span>İnsanlarla konuş (sarı ! işaretli)</span><span>E · KONUŞ</span></div><div class="row"><span>Polis aracında siren</span><span>Q · KORNA</span></div><div class="row"><span>Harita: tıkla = hedef koy / kaldır, tekerlek = yakınlaştır, sürükle = kaydır</span><span>M · HARİTA</span></div><div class="row"><span>Görünüm: 3D üçüncü şahıs / 2D takip / 2D üstten</span><span>C · KAMERA</span></div><div class="row"><span>3D'de kamerayı çevir</span><span>fareyle sürükle · ekranın sağında parmakla sürükle</span></div><div class="row"><span>Saat +1</span><span>N</span></div>
+<div class="row"><span>İş al (taksi / polis aracı / otobüs / kurye)</span><span>T · GÖREV</span></div><div class="row"><span>İnsanlarla konuş (sarı ! işaretli · hikâye için pembe ★)</span><span>E · KONUŞ</span></div><div class="row"><span>Konuşmada ilerle · atla</span><span>E · Enter · Space · dokun / Esc</span></div><div class="row"><span>Polis aracında siren</span><span>Q · KORNA</span></div><div class="row"><span>Harita: tıkla = hedef koy / kaldır, tekerlek = yakınlaştır, sürükle = kaydır</span><span>M · HARİTA</span></div><div class="row"><span>Görünüm: 3D üçüncü şahıs / 2D takip / 2D üstten</span><span>C · KAMERA</span></div><div class="row"><span>3D'de kamerayı çevir</span><span>fareyle sürükle · ekranın sağında parmakla sürükle</span></div><div class="row"><span>Saat +1</span><span>N</span></div>
 <div class="row"><span>Menü / duraklat</span><span>Esc · P · MENÜ</span></div>
 <div class="row"><span><b>Dövüşte</b> hareket</span><span>A / D · ← → · joystick</span></div>
 <div class="row"><span>Yumruk (3'lü seri = aparkat)</span><span>J · Z · YUMRUK</span></div><div class="row"><span>Tekme</span><span>K · X · TEKME</span></div>
 <div class="row"><span>Blok (basılı tut)</span><span>L · Shift · S · BLOK</span></div><div class="row"><span>Geri kaç</span><span>Space · KAÇ</span></div>`;
-function hasSave(){return Object.keys(state.disc).length||Object.keys(state.motos).length||state.cars.length||state.money!==250||state.arena;}
+function hasSave(){return Object.keys(state.disc).length||Object.keys(state.motos).length||state.cars.length||state.money!==250||state.arena||(state.story&&state.story.ch);}
 function showTitle(){MODE='title';scrEl.innerHTML=`<div class="panel" style="text-align:center;max-width:560px">
 <div style="font:900 56px Impact,sans-serif;letter-spacing:3px;color:#ffd84a;text-shadow:4px 4px 0 #000;line-height:.95">TARİHİ<br>YARIMADA</div>
 <div class="sub" style="margin:12px 0 14px">İstanbul'un gerçek sokaklarında serbest dolaşım.<br>Sür, keşfet, taksicilik ve kuryelik yap, kavga et, polisten kaç.</div>
@@ -1267,16 +1310,17 @@ function startGame(){scrEl.classList.remove('on');scrEl.innerHTML='';MODE='world
  if(hasSave())toast('Kayıt yüklendi: ₺'+state.money+' · '+Object.keys(state.disc).length+' keşif · '+state.cars.length+' araç','good');
  else toast('Hoş geldin! Saat '+clockStr()+'. İlk motor 09:00\'da Galata Kulesi önünde çıkacak.','moto');}
 function toggleMenu(){if(MODE==='screen'&&scrEl.dataset.menu){closeScreen();return;}if(MODE!=='world'&&MODE!=='fight')return;if(fightIntro)return;openMenu('durum');}
-function openMenu(tab){const TB=[['durum','DURUM'],['yerler','YERLER & İŞLER'],['garaj','GARAJ'],['kontrol','KONTROLLER']];
+function openMenu(tab){const TB=[['durum','DURUM'],['hikaye','HİKÂYE'],['yerler','YERLER & İŞLER'],['garaj','GARAJ'],['kontrol','KONTROLLER']];
  const h=`<h2>DURAKLATILDI</h2><div class="tabs">${TB.map(([k,n])=>`<button class="btn ${k===tab?'':'dark'}" data-act="tab" data-t="${k}">${n}</button>`).join('')}</div><div>${menuTab(tab)}</div>
  <div style="margin-top:10px"><button class="btn" data-act="close">DEVAM ET</button><button class="btn dark" data-act="reset">YENİ OYUN</button></div>`;
  if(MODE==='screen')scrEl.innerHTML='<div class="panel">'+h+'</div>';else showScreen(h);scrEl.dataset.menu=1;}
 const RANKS=['Çaylak','Mahalle Delikanlısı','Sokak Dövüşçüsü','Kabadayı','Reis Adayı','Bıçkın','Kasımpaşa\'nın Reisi'];
 function menuTab(tab){const st=state.st,row=(a,b)=>`<div class="row"><span>${a}</span><span>${b}</span></div>`;
- if(tab==='durum')return row('Para','₺'+state.money.toLocaleString('tr-TR'))+row('Saat',clockStr())+row('Keşfedilen yerler',Object.keys(state.disc).length+' / '+LANDMARKS.length)
+ if(tab==='durum')return row('Para','₺'+state.money.toLocaleString('tr-TR'))+row('Saat',clockStr())+row('Hikâye: Hezarfen\'in Defteri',Math.min(state.story.ch,STORY.length)+' / '+STORY.length+' bölüm')+row('Keşfedilen yerler',Object.keys(state.disc).length+' / '+LANDMARKS.length)
   +row('Motorlar',MOTO_EV.map((e,i)=>(state.motos[i]?'✔ ':'✖ ')+e.name).join(' · '))+row('Galeriden alınan araçlar',state.cars.length)
   +row('Dövüş kulübü',(state.arena||0)+' / '+OPP.length+' · '+RANKS[state.arena||0])+row('Kavgalar (kazanılan / kaybedilen)',(st.fw||0)+' / '+(st.fl||0))
   +row('Taksi seferleri · kurye teslimatları',(st.taxi||0)+' · '+(st.kurye||0))+row('Yakalanma',st.busted||0)+row('Aranma seviyesi',Math.floor(wanted)?'★'.repeat(Math.floor(wanted)):'temiz');
+ if(tab==='hikaye')return storyMenu();
  if(tab==='yerler'){const it=(ic,n,d,x,y)=>`<div class="row"><span>${ic} <b>${n}</b><br><small style="color:#aab">${d}</small></span><button class="btn dark" data-act="wp" data-x="${x|0}" data-y="${y|0}">📍 İŞARETLE</button></div>`;
   let h=it('📦','Kurye Merkezi','Mısır Çarşısı önü. T ile paket al, süre dolmadan teslim et; 5 teslimatlık seride bonus.',PLACES.kurye.x,PLACES.kurye.y)
    +it('🚗','Oto Galeri','Yenikapı. Fiyat Egeya\'dan BMV M-Üç\'e araç satın al.',PLACES.galeri.x,PLACES.galeri.y)
@@ -1353,7 +1397,7 @@ function startFight(o){if(MODE!=='world'||fightIntro||player.car||player.anim)re
  if(p){p.flee=0;p.a=Math.atan2(player.y-p.y,player.x-p.x);}
  fightIntro={t:0,o,x:p?p.x:player.x,y:p?p.y:player.y};for(const k in keys)keys[k]=false;}
 function tryFight(){if(MODE!=='world'||player.car||player.anim||fightIntro)return;let best=null,bd=2.6;
- for(const p of peds){if(p.down>0||p.quest)continue;const d=Math.hypot(p.x-player.x,p.y-player.y);if(d<bd){bd=d;best=p;}}
+ for(const p of peds){if(p.down>0||p.quest||p.story)continue;const d=Math.hypot(p.x-player.x,p.y-player.y);if(d<bd){bd=d;best=p;}}
  if(!best){toast('Yakında kavga edecek kimse yok. Birine yaklaş (2-3 m).');return;}
  if(best.q){}else if(best.cop)crime(2,'Polise saldırdın!');else crime(1,'Sokak kavgası çıkardın!',true);
  startFight({ped:best});}
@@ -1362,7 +1406,7 @@ function enterFight(){const o=fightIntro.o,p=o.ped;fightIntro=null;let op;
  else if(p.cop)op={name:'Polis Memuru',lvl:3,col:[30,50,110],pants:[25,35,70],hair:[25,35,80],guard:1};
  else if(p.kaba)op={name:'Kabadayı '+pick(['Şükrü','Ramiz','Nuri','Cemil','Hüsnü','Rıfat']),lvl:3,col:p.col,mus:1,hair:p.hair,pants:[30,30,34]};
  else op={name:pick(['Sokak Serserisi','Huysuz Hamal','Sarhoş Dayı','Kavgacı Esnaf','Kapkaççı','Laf Atan Genç']),lvl:1+(rnd()<0.35?1:0),col:p.col,hair:p.hair,skin:pick([[228,186,150],[214,170,130],[200,150,110],[235,200,170]])};
- if(o.named)op.name=o.named;const L=op.lvl;
+ if(o.named)op.name=o.named;if(o.lvl)op.lvl=o.lvl;const L=op.lvl;
  fight={t:0,arena:o.arena,ped:p,fx:[],shake:0,slow:1,over:0,result:null,place:o.arena!=null?'arena':'street',night:DARK,seed:(rnd()*1e6)|0,intro:1.7,camX:4.5,zoom:1,cheer:0,
   me:mkFighter({x:3.4,face:1,hp:o.arena!=null?100:Math.max(40,player.hp),hpMax:100,name:'SEN',col:[220,40,40],pants:[40,50,80],skin:[226,184,146],hair:[30,22,16]}),
   en:mkFighter({x:5.6,face:-1,hp:80+L*14,hpMax:80+L*14,name:op.name,lvl:L,col:op.col,pants:op.pants,skin:op.skin,hair:op.hair,mus:op.mus,kick:op.kick,guard:op.guard,dmgMul:0.8+L*0.09,ai:1})};
@@ -1456,6 +1500,7 @@ function exitFight(){const F=fight;fight=null;document.body.classList.remove('fi
  if(F.reward)money(F.reward,F.arena!=null?'Dövüş kulübü ödülü':'Kavgayı kazandın');
  if(F.arena!=null){player.hp=100;save();PLACES.arena.inside=true;openArena();return;}
  player.hp=win?Math.max(25,F.me.hp):30;const p=F.ped;
+ if(mission.kind==='hikaye'&&mission.sq&&p&&p===mission.sq.foe){storyFight(win);save();return;}
  if(mission.kind==='npc'&&mission.q&&p&&p===mission.q.foe){if(win)p.down=10;questFight(win);save();return;}
  if(p){if(win)p.down=10;else{const loss=Math.min(state.money,Math.max(20,Math.round(state.money*0.1)));if(loss)money(-loss,'Cüzdanını aldılar');player.knock=1.5;p.flee=3;p.a=rnd()*TAU;p.angry=0;}}
  save();}
@@ -1592,7 +1637,7 @@ function updateGPS(dt){const t=mission.stage||state.wp?curTarget():null;gps.t-=d
  let off=false;
  if(gps.path){const Q=gps.path;let bi=gps.pi,bd=1e9;for(let i=gps.pi;i<Math.min(Q.length,gps.pi+60);i++){const d=Math.hypot(Q[i][0]-px,Q[i][1]-py);if(d<bd){bd=d;bi=i;}}gps.pi=bi;off=bd>28;}
  const jump=gps.tx===null||Math.hypot(t.x-gps.tx,t.y-gps.ty)>120,moved=gps.tx!==null&&Math.hypot(t.x-gps.tx,t.y-gps.ty)>12;
- if(jump||((moved||off||!gps.path)&&gps.t<=0)){gps.t=1.2;gps.tx=t.x;gps.ty=t.y;const Q=findPath(px,py,t.x,t.y,true);gps.path=Q?[[px,py],...Q]:null;gps.pi=0;}
+ if(jump||((moved||off||!gps.path)&&gps.t<=0)){gps.t=1.2;gps.tx=t.x;gps.ty=t.y;const Q=findPath(px,py,t.x,t.y,!!player.car);gps.path=Q?[[px,py],...Q]:null;gps.pi=0;}
  gps.col=t.col;
  if(gps.path){const Q=gps.path;let L=Math.hypot(Q[gps.pi][0]-px,Q[gps.pi][1]-py);for(let i=gps.pi+1;i<Q.length;i++)L+=Math.hypot(Q[i][0]-Q[i-1][0],Q[i][1]-Q[i-1][1]);gps.len=L;}
  else gps.len=Math.hypot(t.x-px,t.y-py);}
@@ -1623,8 +1668,8 @@ function roadSpot(x,y,off=8){const ni=nearNode(x,y);if(ni<0||!NADJ[ni].length)re
  const s=o[3]>0?Math.min(off,e.P.len/2):Math.max(e.P.len-off,e.P.len/2),q=at(e.P,s);return[q[0],q[1],Math.atan2(q[3],q[2])+(o[3]>0?0:Math.PI)];}
 function walkSpot(cx,cy,minD,maxD,side=true){for(let k=0;k<60;k++){const an=rnd()*TAU,d=R(minD,maxD),x=cx+Math.cos(an)*d,y=cy+Math.sin(an)*d,m=mb(x,y);
   if(!(m&1))continue;if(side&&(m&2)&&k<45)continue;const q=pushCircle(x,y,0.5);if(q[0]||q[1])continue;return[x,y];}return null;}
-function setMission(o){Object.assign(mission,{stage:null,kind:null,ped:null,dest:null,q:null,sus:null,ob:null,col:null,bus:null},o);gps.tx=null;gps.t=0;}
-function cleanupMission(){const q=mission.q;
+function setMission(o){Object.assign(mission,{stage:null,kind:null,ped:null,dest:null,q:null,sus:null,ob:null,col:null,bus:null,sq:null},o);gps.tx=null;gps.t=0;}
+function cleanupMission(){if(mission.sq)storyCleanup();const q=mission.q;
  if(q){for(const p of[q.foe,q.cat,q.pax])if(p&&p.keep){p.keep=false;p.q=0;}if(q.giver){q.giver.busy=0;if(q.done)q.giver.quest=null;}}
  if(mission.sus){mission.sus.suspect=false;mission.sus.keep=false;}
  if(mission.wait)for(const p of mission.wait){const i=peds.indexOf(p);if(i>=0)peds.splice(i,1);}
@@ -1778,6 +1823,290 @@ function drawCat(){const q=mission.q;if(!q||!q.cat||q.stage==='return')return;co
 function drawQuestArea(){const q=mission.q;if(!q||q.t!=='kedi'||q.stage==='return')return;g.save();g.fillStyle='rgba(255,160,64,0.12)';g.strokeStyle='rgba(255,160,64,0.7)';g.lineWidth=0.4;g.setLineDash([2,1.5]);g.beginPath();g.arc(q.ax,q.ay,30,0,TAU);g.fill();g.stroke();g.restore();}
 
 ACTS.qyes=()=>{closeScreen();if(talkNpc)startQuest(talkNpc);};ACTS.qcancel=()=>{closeScreen();if(mission.kind==='npc')questFail('Görevi bıraktın.');};
+
+// =============================================================== hikâye: Hezarfen'in Defteri (6 bölümlük ana görev hattı)
+const STORY_COL='#ff5c8a';
+const CAST={
+ sen:{n:'Sen',col:[220,40,40],hair:[30,22,16],skin:[226,184,146]},
+ hilmi:{n:'Saatçi Hilmi Usta',col:[120,84,56],hair:[214,214,214],skin:[214,170,130],beard:1},
+ aram:{n:'Aram Bey',col:[58,62,74],hair:[130,130,130],skin:[228,190,160]},
+ tayfun:{n:'Çırak Tayfun',col:[30,30,34],hair:[20,20,20],skin:[214,170,130]},
+ niko:{n:'Kitapçı Niko',col:[70,100,140],hair:[236,236,236],skin:[232,196,168],beard:1},
+ husnu:{n:'Sarı Hüsnü',col:[196,160,52],hair:[214,180,80],skin:[214,170,130]},
+ sofor:{n:'Kont\'un Şoförü',col:[24,24,28],hair:[30,30,30],skin:[214,170,130]},
+ kont:{n:'Kont Ziya',col:[22,20,28],hair:[70,58,50],skin:[220,180,150],beard:1}};
+// adım türleri: meet (kişiye git, E ile konuş) · say (ara sahne) · chase (kaçanı yakala, döv) · fight (hesaplaş)
+//              escort (araçla yolcu taşı) · search (alanda yürüyerek ara) · tail (aracı fark ettirmeden takip et) · goto (bir yere var)
+const STORY=[
+ {n:'Yeni Gelen',zone:'Eminönü',who:'hilmi',at:[41.01690,28.97125],pay:150,
+  intro:[['hilmi','Geldin demek! Maşallah, kocaman adam olmuşsun. Ben Hilmi, annenin dayısı. Kırk yıldır Kapalıçarşı\'da saat tamir ederim.'],
+   ['hilmi','Bu şehri öğrenmenin yolu, sokaklarını ayakla ezberlemekten geçer. Al şu cep saatini.'],
+   ['hilmi','Sirkeci Garı\'nın önünde Aram Bey bekliyor, Edirne trenine binecek. Yürüyerek git, koşarak git; ama arabaya binme. Sarsıntı saatin ayarını bozar!']],
+  steps:[
+   {t:'meet',who:'aram',at:[41.01530,28.97640],pace:6.8,foot:1,ob:'Cep saatini Sirkeci Garı\'ndaki Aram Bey\'e yetiştir',lines:[
+     ['aram','Hilmi\'nin yeğeni ha! Tam vaktinde, trenim on dakikaya kalkıyor.'],
+     ['aram','Dayına söyle: dün çarşıda Kara Kartal\'ın adamları onun dükkânını soruyordu. Eski bir defterin peşindelermiş.'],
+     ['sen','Defter mi? Ne defteri?'],
+     ['aram','Ben karışmam evlat. Sen dayına haber ver, yeter. Hadi, bana iyi yolculuklar!']]},
+   {t:'meet',who:'hilmi',ob:'Hilmi Usta\'ya dön, haberi ver',lines:[
+     ['sen','Saati teslim ettim. Aram Bey bir de "Kara Kartal\'ın adamları dükkânını soruyor" dedi.'],
+     ['hilmi','Kara Kartal… Kont Ziya\'nın çetesi. Demek yıllar sonra yine peşimdeler.'],
+     ['hilmi','Yarın dükkâna, Kapalıçarşı\'ya gel. Sana anlatacaklarım var.']]}]},
+ {n:'Kapkaç',zone:'Kapalıçarşı',who:'hilmi',at:[41.01062,28.96985],pay:250,
+  intro:[['hilmi','Gel evlat… Ah, geç kaldın! Biri dükkânı darmadağın etti!'],
+   ['hilmi','Dedemin dedesinden kalan defteri kaptılar. İçinde Hezarfen Ahmed Çelebi\'nin kanat çizimleri, hesapları var.'],
+   ['hilmi','İşte şu kara ceketli! Nuruosmaniye\'ye doğru kaçıyor. Yakala onu!']],
+  steps:[
+   {t:'chase',who:'tayfun',lvl:2,time:90},
+   {t:'say',lines:[['tayfun','Tamam abi, tamam! Al defterini… Ama son yaprakları yok, ben koparmadım!'],
+     ['tayfun','Sayfaları Kont\'un adamları söküp Balat\'a götürdü. Ben sadece kapı bekçisiyim!']]},
+   {t:'meet',who:'hilmi',ob:'Defteri Hilmi Usta\'ya geri götür',lines:[
+     ['hilmi','Defterimi kurtardın! Ama… son yapraklar gitmiş.'],
+     ['hilmi','Balat… Fener\'de eski dostum Niko\'nun kitapçısı var. O mahallede kimin neyi sakladığını bilir.']]}]},
+ {n:'Balat Yolu',zone:'Kapalıçarşı → Fener',who:'hilmi',at:[41.01062,28.96985],pay:300,
+  intro:[['hilmi','Bu dizlerle Balat\'a yürüyemem. Bir araba bul, beni Fener\'e, Niko\'nun kitapçısına götür.'],
+   ['sen','Arabayı nereden bulayım dayı?'],
+   ['hilmi','Taksi çevir, galeriden al, kendin bilirsin! Yalnız yavaş sür. Arabayı hırpalarsan bahşiş de azalır.']],
+  steps:[
+   {t:'escort',who:'hilmi',to:[41.02955,28.95005],ob:'Hilmi Usta\'yı Fener\'e götür'},
+   {t:'meet',who:'niko',at:[41.02940,28.94990],ob:'Kitapçı Niko ile konuş',lines:[
+     ['niko','Hilmi! Kaç yıl oldu kardeşim! Gelin, gelin.'],
+     ['hilmi','Niko, Kont Ziya\'nın adamları defterimin son sayfalarını çalmış. Balat\'a getirmişler.'],
+     ['niko','Duydum. Dün gece Bulgar Kilisesi\'nin yanındaki parkta bir şey gömüyorlardı. Tuhaf adamlar.']]}]},
+ {n:'Fener\'de Arama',zone:'Fener',who:'niko',at:[41.02940,28.94990],pay:350,
+  intro:[['niko','Bulgar Kilisesi\'nin yanındaki parka git. Ağaç diplerinde yeni kazılmış toprak ara.'],
+   ['niko','Dikkatli ol. Kont\'un adamları hâlâ mahallede dolaşıyor.']],
+  steps:[
+   {t:'search',at:[41.02955,28.95150],r:26,time:180,item:'Defter sayfaları'},
+   {t:'say',lines:[['husnu','Hey! O sayfalar Kont\'un malı. Bırak onları yere!'],['sen','Dayımın defterinden kopardınız bunları. Gel de al.']]},
+   {t:'fight',who:'husnu',lvl:3,near:1},
+   {t:'meet',who:'niko',ob:'Sayfaları Niko\'ya götür',lines:[
+     ['niko','Buldun demek! Bak, şu sayfada Galata Kulesi çizili. Altında da bir anahtar resmi.'],
+     ['niko','Hezarfen kuleden uçmadan önce aletlerini bir sandığa saklamış derler. Kont o sandığın peşinde.'],
+     ['niko','Kont\'un şoförü her gün buradan geçer. Onu takip edersen sığınağını bulursun.']]}]},
+ {n:'Takip',zone:'Fener → Galata',who:'niko',at:[41.02940,28.94990],pay:450,
+  intro:[['niko','İşte, Kont\'un siyah arabası köşeden çıktı. Bir araca bin ve peşine düş.'],
+   ['niko','Çok yaklaşırsan fark eder, çok geride kalırsan kaybedersin. Arada kal.']],
+  steps:[
+   {t:'tail',need:45},
+   {t:'say',lines:[['sofor','(telsizde) Efendim, arkamda kimse yok. Kont Bey kulede mi bekliyor? … Anlaşıldı, sandığı bu gece açıyoruz.'],
+     ['sen','Kule… Galata Kulesi! Oraya Kont\'tan önce varmalıyım.']]},
+   {t:'goto',at:[41.02562,28.97416],r:22,ob:'Galata Kulesi\'ne git'}]},
+ {n:'Kuledeki Hesap',zone:'Galata',who:'kont',at:[41.02540,28.97395],pay:2000,final:1,
+  intro:[['kont','Saatçinin yeğeni… Balat\'tan beri peşimdesin, biliyorum.'],
+   ['kont','Hezarfen\'in sandığı dört yüz yıldır bu kulenin altında. Anahtar bende, sayfalar sende. Ver onları, cebini doldurayım.'],
+   ['sen','Defter dayımın. Sana tek yaprak yok.'],
+   ['kont','O zaman Galata usulü konuşalım.']],
+  steps:[
+   {t:'fight',who:'kont',lvl:5},
+   {t:'say',lines:[['kont','Ah… Al şu anahtarı. Zaten sandık boş çıkacak, görürsün.']]},
+   {t:'meet',who:'hilmi',at:[41.01062,28.96985],ob:'Anahtarı Kapalıçarşı\'daki Hilmi Usta\'ya götür',lines:[
+     ['sen','Dayı, Kont artık seni rahat bırakır. Sayfalar da anahtar da burada.'],
+     ['hilmi','Sandık boş mu çıkar dersin? Bırak öyle kalsın. Hezarfen\'in sırrı gökte, bizim işimiz saat.'],
+     ['hilmi','Al, eski Doğancık\'ımın anahtarı. Garajda seni bekliyor. Bu şehir artık senin de şehrin, evlat.']]}]}];
+
+const story={npc:{},spots:{}};
+if(!state.story||typeof state.story!=='object')state.story={ch:0};
+const stCh=()=>STORY[state.story.ch]||null;
+function stStep(){const sq=mission.sq;return sq?STORY[sq.ch].steps[sq.si]||null:null;}
+function stSpot(at){const k=at.join(',');if(!story.spots[k]){const[x,y]=P(at[0],at[1]);story.spots[k]=walkSpot(x,y,0,6,true)||walkSpot(x,y,0,14,false)||[x,y];}return story.spots[k];}
+function stNode(at){const[x,y]=P(at[0],at[1]),ni=nodeNear(x,y);return ni>=0?[NODES[ni][0],NODES[ni][1]]:[x,y];}
+function stAlive(p){return!!(p&&peds.includes(p));}
+function stRelease(p){if(!p)return;p.story=null;p.keep=false;p.v=1.2;for(const k in story.npc)if(story.npc[k]===p)delete story.npc[k];}
+function stPed(key,x,y){let p=story.npc[key];
+ if(stAlive(p)&&(x==null||Math.hypot(p.x-x,p.y-y)<40))return p;
+ if(p)stRelease(p);if(x==null){const ch=stCh();[x,y]=stSpot(ch?ch.at:STORY[0].at);}
+ const C=CAST[key];p=mkPed(x,y,C.col.slice());p.hair=C.hair;p.keep=true;p.v=0;p.story=key;p.name=C.n;story.npc[key]=p;return p;}
+// hikâye kişisinin başında ★ görünsün mü (konuşulabilir olanlar)
+function stBadge(p){if(!p||!p.story||p.down>0)return false;
+ if(mission.kind==='hikaye'){const s=stStep();return!!(s&&s.t==='meet'&&mission.sq.p===p);}
+ const ch=stCh();return!!(ch&&!mission.stage&&story.npc[ch.who]===p);}
+function stTalkable(){if(player.car||player.anim)return null;
+ for(const k in story.npc){const p=story.npc[k];if(stBadge(p)&&Math.hypot(p.x-player.x,p.y-player.y)<3)return p;}
+ const ch=stCh();if(ch&&mission.stage&&mission.kind!=='hikaye'){const p=story.npc[ch.who];if(stAlive(p)&&Math.hypot(p.x-player.x,p.y-player.y)<3)return p;}
+ return null;}
+function storyTalkTry(){const p=stTalkable();if(!p)return false;p.a=Math.atan2(player.y-p.y,player.x-p.x);
+ if(mission.kind==='hikaye'){const s=stStep();openDialog(s.lines,{chap:stChapLabel(mission.sq.ch),onDone:storyNext});return true;}
+ if(mission.stage){showScreen(`<h2>★ ${p.name}</h2><p style="font-size:17px">"Önce elindeki işi bitir evlat, sonra konuşuruz."</p><div class="sub">Elindeki görevi T ile bırakabilirsin.</div><button class="btn" data-act="close">TAMAM</button>`);return true;}
+ storyIntro();return true;}
+const stChapLabel=i=>'BÖLÜM '+(i+1)+' · '+STORY[i].n.toLocaleUpperCase('tr-TR');
+function storyIntro(){const i=state.story.ch,ch=STORY[i];if(!ch)return;
+ openDialog(ch.intro,{chap:stChapLabel(i),card:{k:'BÖLÜM '+(i+1)+' / '+STORY.length,n:ch.n,z:ch.zone},
+  choice:[{l:'BAŞLA',f:storyBegin},{l:'SONRA',dark:1,f:()=>toast('★ Hazır olunca '+CAST[ch.who].n+' ile tekrar konuş.')}]});}
+function storyBegin(){const i=state.story.ch,ch=STORY[i];if(!ch||mission.stage)return;
+ setMission({kind:'hikaye',stage:'story',col:STORY_COL,target:[player.x,player.y],t:0,sq:{ch:i,si:-1}});storyNext();}
+function storyNext(){const sq=mission.sq;if(mission.kind!=='hikaye'||!sq)return;
+ sq.si++;Object.assign(sq,{stage:null,p:null,foe:null,car:null,prog:0,close:0,item:null,area:null,dest:null,run:0,spawnT:0,timed:false});
+ mission.t=0;mission.ob=null;mission.col=STORY_COL;gps.tx=null;gps.t=0;
+ const s=stStep();if(!s){storyChapterDone();return;}
+ const px=player.car?player.car.x:player.x,py=player.car?player.car.y:player.y;
+ if(s.t==='meet'){const at=s.at?stSpot(s.at):null;sq.p=at?stPed(s.who,at[0],at[1]):stPed(s.who);mission.target=[sq.p.x,sq.p.y];mission.t=s.time||0;
+  if(s.pace){const Q=findPath(px,py,sq.p.x,sq.p.y,false);let L=Math.hypot(sq.p.x-px,sq.p.y-py);if(Q){L=0;let ax=px,ay=py;for(const q of Q){L+=Math.hypot(q[0]-ax,q[1]-ay);ax=q[0];ay=q[1];}}mission.t=Math.round(L/s.pace+15);}
+  sq.timed=mission.t>0;toast('★ '+s.ob+(sq.timed?' · '+mission.t+' sn':''),'good');}
+ else if(s.t==='say'){mission.target=[px,py];openDialog(s.lines,{chap:stChapLabel(sq.ch),onDone:storyNext});}
+ else if(s.t==='chase'){const w=walkSpot(player.x,player.y,14,22,false)||[player.x+15,player.y];sq.foe=stPed(s.who,w[0],w[1]);mission.t=s.time;mission.target=w;
+  toast('★ '+CAST[s.who].n+' kaçıyor! Koş (Shift) ve yakala!','bad');tone([440,330],0.2,'square',0.05);}
+ else if(s.t==='fight'){let f;if(s.near){const w=walkSpot(player.x,player.y,8,12,true)||walkSpot(player.x,player.y,6,14,false)||[player.x+9,player.y];f=stPed(s.who,w[0],w[1]);}
+  else f=stAlive(story.npc[s.who])?story.npc[s.who]:stPed(s.who,...(s.at?stSpot(s.at):stSpot(STORY[sq.ch].at)));
+  f.down=0;sq.foe=f;mission.target=[f.x,f.y];mission.col='#ff4040';}
+ else if(s.t==='escort'){sq.p=stPed(s.who);sq.stage='board';mission.target=[sq.p.x,sq.p.y];
+  toast(player.car&&player.car.type!=='moto'?'★ '+CAST[s.who].n+'\'nın yanına yanaş ve dur.':'★ Bir araba bul (motor olmaz), '+CAST[s.who].n+'\'nın yanına yanaş.','good');}
+ else if(s.t==='search'){const[cx,cy]=P(s.at[0],s.at[1]);sq.area=[cx,cy,s.r];const it=walkSpot(cx,cy,3,s.r*0.85,true)||walkSpot(cx,cy,2,s.r*0.85,false)||[cx,cy];
+  sq.item={x:it[0],y:it[1]};mission.target=[cx,cy];mission.t=s.time;toast('★ Pembe alanın içinde yürüyerek ara: '+s.item,'good');}
+ else if(s.t==='tail'){storyTailSpawn();toast('★ Siyah arabayı takip et. Çok yaklaşma, kaybetme!','good');}
+ else if(s.t==='goto'){sq.dest=P(s.at[0],s.at[1]);mission.target=sq.dest.slice();toast('★ '+s.ob,'good');}}
+function storyTailSpawn(){const sq=mission.sq,src=player.car||player;
+ for(let k=0;k<8&&!sq.car;k++){const c=spawnAI(src,45,120);if(!c)continue;if(c.type==='bus'||c.type==='moto'){cars.splice(cars.indexOf(c),1);continue;}
+  c.keep=true;c.col=[18,18,22];c.cs=null;c.tail=1;sq.car=c;}
+ if(sq.car)mission.target=[sq.car.x,sq.car.y];}
+function storyFail(msg){const ch=stCh();endMission('★ '+msg,'bad');
+ if(ch)setTimeout(()=>{if(!mission.stage)toast('★ Bölümü yeniden başlatmak için '+CAST[ch.who].n+' ile konuş.');},1600);}
+function storyCleanup(){const sq=mission.sq;if(!sq)return;
+ if(sq.car&&sq.car.tail){sq.car.keep=false;sq.car.tail=0;}
+ const ch=stCh(),keepK=ch?ch.who:null;
+ for(const k of Object.keys(story.npc)){if(k===keepK)continue;const p=story.npc[k];if(p&&p.down>0)p.down=Math.max(p.down,4);stRelease(p);}
+ mission.sq=null;}
+function storyFight(win){const sq=mission.sq;if(!win){storyFail('Dayak yedin. Biraz toparlan, sonra yeniden dene.');return;}
+ if(sq.foe)sq.foe.down=12;storyNext();}
+function storyChapterDone(){const i=mission.sq.ch,ch=STORY[i];state.story.ch=i+1;stat('hikaye');endMission(null);
+ money(ch.pay,'Hikâye · Bölüm '+(i+1)+' tamamlandı');
+ if(ch.final){state.story.done=1;state.cars.push({mk:'dogan',c:0});spawnOwnedCar(state.cars.length-1);}
+ save();tone([523,659,784,1046],0.5,'triangle',0.06);
+ const nx=STORY[i+1];
+ const h=ch.final
+  ?`<div class="stEnd"><small>HEZARFEN'İN DEFTERİ</small><h2>SON</h2><p>Defter, sayfalar ve anahtar Hilmi Usta'da. Kont Ziya Galata'dan çekildi.</p>
+   <div class="row"><span>Bölüm ödülü</span><b style="color:#ffd84a">₺${ch.pay.toLocaleString('tr-TR')}</b></div><div class="row"><span>Hilmi Usta'nın hediyesi</span><b>Tofaş Doğancık · Sultanahmet garajında</b></div>
+   <div class="sub" style="margin-top:10px">Şehir hâlâ senin: motorlar, dövüş kulübü, taksi ve kurye işleri seni bekliyor.</div><button class="btn" data-act="close">ŞEHRE DÖN</button></div>`
+  :`<div class="stEnd"><small>BÖLÜM ${i+1} / ${STORY.length} TAMAMLANDI</small><h2>${ch.n.toLocaleUpperCase('tr-TR')}</h2>
+   <div class="row"><span>Ödül</span><b style="color:#ffd84a">₺${ch.pay.toLocaleString('tr-TR')}</b></div>
+   <div class="row"><span>Sıradaki · ${nx.n}</span><span>${CAST[nx.who].n} · ${nx.zone}</span></div>
+   <div class="sub" style="margin-top:10px">Pembe ★ işareti haritada seni bekliyor. İstersen önce şehirde biraz dolaş.</div><button class="btn" data-act="close">DEVAM</button></div>`;
+ showScreen(h);}
+function storyIdle(){if(mission.kind==='hikaye')return;const ch=stCh();if(!ch)return;
+ const[x,y]=stSpot(ch.at),p=story.npc[ch.who];
+ if(!stAlive(p)||Math.hypot(p.x-x,p.y-y)>40){stPed(ch.who,x,y);return;}
+ if(Math.hypot(p.x-player.x,p.y-player.y)<9)p.a=Math.atan2(player.y-p.y,player.x-p.x);}
+function storyHudLine(){if(mission.stage)return'';const ch=stCh();if(!ch)return'';const p=story.npc[ch.who];if(!p)return'';
+ return'★ Hikâye · Bölüm '+(state.story.ch+1)+': '+CAST[ch.who].n+' · '+ch.zone.split(' → ')[0]+' · '+fmtDist(Math.hypot(p.x-player.x,p.y-player.y));}
+function updateStory(dt){const sq=mission.sq,s=stStep();if(!s)return;const pc=player.car,px=pc?pc.x:player.x,py=pc?pc.y:player.y,sp=pc?Math.hypot(pc.vx,pc.vy):0;
+ const secs=()=>' · '+Math.ceil(Math.max(0,mission.t))+' sn';
+ if(s.t==='say')return;
+ if(s.t==='meet'){const p=sq.p;if(!stAlive(p)){storyFail(CAST[s.who].n+' ortadan kayboldu.');return;}
+  mission.target=[p.x,p.y];if(sq.timed){mission.t-=dt;if(mission.t<0){storyFail('Geç kaldın! '+CAST[s.who].n+' beklemedi.');return;}}
+  if(s.foot&&pc&&sp>2.5){storyFail('Araba sarsıntısı saatin ayarını bozdu! Hilmi Usta "yürüyerek git" demişti.');return;}
+  const d=Math.hypot(p.x-px,p.y-py);if(d<10)p.a=Math.atan2(py-p.y,px-p.x);
+  mission.ob='★ '+s.ob+' · '+(d<3&&!pc?(isTouch?'KONUŞ':'[E] konuş'):fmtDist(gps.len&&d>30?gps.len:d))+(sq.timed?secs():'')+(s.foot?' · yürüyerek':'')+(pc&&d<12?' · araçtan in':'');return;}
+ if(s.t==='chase'){const th=sq.foe;if(!stAlive(th)){storyFail('Hırsız kayboldu.');return;}
+  mission.t-=dt;if(mission.t<0){storyFail(CAST[s.who].n+' elinden kaçtı.');return;}mission.target=[th.x,th.y];sq.run+=dt;
+  if(th.down>0)return;const dx=th.x-player.x,dy=th.y-player.y,d=Math.hypot(dx,dy);
+  if(!pc&&!player.hidden&&!player.anim&&d<1.4&&!fightIntro){startFight({ped:th,named:CAST[s.who].n,lvl:s.lvl});return;}
+  const v=sq.run<10?7.2:sq.run<20?5.6:4.6,want=Math.atan2(dy,dx)+Math.sin(sq.run*0.7)*0.5;th.a+=angDiff(want,th.a)*Math.min(1,dt*4);
+  let ok=false;for(const da of[0,0.6,-0.6,1.2,-1.2,2]){const a=th.a+da,nx=th.x+Math.cos(a)*v*dt,ny=th.y+Math.sin(a)*v*dt;if(walk(nx,ny)){th.x=nx;th.y=ny;th.a=a;ok=true;break;}}
+  const q=pushCircle(th.x,th.y,0.38);th.x+=q[0];th.y+=q[1];if(ok)th.step+=v*dt;
+  if(d>230){storyFail(CAST[s.who].n+' gözden kayboldu.');return;}
+  mission.ob='★ '+CAST[s.who].n+'\'u yakala! '+Math.round(Math.hypot(th.x-px,th.y-py))+' m'+secs()+(pc?' · araçtan in, koşarak yakala':'');return;}
+ if(s.t==='fight'){const f=sq.foe;if(!stAlive(f)){storyFail(CAST[s.who].n+' ortadan kayboldu.');return;}
+  mission.target=[f.x,f.y];const d=Math.hypot(f.x-player.x,f.y-player.y);
+  mission.ob='★ '+CAST[s.who].n+' ile hesaplaş · '+(pc?'araçtan in':Math.round(d)+' m');
+  if(!pc&&!player.hidden&&d<16&&f.down<=0){f.a=Math.atan2(player.y-f.y,player.x-f.x);
+   if(d<1.6){if(!fightIntro&&!player.anim)startFight({ped:f,named:CAST[s.who].n,lvl:s.lvl});}
+   else{const st=2.6*dt,nx=f.x+Math.cos(f.a)*st,ny=f.y+Math.sin(f.a)*st;if(walk(nx,ny)){f.x=nx;f.y=ny;}f.step+=st;}}
+  return;}
+ if(s.t==='escort'){
+  if(sq.stage==='board'){const p=sq.p;if(!stAlive(p)){storyFail(CAST[s.who].n+' seni bekleyemedi.');return;}mission.target=[p.x,p.y];const d=Math.hypot(p.x-px,p.y-py);
+   mission.ob='★ '+CAST[s.who].n+' bekliyor · '+(!pc?'bir araba bul':pc.type==='moto'?'motora binmez, araba bul':d<10?'yanına yanaş ve dur':fmtDist(d));
+   if(pc&&pc.type!=='moto'&&d<7&&sp<1.5){peds.splice(peds.indexOf(p),1);pc.door=1;sq.stage='ride';sq.car=pc;sq.hp0=pc.hp;sq.dest=stNode(s.to);
+    mission.target=sq.dest.slice();mission.t=Math.round(Math.hypot(sq.dest[0]-pc.x,sq.dest[1]-pc.y)/6+70);toast(CAST[s.who].n+': "Hadi bakalım evlat. Yavaş ama!"','good');}
+   return;}
+  if(pc!==sq.car){storyFail(CAST[s.who].n+'\'yı yolda bıraktın!');return;}
+  mission.t-=dt;if(mission.t<0){storyFail('Çok oyalandın, '+CAST[s.who].n+' inip dolmuşa bindi.');return;}
+  const d=Math.hypot(sq.dest[0]-pc.x,sq.dest[1]-pc.y),dmg=Math.max(0,sq.hp0-pc.hp);
+  mission.ob='★ '+s.ob+' · '+fmtDist(gps.len||d)+secs()+(dmg>4?' · hasar: −₺'+Math.min(150,Math.round(dmg*4)):'');
+  if(d<14&&sp<2){const[dx,dy]=doorPos(pc,-1);stPed(s.who,dx,dy);pc.door=1;const tip=Math.max(0,Math.round(150-dmg*4));
+   if(tip)money(tip,CAST[s.who].n+'\'nın bahşişi');else toast(CAST[s.who].n+': "Ödümü kopardın evlat!"','bad');storyNext();}
+  return;}
+ if(s.t==='search'){mission.t-=dt;if(mission.t<0){storyFail('Hava karardı, arama sonuçsuz kaldı.');return;}
+  const it=sq.item,d=Math.hypot(it.x-player.x,it.y-player.y);mission.target=d<6?[it.x,it.y]:[sq.area[0],sq.area[1]];
+  if(!pc&&d<2.2){toast('📜 '+s.item+' bulundu!','good');tone([880,1175,1568],0.25,'triangle',0.05);storyNext();return;}
+  const hint=pc?'araçtan in, yürüyerek ara':d<6?'çok sıcak!':d<13?'ısınıyorsun':Math.hypot(sq.area[0]-player.x,sq.area[1]-player.y)<sq.area[2]?'soğuk':'pembe alana git';
+  mission.ob='★ '+s.item+' · '+hint+secs();if(!pc&&d<13&&rnd()<dt*0.8)tone([1600,2000],0.06,'sine',0.015);return;}
+ if(s.t==='tail'){if(!sq.car){sq.spawnT-=dt;if(sq.spawnT<=0){sq.spawnT=0.5;storyTailSpawn();}mission.ob='★ Siyah araba aranıyor…';return;}
+  const c=sq.car;if(!cars.includes(c)||c.wreck){storyFail('Kont\'un arabasını kaybettin.');return;}
+  mission.target=[c.x,c.y];
+  if(!pc){if(c.ai)c.ai.max=0;mission.ob='★ Bir araca bin, siyah arabayı takip et · '+Math.round(Math.hypot(c.x-player.x,c.y-player.y))+' m';return;}
+  if(c.ai){c.ai.max=sq.prog<1?Math.min(15,4+sq.prog*11):15;c.ai.ghost=0;}
+  const d=Math.hypot(c.x-pc.x,c.y-pc.y);
+  if(d<12){sq.close+=dt;if(sq.close>3){storyFail('Şoför seni fark etti ve gaza bastı!');return;}}else sq.close=Math.max(0,sq.close-dt*0.5);
+  if(d>170){storyFail('Siyah arabayı kaybettin.');return;}
+  if(d<=90)sq.prog+=dt;const pct=Math.min(100,sq.prog/s.need*100),bar='▮'.repeat(Math.round(pct/10))+'▯'.repeat(10-Math.round(pct/10));
+  mission.col=d<12?'#ff4040':d>90?'#ffa040':STORY_COL;
+  mission.ob='★ Takip '+bar+' · '+Math.round(d)+' m · '+(d<12?'ÇOK YAKINSIN, GERİ ÇEKİL!':d>90?'geride kalıyorsun':'mesafe iyi');
+  if(sq.prog>=s.need){c.keep=false;c.tail=0;sq.car=null;storyNext();}return;}
+ if(s.t==='goto'){const d=Math.hypot(sq.dest[0]-px,sq.dest[1]-py);mission.target=sq.dest.slice();mission.ob='★ '+s.ob+' · '+fmtDist(gps.len&&d>30?gps.len:d);if(d<(s.r||14))storyNext();}}
+function drawStoryArea(){const sq=mission.sq;if(mission.kind!=='hikaye'||!sq||!sq.area)return;const[x,y,r]=sq.area;
+ g.save();g.fillStyle='rgba(255,92,138,0.10)';g.strokeStyle='rgba(255,92,138,0.75)';g.lineWidth=0.4;g.setLineDash([2,1.5]);g.beginPath();g.arc(x,y,r,0,TAU);g.fill();g.stroke();g.setLineDash([]);
+ const it=sq.item;if(it&&Math.hypot(it.x-player.x,it.y-player.y)<10){const a=0.5+0.5*Math.sin(T*6);g.fillStyle='rgba(120,84,40,0.8)';g.beginPath();g.ellipse(it.x,it.y,0.9,0.6,0.4,0,TAU);g.fill();
+  g.globalAlpha=a;g.fillStyle='#fff6c8';g.beginPath();for(let k=0;k<4;k++){const an=k*Math.PI/2;g.moveTo(it.x,it.y);g.lineTo(it.x+Math.cos(an)*0.9,it.y+Math.sin(an)*0.9);}g.strokeStyle='#fff6c8';g.lineWidth=0.12;g.stroke();g.globalAlpha=1;}
+ g.restore();}
+function drawStoryBadge(p){if(!stBadge(p))return;const f2=pf(2.9+Math.sin(T*3+p.x)*0.15),bx=CX+(p.x-CX)*f2,by=CY+(p.y-CY)*f2;
+ g.fillStyle=STORY_COL;g.strokeStyle='#000';g.lineWidth=0.08;g.beginPath();g.arc(bx,by,0.62,0,TAU);g.fill();g.stroke();g.fillStyle='#111';g.font='bold 0.85px sans-serif';g.textAlign='center';g.fillText('★',bx,by+0.3);}
+function drawStoryMini(P2,s){for(const k in story.npc){const p=story.npc[k];if(!stBadge(p))continue;let[x,y]=P2(p.x,p.y);x=clamp(x,7,s-7);y=clamp(y,7,s-7);
+  mg2.fillStyle=STORY_COL;mg2.strokeStyle='#000';mg2.lineWidth=1.2;mg2.beginPath();mg2.arc(x,y,5.5,0,TAU);mg2.fill();mg2.stroke();mg2.fillStyle='#111';mg2.font='bold 8px sans-serif';mg2.textAlign='center';mg2.fillText('★',x,y+3);}}
+function drawStoryBig(ox,oy,sc){for(const k in story.npc){const p=story.npc[k];if(!stBadge(p))continue;const x=ox+p.x*sc,y=oy+p.y*sc;
+  g.fillStyle=STORY_COL;g.strokeStyle='#000';g.lineWidth=1.5;g.beginPath();g.arc(x,y,8,0,TAU);g.fill();g.stroke();g.fillStyle='#111';g.font='bold 11px sans-serif';g.textAlign='center';g.fillText('★',x,y+4);
+  g.font='bold 11px "Trebuchet MS",sans-serif';g.fillStyle='#fff';g.strokeStyle='#000';g.lineWidth=3;g.strokeText(p.name,x,y-12);g.fillText(p.name,x,y-12);}}
+function storyMenu(){const cur=state.story.ch;let h=`<div class="sub">Hezarfen'in Defteri · ${Math.min(cur,STORY.length)} / ${STORY.length} bölüm tamamlandı. Pembe ★ işaretli kişiyle konuşarak sıradaki bölümü başlat.</div>`;
+ STORY.forEach((c,i)=>{const st=i<cur?'<span style="color:#4fd06a">✔ Tamamlandı</span>':i===cur?'<button class="btn" data-act="wpStory">📍 İŞARETLE</button>':'<span style="color:#7d8790">Kilitli</span>';
+  h+=`<div class="row"><span><b>${i+1}. ${i<=cur?c.n:'? ? ?'}</b><br><small style="color:#aab">${i<=cur?CAST[c.who].n+' · '+c.zone+' · ₺'+c.pay:'Önceki bölümü bitir'}</small></span>${st}</div>`;});
+ if(cur>=STORY.length)h+='<p>Hikâye tamamlandı. Hilmi Usta\'nın Doğancık\'ı Sultanahmet garajında.</p>';return h;}
+ACTS.wpStory=()=>{const ch=stCh();if(!ch)return;const p=story.npc[ch.who],[x,y]=stAlive(p)?[p.x,p.y]:stSpot(ch.at);state.wp=[x,y];state.wpName=CAST[ch.who].n;gps.tx=null;gps.t=0;closeScreen();toast('📍 '+CAST[ch.who].n+' işaretlendi — mor rotayı takip et.','good');};
+
+// ---- ara sahne / diyalog arayüzü
+const DLG={on:false,lines:null,i:-1,o:null,typing:false,t0:0,raf:0,cardT:0,el:$('dlg'),chap:$('chap')};
+const RMOTION=matchMedia('(prefers-reduced-motion: reduce)');
+function drawFace(cv,C){const x=cv.getContext('2d'),s=cv.width,u=s/100,rgb=c=>`rgb(${c[0]},${c[1]},${c[2]})`,dk=(c,k)=>rgb(c.map(v=>Math.round(v*k)));
+ x.clearRect(0,0,s,s);const bg=x.createLinearGradient(0,0,0,s);bg.addColorStop(0,'#2a3640');bg.addColorStop(1,'#10171c');x.fillStyle=bg;x.fillRect(0,0,s,s);
+ x.fillStyle=rgb(C.col);x.beginPath();x.ellipse(50*u,104*u,40*u,30*u,0,0,TAU);x.fill();x.fillStyle=dk(C.col,0.7);x.fillRect(46*u,74*u,8*u,30*u);
+ x.fillStyle=dk(C.skin,0.88);x.fillRect(43*u,62*u,14*u,14*u);
+ x.fillStyle=rgb(C.skin);x.beginPath();x.ellipse(50*u,46*u,20*u,23*u,0,0,TAU);x.fill();
+ x.fillStyle=rgb(C.hair);x.beginPath();x.ellipse(50*u,36*u,21*u,15*u,0,Math.PI,TAU);x.fill();x.fillRect(29*u,33*u,6*u,12*u);x.fillRect(65*u,33*u,6*u,12*u);
+ if(C.beard){x.beginPath();x.ellipse(50*u,58*u,17*u,12*u,0,0,Math.PI);x.fill();x.fillStyle=rgb(C.skin);x.fillRect(44*u,55*u,12*u,3*u);}
+ x.fillStyle='#16110d';x.beginPath();x.arc(42*u,45*u,2.4*u,0,TAU);x.arc(58*u,45*u,2.4*u,0,TAU);x.fill();
+ x.strokeStyle=dk(C.hair,0.6);x.lineWidth=2*u;x.beginPath();x.moveTo(37*u,39*u);x.lineTo(46*u,38*u);x.moveTo(54*u,38*u);x.lineTo(63*u,39*u);x.stroke();}
+function openDialog(lines,o={}){if(MODE!=='screen')screenPrev=MODE==='title'?'world':MODE;MODE='screen';for(const k in keys)keys[k]=false;joy.id=null;joy.x=joy.y=0;if(joyBase)joyBase.style.display='none';
+ Object.assign(DLG,{on:true,lines,i:-1,o,typing:false});document.body.classList.add('cine');DLG.el.querySelector('.dl-chap').textContent=o.chap||'';
+ if(o.card){const c=DLG.chap;c.innerHTML=`<small>${o.card.k}</small><b>${o.card.n.toLocaleUpperCase('tr-TR')}</b><span>${o.card.z}</span>`;c.classList.remove('on');void c.offsetWidth;c.classList.add('on');
+  DLG.cardT=setTimeout(dlgCardEnd,RMOTION.matches?1400:2300);tone([392,523,659],0.5,'triangle',0.04);}
+ else dlgAdvance();}
+function dlgCardEnd(){clearTimeout(DLG.cardT);DLG.cardT=0;DLG.chap.classList.remove('on');if(DLG.on&&DLG.i<0)dlgAdvance();}
+function dlgRender(){const[who,text]=DLG.lines[DLG.i],C=CAST[who]||CAST.sen,el=DLG.el,last=DLG.i===DLG.lines.length-1;
+ const nm=el.querySelector('.dl-name');nm.textContent=who==='sen'?'SEN':C.n;nm.classList.toggle('me',who==='sen');
+ drawFace(el.querySelector('.dl-face'),C);
+ el.querySelector('.dl-pips').textContent=DLG.lines.map((_,i)=>i===DLG.i?'●':'○').join(' ');
+ const act=el.querySelector('.dl-btns');
+ if(last&&DLG.o.choice)act.innerHTML=DLG.o.choice.map((c,i)=>`<button class="btn${c.dark?' dark':''}" data-ch="${i}">${c.l}</button>`).join('');
+ else act.innerHTML=`<button class="btn" data-ch="next">${last?'DEVAM':'İLERİ'} ▸</button>`;
+ const tx=el.querySelector('.dl-text');tx.innerHTML='<span class="vis"></span><span class="rest"></span>';const vis=tx.firstChild,rest=tx.lastChild;
+ el.classList.add('on');
+ if(RMOTION.matches){vis.textContent=text;rest.textContent='';DLG.typing=false;}
+ else{DLG.typing=true;DLG.t0=performance.now();const step=()=>{if(!DLG.on||!DLG.typing)return;const n=Math.min(text.length,Math.floor((performance.now()-DLG.t0)/1000*52));
+   vis.textContent=text.slice(0,n);rest.textContent=text.slice(n);if(n>=text.length){DLG.typing=false;return;}if(n%3===0&&n)tone([180+(n%5)*14],0.025,'square',0.012);DLG.raf=requestAnimationFrame(step);};step();}
+ const b=act.querySelector('button');if(b&&!isTouch)b.focus({preventScroll:true});}
+function dlgFinishTyping(){if(!DLG.typing)return false;DLG.typing=false;cancelAnimationFrame(DLG.raf);const tx=DLG.el.querySelector('.dl-text');tx.firstChild.textContent=DLG.lines[DLG.i][1];tx.lastChild.textContent='';return true;}
+function dlgAdvance(){if(DLG.cardT){dlgCardEnd();return;}if(dlgFinishTyping())return;
+ if(DLG.i>=DLG.lines.length-1){if(DLG.o.choice)dlgChoose(0);else dlgClose(DLG.o.onDone);return;}
+ DLG.i++;dlgRender();}
+function dlgChoose(i){const c=DLG.o.choice[i];dlgClose(c&&c.f);}
+function dlgClose(cb){DLG.on=false;DLG.typing=false;cancelAnimationFrame(DLG.raf);if(DLG.cardT){clearTimeout(DLG.cardT);DLG.cardT=0;}DLG.chap.classList.remove('on');
+ DLG.el.classList.remove('on');document.body.classList.remove('cine');MODE=screenPrev;if(cb)cb();}
+function dlgSkip(){if(DLG.cardT)dlgCardEnd();dlgFinishTyping();if(DLG.o.choice){DLG.i=DLG.lines.length-1;dlgRender();dlgFinishTyping();}else dlgClose(DLG.o.onDone);}
+function dlgKey(e){const c=e.code;if(c==='Enter'||c==='Space'||c==='KeyE'||c==='NumpadEnter'){e.preventDefault();
+  const b=document.activeElement;if(b&&b.dataset&&b.dataset.ch&&b.dataset.ch!=='next'&&!DLG.typing&&!DLG.cardT){dlgChoose(+b.dataset.ch);return;}dlgAdvance();}
+ else if(c==='Escape'){e.preventDefault();dlgSkip();}
+ else if((c==='ArrowLeft'||c==='ArrowRight'||c==='Tab')&&DLG.o.choice&&DLG.i===DLG.lines.length-1){e.preventDefault();const bs=[...DLG.el.querySelectorAll('.dl-btns button')],k=bs.indexOf(document.activeElement);bs[(k+(c==='ArrowLeft'?-1:1)+bs.length)%bs.length].focus();}}
+DLG.el.addEventListener('click',e=>{if(!DLG.on)return;audio();const b=e.target.closest('button[data-ch]');
+ if(b&&b.dataset.ch!=='next'&&!DLG.typing){dlgChoose(+b.dataset.ch);return;}dlgAdvance();});
+DLG.chap.addEventListener('click',()=>{if(DLG.on)dlgAdvance();});
 
 // =============================================================== GERÇEK 3D GÖRÜNÜM (three.js)
 const HAS3D=typeof THREE!=='undefined';
@@ -1983,8 +2312,8 @@ function sync3(){const sc=R3.scene,used=new Set(),G=R3.G,pc=player.car,px=pc?pc.
  // insanlar
  const usedP=new Set();
  for(const p of peds){if(Math.abs(p.x-px)>150||Math.abs(p.y-py)>150)continue;let o=R3.peds.get(p);if(!o){o=pedMesh(p);sc.add(o);R3.peds.set(p,o);}usedP.add(p);poseHuman(o,p);
-  const want=p.quest?(mission.q&&mission.q.giver===p?(mission.q.stage==='return'?'?':'…'):'!'):(p.angry>0?'!r':'');
-  if(o.userData.bw!==want){if(o.userData.bub){o.remove(o.userData.bub);o.userData.bub=null;}if(want){const b=want==='!r'?bubbleSprite('!','#e64a3c'):bubbleSprite(want,want==='!'?'#ffd84a':'#4fd06a');b.position.y=2.45;o.add(b);o.userData.bub=b;}o.userData.bw=want;}
+  const want=p.quest?(mission.q&&mission.q.giver===p?(mission.q.stage==='return'?'?':'…'):'!'):p.story?(stBadge(p)?'★':''):(p.angry>0?'!r':'');
+  if(o.userData.bw!==want){if(o.userData.bub){o.remove(o.userData.bub);o.userData.bub=null;}if(want){const b=want==='!r'?bubbleSprite('!','#e64a3c'):bubbleSprite(want,want==='★'?STORY_COL:want==='!'?'#ffd84a':'#4fd06a');b.position.y=2.45;o.add(b);o.userData.bub=b;}o.userData.bw=want;}
   if(o.userData.bub)o.userData.bub.position.y=2.45+Math.sin(T*3+p.x)*0.12;}
  for(const[p,o]of R3.peds)if(!usedP.has(p)){sc.remove(o);R3.peds.delete(p);}
  // oyuncu
@@ -2206,13 +2535,26 @@ const STATIONS=[
 function radioSet(i){audio();if(!AC)return;rBus();RADIO.st=i;RADIO.mel={n:0,left:0};RADIO.nextT=AC.currentTime+0.08;RADIO.step=0;RADIO.bar=0;
  toast(i<0?'📻 Radyo kapalı':'📻 '+STATIONS[i].n,i<0?'':'good');}
 function radioNext(){if(!player.car){toast('📻 Radyo sadece araçta çalar');return;}radioSet(RADIO.st+1>=STATIONS.length?-1:RADIO.st+1);}
-setInterval(()=>{const a=AC;if(!a||!RADIO.bus)return;const play=RADIO.st>=0&&player.car&&player.hidden&&MODE!=='title';
+setInterval(()=>{const a=AC;if(!a||!RADIO.bus)return;const play=RADIO.st>=0&&player.car&&player.hidden&&MODE!=='title'&&!CHASE.on;
  RADIO.bus.gain.setTargetAtTime(play?0.42:0,a.currentTime,0.15);
  const el=$('radio');if(el){const show=RADIO.st>=0&&!!player.car;el.style.display=show?'block':'none';if(show)el.textContent='📻 '+STATIONS[RADIO.st].n+'  ·  R: istasyon';}
  if(!play){RADIO.nextT=a.currentTime+0.1;return;}
  const S=STATIONS[RADIO.st],sd=60/S.bpm/4;
  while(RADIO.nextT<a.currentTime+0.18){const s=RADIO.step,sw=(s%2===1)?sd*(S.swing?S.swing*2-1:0):0;try{S.play(s,RADIO.bar,RADIO.nextT+sw,sd);}catch(e){}
   RADIO.nextT+=sd;RADIO.step=(s+1)%16;if(!RADIO.step)RADIO.bar++;}},40);
+
+// =============================================================== kovalamaca müziği (polis peşe düşünce çalar)
+// Şarkı dosyası index.html ile aynı klasörde olmalı; yoksa oyun sessizce devam eder.
+const CHASE_SONG='Stap MEMUR Official Music Video.mp3';
+const CHASE={on:false,vol:0,ok:true,el:null};
+function chaseAudio(){if(!CHASE.el){const a=new Audio();a.preload='auto';a.loop=true;a.volume=0;a.addEventListener('error',()=>{CHASE.ok=false;});a.src=encodeURI(CHASE_SONG);CHASE.el=a;}return CHASE.el;}
+setInterval(()=>{if(!CHASE.ok)return;const want=Math.floor(wanted)>=1&&MODE!=='title'&&MODE!=='loading';
+ if(!want&&!CHASE.on&&!CHASE.el)return;const a=chaseAudio();
+ if(want&&!CHASE.on){CHASE.on=true;if(a.paused){if(CHASE.vol<0.02)a.currentTime=0;const pr=a.play();if(pr&&pr.catch)pr.catch(()=>{CHASE.on=false;});}}
+ if(!want)CHASE.on=false;
+ const inMenu=MODE==='screen'&&!!scrEl.dataset.menu,tgt=CHASE.on&&!inMenu?0.6:0,rate=CHASE.on?0.12:0.022; // hızlı gir, ~2,5 sn'de kısıl
+ CHASE.vol+=clamp(tgt-CHASE.vol,-rate,rate);a.volume=clamp(CHASE.vol,0,1);
+ if(!CHASE.on&&CHASE.vol<=0.001&&!a.paused)a.pause();},100);
 
 // =============================================================== başlatma
 function init(){
