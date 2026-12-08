@@ -24,6 +24,24 @@ Konuşmalarda <kbd>E</kbd> / <kbd>Enter</kbd> / <kbd>Space</kbd> ya da dokunma i
 
 Polis peşine düştüğünde (en az 1 yıldız) şarkı baştan çalar ve polis sirenleri susar; polis izini kaybedince şarkı kısılarak durur. Önce `index.html`'in yanındaki `CHASE_SONG` dosyasına bakılır; bulunamazsa şarkı YouTube'un resmî oynatıcısıyla (`CHASE_YT` video kimliği) çalar ve oynatıcı kovalamaca boyunca sol altta görünür. YouTube için internet gerekir. Telifli müzik dosyalarını depoya eklemeyin.
 
+## Çevrimiçi: Google ile giriş ve bulut kaydı
+
+Başlık ekranındaki **Google ile giriş yap** düğmesiyle hesap açılır. Giriş yapınca kayıt hesaba yazılır (15 saniyede bir ve sekme kapanırken), başka cihazdan girince kaldığın yerden devam edilir. Giriş yapmadan misafir olarak oynamak da mümkün; o zaman kayıt yalnız tarayıcıda durur. Bu cihazda hesaba bağlı olmayan bir ilerleme varsa hangisiyle devam edileceği sorulur.
+
+Sunucu tarafı Supabase'tedir: tablolar, satır güvenliği (RLS) ve oyuncular arası işlemler (pazar, semt, boss) `supabase/migrations/` altındaki SQL dosyasında. İstemci kodu `online.js`'de.
+
+### Google girişini açmak (proje yöneticisi, bir kez)
+
+1. [Google Cloud Console](https://console.cloud.google.com/apis/credentials) → **Kimlik bilgileri oluştur → OAuth istemci kimliği → Web uygulaması**.
+   - Yetkili JavaScript kaynakları: `https://karauguz.github.io`, `http://localhost:8765`
+   - Yetkili yönlendirme URI'si: `https://bzapkjnsstvhcnhzdwqw.supabase.co/auth/v1/callback`
+2. Supabase panosu → **Authentication → Sign In / Providers → Google**: aç, istemci kimliğini ve gizli anahtarı yapıştır, kaydet.
+3. Supabase panosu → **Authentication → URL Configuration**:
+   - Site URL: `https://karauguz.github.io/tarihi-yarimada/`
+   - Redirect URLs: `https://karauguz.github.io/tarihi-yarimada/**` ve `http://localhost:8765/**`
+
+Oyun yayında: <https://karauguz.github.io/tarihi-yarimada/>
+
 ## Kontroller
 
 | Tuş | İş |
@@ -45,7 +63,9 @@ Dokunmatik ekranlarda ekran düğmeleri otomatik çıkar.
 
 | Dosya | İçerik |
 |---|---|
-| `index.html` | Oyunun tamamı (HTML + CSS + JS, tek dosya) |
+| `index.html` | Oyunun kendisi (HTML + CSS + JS) |
+| `online.js` | Çevrimiçi kısım: Google ile giriş, bulut kaydı (Supabase) |
+| `supabase/migrations/*.sql` | Sunucu şeması: tablolar, satır güvenliği, oyuncular arası işlemler |
 | `data.js` | Harita verisi (`window.MAPDATA`) — `tools/build_map.py` ile üretilir |
 | `tools/build_map.py` | OSM ham verisini `data.js`'e çeviren betik |
 | `osm_raw/q_*.txt` | Ham veriyi indirmek için Overpass sorguları |

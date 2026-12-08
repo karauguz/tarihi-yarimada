@@ -450,7 +450,7 @@ const state={money:250,disc:{},motos:{},min:8*60+30,cars:[],arena:0,st:{},wp:nul
 let MODE='loading',wanted=0,wantT=0,bustT=0,crimeCool=0,copSpawnT=0,sirenOn=false,GARAGE=[0,0];
 function stat(k){state.st[k]=(state.st[k]||0)+1;}
 try{const s=JSON.parse(localStorage.getItem(SAVEKEY)||'null');if(s)Object.assign(state,s);}catch(e){}
-function save(){if(typeof NOSAVE!=='undefined'&&NOSAVE)return;try{localStorage.setItem(SAVEKEY,JSON.stringify(state));}catch(e){}}
+function save(){if(typeof NOSAVE!=='undefined'&&NOSAVE)return;state._t=Date.now();try{localStorage.setItem(SAVEKEY,JSON.stringify(state));}catch(e){}if(window.netDirty)netDirty();}
 let AC=null;
 function audio(){if(!AC){try{AC=new (window.AudioContext||window.webkitAudioContext)();}catch(e){}}if(AC&&AC.state==='suspended')AC.resume();return AC;}
 function tone(freqs,dur,type='square',vol=0.08){const a=audio();if(!a)return;const t=a.currentTime,gn=a.createGain();gn.gain.setValueAtTime(vol,t);gn.gain.exponentialRampToValueAtTime(0.001,t+dur);gn.connect(a.destination);
@@ -509,7 +509,7 @@ const keys={};let zoomMul=1,bigMap=false,helpOn=true,helpT=16,hbTouch=false;
 addEventListener('keydown',e=>{keys[e.code]=true;audio();
  if(['ArrowUp','ArrowDown','ArrowLeft','ArrowRight','Space'].includes(e.code)&&MODE!=='screen')e.preventDefault();
  if(e.repeat)return;
- if(MODE==='title'){if(e.code==='Enter'||e.code==='Space')startGame();return;}
+ if(MODE==='title'){if((e.code==='Enter'||e.code==='Space')&&!(e.target&&e.target.closest&&e.target.closest('button,input'))&&!scrEl.querySelector('[data-act="netLoadCloud"]'))startGame();return;}
  if(MODE==='screen'){if(DLG.on){dlgKey(e);return;}if(e.code==='Escape'||(e.code==='KeyP'&&scrEl.dataset.menu))closeScreen();return;}
  if(bigMap&&e.code==='Escape'&&MODE==='world'){setBigMap(false);return;}
  if(e.code==='Escape'||e.code==='KeyP'){toggleMenu();return;}
@@ -1321,7 +1321,7 @@ function showTitle(){MODE='title';scrEl.innerHTML=`<div class="panel" style="tex
 <div class="sub" style="margin:12px 0 14px">İstanbul'un gerçek sokaklarında serbest dolaşım.<br>Sür, keşfet, taksicilik ve kuryelik yap, kavga et, polisten kaç.</div>
 <button class="btn" data-act="play" style="font-size:22px;padding:12px 36px">${hasSave()?'DEVAM ET':'OYNA'}</button><br>
 <button class="btn dark" data-act="controls">KONTROLLER</button>${hasSave()?'<button class="btn dark" data-act="reset">YENİ OYUN</button>':''}
-<div class="sub" style="margin-top:14px;margin-bottom:0">Harita verisi © OpenStreetMap katkıcıları (ODbL)</div></div>`;scrEl.classList.add('on');}
+${window.netTitleHtml?netTitleHtml():''}<div class="sub" style="margin-top:14px;margin-bottom:0">Harita verisi © OpenStreetMap katkıcıları (ODbL)</div></div>`;scrEl.classList.add('on');}
 function startGame(){scrEl.classList.remove('on');scrEl.innerHTML='';MODE='world';CX=BX=VX=player.x;CY=BY=VY=player.y;
  if(hasSave())toast('Kayıt yüklendi: ₺'+state.money+' · '+Object.keys(state.disc).length+' keşif · '+state.cars.length+' araç','good');
  else toast('Hoş geldin! Saat '+clockStr()+'. İlk motor 09:00\'da Galata Kulesi önünde çıkacak.','moto');}
@@ -2667,5 +2667,6 @@ function init(){
  requestAnimationFrame(loop);}
 setTimeout(()=>{try{init();}catch(e){document.getElementById('loading').innerHTML='Hata<small>'+e.message+'</small>';console.error(e);}},40);
 </script>
+<script src="online.js" charset="utf-8"></script>
 </body>
 </html>
