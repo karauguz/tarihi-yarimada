@@ -100,9 +100,11 @@ Dokunmatik ekranlarda ekran düğmeleri otomatik çıkar.
 | `arayuz.js` | Arayüz kiti "gece dolmuşu": yüzen HUD, nazar halkalı mini harita, kamyon yazısı başlıklar, İŞ TAMAM / ENSELENDİN afişleri, sahneli başlık ekranı (bkz. `docs/arayuz-kiti.md`) |
 | `levhalar.js` | Trafik levhaları, yön panoları, zebra ve dur çizgileri: yol grafiğinden yerleşim, 2D simge, 3D model |
 | `araclar.js` | Türk sokak arabalarının 3D modelleri: ihtiyaç anında yükleme, boya maskesiyle renklendirme, dönen ve kırılan tekerlekler, far/stop, tepe lambası ve taksi/dolmuş tabelası (bkz. `docs/araclar.md`) |
+| `karakterler.js` | Oyuncu ve yayaların iskeletli 3D modelleri: dokuz Türk sokak tipi (kara çarşaflı dahil), yola göre ilerleyen yürüme/koşu, bekleme, klip geçişleri, beyaz giysiye renk (bkz. `docs/karakterler.md`) |
 | `assets/ui/` | Arayüz görselleri: logo, kapak, yükleme sahneleri, simgeler (Higgsfield · GPT Image 2.6, Nano Banana 2.1) |
 | `assets/levhalar.json` | Levha ve direk modelleri — `tools/blender/levhalar.py` ile Blender'da üretilir |
 | `assets/araclar/` | Araç modelleri (`<ad>.json`) ve dokuları (`<ad>.jpg`): Higgsfield referans karesi → Meshy image-to-3D → `tools/blender/araclar.py` |
+| `assets/karakterler/` | Karakter modelleri (`<ad>.json`: mesh, deri ağırlıkları, kemikler, klipler) ve dokuları: Higgsfield'da üç açıdan T duruşu → Meshy multi-image + rig → `tools/blender/karakterler.py` |
 | `supabase/migrations/*.sql` | Sunucu şeması: tablolar, satır güvenliği, oyuncular arası işlemler |
 | `data.js` | Harita verisi (`window.MAPDATA`) — `tools/build_map.py` ile üretilir |
 | `tools/build_map.py` | OSM ham verisini `data.js`'e çeviren betik |
@@ -133,6 +135,16 @@ blender -b -P tools/blender/araclar.py -- <glb klasörü> assets/araclar
 ```
 
 Yeni araç eklemenin adımları `.claude/skills/arac-modeli/SKILL.md`, model listesi ve kaynakları `docs/araclar.md` içinde.
+
+### Karakter modellerini yeniden üretmek
+
+Meshy'den indirilen `<ad>_yuru.glb`, `<ad>_kos.glb`, `<ad>_dur.glb` bir klasörde dururken:
+
+```bash
+blender -b -P tools/blender/karakterler.py -- <glb klasörü> assets/karakterler
+```
+
+Yeni tip eklemenin adımları `.claude/skills/karakter-modeli/SKILL.md`, tipler ve kaynakları `docs/karakterler.md` içinde.
 
 ## Birlikte geliştirme
 

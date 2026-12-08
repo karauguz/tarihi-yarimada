@@ -2312,7 +2312,11 @@ function carMesh(c){if(c.m.mesh&&window.ARAC){const g=ARAC.kur(c);if(g)return g;
  const door=new THREE.Group();door.position.set(co+cl*0.42,0,-(Wd/2));const dp=new THREE.Mesh(G.box,bodyM);dp.scale.set(1.1,bz-cl0,0.08);dp.position.set(-0.55,cl0+(bz-cl0)/2,0);door.add(dp);
  const dg=new THREE.Mesh(G.box,glass);dg.scale.set(1.0,rz-bz-0.05,0.06);dg.position.set(-0.55,bz+(rz-bz)/2,0);door.add(dg);door.visible=false;grp.add(door);grp.userData.door=door;
  return grp;}
-function pedMesh(p,isPlayer){const G=R3.G,grp=new THREE.Group();
+function pedMesh(p,isPlayer){const G=R3.G;
+ // iskeletli model (karakterler.js) hazırsa onu kullan; değilse kutu insan
+ const k=window.KARAKTER&&KARAKTER.kur(p,isPlayer);
+ if(k){if(isPlayer){const ring=new THREE.Mesh(G.ring,new THREE.MeshBasicMaterial({color:0xffd84a,transparent:true,opacity:0.8}));ring.scale.set(0.7,1,0.7);ring.position.y=0.04;k.add(ring);}return k;}
+ const grp=new THREE.Group();
  const cm=mat3(p.col),pants=mat3(p.cop?[25,35,70]:[50,52,64]),skin=mat3([226,184,146]),hair=mat3(p.hair||[30,24,18]);
  const body=new THREE.Mesh(G.body,cm);body.position.y=1.12;body.castShadow=true;grp.add(body);
  const head=new THREE.Mesh(G.head,skin);head.position.y=1.66;head.castShadow=true;grp.add(head);const hr=new THREE.Mesh(G.head,hair);hr.scale.set(1.05,0.6,1.05);hr.position.set(-0.02,1.74,0);grp.add(hr);
@@ -2321,7 +2325,7 @@ function pedMesh(p,isPlayer){const G=R3.G,grp=new THREE.Group();
  if(p.cop){const cap=new THREE.Mesh(G.box,mat3([20,30,70]));cap.scale.set(0.36,0.08,0.36);cap.position.y=1.84;grp.add(cap);}
  if(isPlayer){const ring=new THREE.Mesh(G.ring,new THREE.MeshBasicMaterial({color:0xffd84a,transparent:true,opacity:0.8}));ring.scale.set(0.7,1,0.7);ring.position.y=0.04;grp.add(ring);}
  grp.userData={legs,arms};return grp;}
-function poseHuman(o,p){const ud=o.userData,s=Math.sin((p.step||0)*3.2)*0.55;ud.legs[0].rotation.z=s;ud.legs[1].rotation.z=-s;ud.arms[0].rotation.z=-s*0.8;ud.arms[1].rotation.z=s*0.8;
+function poseHuman(o,p){const ud=o.userData;if(ud.kr)KARAKTER.poz(o,p);else{const s=Math.sin((p.step||0)*3.2)*0.55;ud.legs[0].rotation.z=s;ud.legs[1].rotation.z=-s;ud.arms[0].rotation.z=-s*0.8;ud.arms[1].rotation.z=s*0.8;}
  const gy=hAt(p.x,p.y);o.position.set(p.x,gy,p.y);if(p.down>0){o.rotation.set(0,-p.a,Math.PI/2);o.position.y=gy+0.25;}else o.rotation.set(0,-p.a,0);}
 function labelSprite(txt,col,size=1){const c=document.createElement('canvas'),x=c.getContext('2d');x.font='bold 44px "Trebuchet MS",sans-serif';const w=Math.ceil(x.measureText(txt).width)+40;c.width=w;c.height=72;
  x.font='bold 44px "Trebuchet MS",sans-serif';x.fillStyle='rgba(10,14,18,0.78)';x.beginPath();x.roundRect?x.roundRect(0,4,w,64,14):x.rect(0,4,w,64);x.fill();x.strokeStyle=col;x.lineWidth=4;x.stroke();x.fillStyle='#fff';x.textAlign='center';x.textBaseline='middle';x.fillText(txt,w/2,38);
@@ -2690,5 +2694,6 @@ setTimeout(()=>{try{init();}catch(e){document.getElementById('loading').innerHTM
 <script src="arayuz.js" charset="utf-8"></script>
 <script src="levhalar.js" charset="utf-8"></script>
 <script src="araclar.js" charset="utf-8"></script>
+<script src="karakterler.js" charset="utf-8"></script>
 </body>
 </html>
