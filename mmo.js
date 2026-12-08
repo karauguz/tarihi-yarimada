@@ -99,11 +99,18 @@ HOOK.fight.push((F,win)=>{MM.grace=6;const p=F.ped;
   const cash=Math.round(R(10,25)*G.lvl*(1+0.05*Math.max(0,totals().sans)));money(cash,G.n+' üyesinin cebinden');
   rollDrop(G);dqAdd('gang');if(G.tier>=2)dqAdd('gangT');if(window.gangDefeated)gangDefeated(p);return;}
  if(win&&!p.cop&&!p.quest&&!p.story)gainXp(6,'sokak kavgası');});
+// Çevrimiçiyken eşya zarını sunucu atar (ganimet_al) ve eşya hesaba yazılır (sid): pazara konabilir.
+// Çevrimdışı düşen eşya "bağlı"dır: kullanılır, esnafa satılır, pazara konamaz. Yiyecek her zaman yerel.
+const sidItem=e=>({id:'s'+e.sid,sid:e.sid,k:e.k,r:e.r,b:e.b||{}});
+function giveItem(it,src){const r=it.r||0;
+ if(!addItem(it,!!it.sid)){if(it.sid)toast('🎒 Çanta dolu: '+itemName(it)+' hesabında bekliyor, yer açınca Kapalıçarşı’ya girdiğinde gelir.','bad');return false;}
+ toast('🎁 '+(r?RAR[r].n+' eşya: ':'Eşya: ')+itemName(it)+' ('+bonusTxt(it.b)+')'+(src?' · '+src:'')+' · I ile kuşan',r===2?'moto':r===1?'good':'');
+ if(r)tone(r===2?[784,988,1318,1568]:[659,880],0.4,'triangle',0.06);return true;}
 function rollDrop(G){const t=G.tier||1,luck=1+0.08*Math.max(0,totals().sans),boss=!!G.boss;
  if(rnd()<0.12*luck){addItem({k:pick(['cay','simit','simit','lokum']),q:1},true);}
+ if(netOn()&&G.d&&!G.wb){netGanimet(G.d,clamp(t,1,3),boss).then(res=>{if(res&&res.ok&&res.esya)giveItem(sidItem(res.esya));else if(res&&!res.ok)console.warn('ganimet:',res.hata);}).catch(e=>console.warn(e));return;}
  if(!boss&&rnd()>(0.12+t*0.08)*luck)return;
- const roll=rnd()/luck,r=boss?(roll<0.35?2:1):roll<0.02+t*0.015?2:roll<0.14+t*0.06?1:0;const it=makeItem(pick(GEAR),r);
- if(addItem(it)){toast('🎁 '+(r?RAR[r].n+' eşya: ':'Eşya: ')+itemName(it)+' ('+bonusTxt(it.b)+') · I ile kuşan',r===2?'moto':r===1?'good':'');if(r)tone(r===2?[784,988,1318,1568]:[659,880],0.4,'triangle',0.06);}}
+ const roll=rnd()/luck,r=boss?(roll<0.35?2:1):roll<0.02+t*0.015?2:roll<0.14+t*0.06?1:0;giveItem(makeItem(pick(GEAR),r));}
 
 // ---------------------------------------------------------------- itibar: kötü şöhretliden halk kaçar, zamanla unutulur
 function karmaTick(dt){const r=rpg();MM.calm+=dt;if(r.karma<0&&MM.calm>120){MM.calm=0;karmaAdd(1);}
@@ -182,7 +189,7 @@ ACTS.rpgUneq=b=>{const r=rpg(),s=b.dataset.s;if(!r.eq[s])return;if(r.inv.length>
 function useItem(i){const r=rpg(),it=r.inv[i];if(!it)return false;const T=ITEMS[it.k];if(!T.use)return false;if(player.hp>=PERK.hp-0.5){toast('Canın zaten dolu.');return false;}
  player.hp=Math.min(PERK.hp,player.hp+T.use);if(--it.q<=0)r.inv.splice(i,1);dqAdd('heal');save();tone([520,780],0.15,'sine',0.05);toast(T.n+' iyi geldi: can '+Math.round(player.hp)+'/'+PERK.hp,'good');return true;}
 ACTS.rpgUse=b=>{if(useItem(+b.dataset.i))openMenu('karakter');};
-ACTS.rpgDrop=b=>{const r=rpg(),i=+b.dataset.i,it=r.inv[i];if(!it)return;if(it.r>0&&!confirm(RAR[it.r].n+' eşya '+itemName(it)+' atılsın mı? Geri gelmez.'))return;r.inv.splice(i,1);save();openMenu('karakter');};
+ACTS.rpgDrop=b=>{const r=rpg(),i=+b.dataset.i,it=r.inv[i];if(!it)return;if(it.sid){toast('Hesap eşyası atılamaz: Kapalıçarşı’da esnafa sat ya da pazara koy.','bad');return;}if(it.r>0&&!confirm(RAR[it.r].n+' eşya '+itemName(it)+' atılsın mı? Geri gelmez.'))return;r.inv.splice(i,1);save();openMenu('karakter');};
 HOOK.key.push(code=>{if(code==='KeyI')openMenu('karakter');if(code==='KeyG')quickHeal();});
 // G: çantadaki en küçük yiyecekle can doldur
 function quickHeal(){const r=rpg();if(player.hp>=PERK.hp-0.5){toast('Canın dolu.');return;}const miss=PERK.hp-player.hp;
@@ -202,11 +209,20 @@ const buyPrice=it=>it.q!=null||ITEMS[it.k].use?Math.round(ITEMS[it.k].price*mf('
 const sellPrice=it=>Math.max(1,Math.round(itemValue(it)*mf(catOf(it))));
 function moodLine(){const c=Object.keys(CATS).map(k=>[k,mf(k)]).sort((a,b)=>b[1]-a[1]),up=c[0],dn=c[c.length-1],pc=v=>Math.round(Math.abs(v-1)*100);
  return `Bu saat ${CATN[up[0]]} coşkulu <b style="color:#4fd06a">▲%${pc(up[1])}</b>, ${CATN[dn[0]]} durgun <b style="color:#e64a3c">▼%${pc(dn[1])}</b>. Fiyatlar her saat değişir.`;}
-const MKT={tab:'esnaf',list:null,loading:false,err:'',listing:-1,earn:0};
+const MKT={tab:'esnaf',list:null,loading:false,err:'',listing:-1,earn:0,kasa:0};
 function cleanItem(it){if(!it||!ITEMS[it.k])return null;const T=ITEMS[it.k];if(T.use)return{k:it.k,q:clamp(Math.round(+it.q||1),1,20)};
  const r=clamp(Math.round(+it.r||0),0,2),b={};for(const s of['guc','cev','day','sur','sans','kar'])if(it.b&&it.b[s])b[s]=clamp(Math.round(+it.b[s]),-3,3*r+4);
- return{id:Date.now().toString(36)+Math.floor(rnd()*1e6).toString(36),k:it.k,r,b};}
-function openBazaar(tab){if(tab)MKT.tab=tab;MKT.listing=-1;showScreen('<div id="bz"></div>');bzRender();if(MKT.tab==='pazar')bzLoad();bzCollect();}
+ const o={id:Date.now().toString(36)+Math.floor(rnd()*1e6).toString(36),k:it.k,r,b};if(it.sid){o.sid=+it.sid;o.id='s'+o.sid;}return o;}
+// Çanta ile sunucu deposunu eşitle: başka cihazda satılan/ilana konan çıkar, hesapta bekleyen eşya gelir.
+function invSync(list){if(!Array.isArray(list))return;const r=rpg(),srv=new Map(list.map(e=>[+e.id,e]));let out=0,add=0,wait=0;
+ r.inv=r.inv.filter(it=>{if(!it.sid)return true;const e=srv.get(+it.sid);if(e&&!e.ilanda)return true;out++;return false;});
+ for(const s in r.eq){const it=r.eq[s];if(it&&it.sid){const e=srv.get(+it.sid);if(!e||e.ilanda){delete r.eq[s];out++;}}}
+ const have=new Set([...r.inv,...Object.values(r.eq)].filter(it=>it&&it.sid).map(it=>+it.sid));
+ for(const e of list){if(e.ilanda||have.has(+e.id))continue;if(r.inv.length>=BAG){wait++;continue;}r.inv.push(sidItem({sid:+e.id,k:e.tur,r:e.nadirlik,b:e.bonus}));add++;}
+ if(out||add){applyPerks();save();hudRpg();}
+ if(add)toast('🎒 Hesabındaki '+add+' eşya çantana geldi.','good');if(wait)toast('🎒 '+wait+' hesap eşyası çanta dolu olduğu için bekliyor.','bad');}
+async function bzKasa(){if(!netOn())return;try{MKT.kasa=await netKasa();bzRender();}catch(e){console.warn(e);}}
+function openBazaar(tab){if(tab)MKT.tab=tab;MKT.listing=-1;showScreen('<div id="bz"></div>');bzRender();if(MKT.tab==='pazar')bzLoad();bzCollect();bzKasa();if(netOn())netEsyalarim().then(l=>{invSync(l);bzRender();}).catch(e=>console.warn(e));}
 function bzRender(){const el=$('bz');if(!el)return;const r=rpg(),pm=priceMul(),kt=karmaTier(r.karma);
  const tabs=[['esnaf','ESNAF'],['sat','SAT'],['pazar','OYUNCU PAZARI']].map(([k,n])=>`<button class="btn ${k===MKT.tab?'':'dark'}" data-act="bzTab" data-t="${k}">${n}</button>`).join('');
  let h=`<h2>🛍 KAPALIÇARŞI</h2><div class="sub">Paran: <b style="color:#ffd84a">₺${state.money.toLocaleString('tr-TR')}</b> · ${moodLine()}${pm>1?`<br><span style="color:${kt.c}">İtibarın yüzünden esnaf %${Math.round((pm-1)*100)} fazla istiyor.</span>`:pm<1?`<br><span style="color:#4fd06a">Esnaf sana %${Math.round((1-pm)*100)} indirim yapıyor.</span>`:''}</div><div class="tabs">${tabs}</div>`;
@@ -217,45 +233,52 @@ function bzRender(){const el=$('bz');if(!el)return;const r=rpg(),pm=priceMul(),k
   shopStock().forEach((it,i)=>{const p=buyPrice(it),sold=r.shop.b.includes(i);h+=itemCard(it,sold?'<button disabled>SATILDI</button>':`<button class="y" data-act="bzGear" data-i="${i}" ${state.money<p?'disabled':''}>AL ₺${p.toLocaleString('tr-TR')}</button>`);});
   h+='</div>';}
  else if(MKT.tab==='sat'){const items=r.inv.map((it,i)=>[it,i]);
-  h+=`<div class="sub">Esnaf hemen alır. ${netOn()?'Daha iyi fiyat istersen <b>PAZARA KOY</b>: diğer oyuncular alınca para gelir.':'Oyuncu pazarı için başlık ekranından Google ile giriş yap.'} Kuşandığın eşyayı satmak için önce çıkar (I).</div>`;
+  h+=`<div class="sub">Esnaf hemen alır. ${netOn()?'<b>Hesap eşyaları</b> (girişliyken çeteden ve bosstan düşenler) satılınca para <b>kasaya</b> gider ve yalnız onlar <b>pazara konur</b>. Esnaftan alınan ya da çevrimdışı düşen eşya <b>bağlıdır</b>: satılınca para cebe gelir.':'Oyuncu pazarı için başlık ekranından Google ile giriş yap.'} Kuşandığın eşyayı satmak için önce çıkar (I).</div>`;
   if(!items.length)h+='<p>Çantan boş.</p>';
   h+='<div class="bag" style="max-height:52vh">'+items.map(([it,i])=>{const p=sellPrice(it);
    if(MKT.listing===i)return itemCard(it,`<label style="flex-basis:100%;font-size:11px;color:#aab" for="bzprice">Fiyat (₺)</label><input id="bzprice" type="number" min="1" max="1000000" value="${Math.round(p*2)}" style="width:100%;box-sizing:border-box;font:600 15px 'Trebuchet MS',sans-serif;padding:6px;border-radius:3px;border:2px solid #ffd84a;background:#0d1418;color:#fff"><button class="y" data-act="bzListGo" data-i="${i}">KOY</button><button data-act="bzListCancel">VAZGEÇ</button>`);
-   return itemCard(it,`<button class="y" data-act="bzSell" data-i="${i}">SAT ₺${p}</button>${netOn()&&!ITEMS[it.k].use?`<button data-act="bzList" data-i="${i}">PAZARA KOY</button>`:''}`);}).join('')+'</div>';}
+   return itemCard(it,`<button class="y" data-act="bzSell" data-i="${i}">SAT ₺${p}${it.sid?' · kasaya':''}</button>${netOn()&&it.sid?`<button data-act="bzList" data-i="${i}">PAZARA KOY</button>`:netOn()&&!ITEMS[it.k].use?'<span style="flex-basis:100%;font-size:11px;color:#8b96a0">bağlı: pazara konamaz</span>':''}`);}).join('')+'</div>';}
  else{if(!netOn())h+='<p>Oyuncu pazarında diğer oyuncuların koyduğu eşyaları alıp kendi eşyanı satabilirsin. Bunun için başlık ekranından <b>Google ile giriş yap</b>.</p>';
-  else{h+=`<div class="sub">Diğer oyuncuların eşyaları. Kendi eşyanı SAT sekmesinden koyarsın; satılınca para kendiliğinden gelir. <button class="btn dark" data-act="bzLoad" style="padding:3px 10px;font-size:12px">YENİLE</button></div>`;
+  else{h+=`<div class="row"><span>🏦 <b>Kasa: ₺${MKT.kasa.toLocaleString('tr-TR')}</b><small style="display:block;color:#8b96a0;font-size:12px">Pazarda kasadaki parayla alışveriş yapılır. Kasaya para hesap eşyası satarak ve pazardaki satışlarından (%5 vergi düşülür) girer; cepten yatırılamaz.</small></span><button class="btn dark" data-act="bzKasaCek" ${MKT.kasa<1?'disabled':''} style="padding:4px 10px;font-size:12px">CEBE ÇEK</button></div>
+   <div class="sub">Diğer oyuncuların eşyaları. Kendi hesap eşyanı SAT sekmesinden koyarsın; satılınca para kasana gelir. <button class="btn dark" data-act="bzLoad" style="padding:3px 10px;font-size:12px">YENİLE</button></div>`;
    if(MKT.err)h+=`<p style="color:#e64a3c">${hx(MKT.err)}</p>`;
    if(MKT.loading&&!MKT.list)h+='<p>Pazar yükleniyor…</p>';
    else if(MKT.list&&!MKT.list.length)h+='<p>Pazarda şu an ilan yok. İlk ilanı sen koy!</p>';
    else if(MKT.list)h+='<div class="bag" style="max-height:52vh">'+MKT.list.map(l=>{const it=cleanItem(l.item);if(!it)return'';const mine=l.seller===NET.user.id;
-    return itemCard(it,`<span style="flex-basis:100%;font-size:11px;color:#aab">${mine?'senin ilanın':'satan: '+hx(l.seller_name)}</span>`+(mine?`<button data-act="bzWithdraw" data-id="${l.id}">GERİ ÇEK</button>`:`<button class="y" data-act="bzMBuy" data-id="${l.id}" ${state.money<l.price?'disabled':''}>AL ₺${l.price.toLocaleString('tr-TR')}</button>`));}).join('')+'</div>';}}
+    return itemCard(it,`<span style="flex-basis:100%;font-size:11px;color:#aab">${mine?'senin ilanın':'satan: '+hx(l.seller_name)}</span>`+(mine?`<button data-act="bzWithdraw" data-id="${l.id}">GERİ ÇEK</button>`:`<button class="y" data-act="bzMBuy" data-id="${l.id}" ${MKT.kasa<l.price?'disabled':''}>AL ₺${l.price.toLocaleString('tr-TR')}</button>`));}).join('')+'</div>';}}
  h+='<div style="margin-top:12px"><button class="btn dark" data-act="close">ÇIK</button></div>';el.innerHTML=h;
  const pi=$('bzprice');if(pi){pi.focus();pi.select();}}
 async function bzLoad(){if(!netOn())return;MKT.loading=true;MKT.err='';bzRender();try{MKT.list=await netMarketList();}catch(e){MKT.err='Pazar yüklenemedi: '+e.message;}MKT.loading=false;bzRender();}
-async function bzCollect(){if(!netOn())return;try{const v=await netMarketCollect();if(v>0){money(v,'Pazardaki eşyaların satıldı');bzRender();}}catch(e){console.warn(e);}}
+async function bzCollect(){if(!netOn())return;try{const v=await netMarketCollect();if(v>0){MKT.kasa+=v;toast('📦 Pazardaki eşyaların satıldı: kasaya ₺'+v.toLocaleString('tr-TR')+' (%5 vergi düşüldü)','good');tone([523,659,784],0.3,'triangle',0.06);bzRender();}}catch(e){console.warn(e);}}
 setInterval(()=>{if(netOn()&&MODE!=='title')bzCollect();},90000);
 ACTS.bzTab=b=>{MKT.tab=b.dataset.t;MKT.listing=-1;bzRender();if(MKT.tab==='pazar')bzLoad();};
 ACTS.bzLoad=()=>bzLoad();
 ACTS.bzFood=b=>{const k=b.dataset.k,n=+b.dataset.n,p=buyPrice({k,q:1})*n;if(state.money<p)return;if(!addItem({k,q:n}))return;money(-p,n+' '+ITEMS[k].n);bzRender();};
 ACTS.bzGear=b=>{const r=rpg(),i=+b.dataset.i,it=shopStock()[i];if(!r.shop||r.shop.h!==hourIdx())r.shop={h:hourIdx(),b:[]};if(r.shop.b.includes(i))return;const p=buyPrice(it);if(state.money<p)return;
  it.id=Date.now().toString(36)+Math.floor(rnd()*1e6).toString(36);if(!addItem(it))return;r.shop.b.push(i);money(-p,itemName(it)+' alındı');tone([523,784],0.25,'triangle',0.06);bzRender();};
-ACTS.bzSell=b=>{const r=rpg(),i=+b.dataset.i,it=r.inv[i];if(!it)return;const p=sellPrice(it);
+ACTS.bzSell=async b=>{const r=rpg(),i=+b.dataset.i,it=r.inv[i];if(!it)return;const p=sellPrice(it);
+ if(it.sid){if(!netOn()){toast('Hesap eşyasını satmak için giriş yap.','bad');return;}if(it.r>0&&!confirm(RAR[it.r].n+' '+itemName(it)+' esnafa satılsın mı? Para kasaya gider.'))return;b.disabled=true;
+  try{const res=await netEsnafaSat(it.sid);if(res&&res.ok){const j=r.inv.indexOf(it);if(j>=0)r.inv.splice(j,1);MKT.kasa=+res.bakiye;save();toast('🏦 '+itemName(it)+' satıldı: kasaya ₺'+res.tutar,'good');dqAdd('sell');}
+   else{toast('Satılamadı: '+(res?res.hata:'?'),'bad');netEsyalarim().then(invSync).catch(()=>{});}}catch(e){toast('Satılamadı: '+e.message,'bad');}bzRender();return;}
  if(ITEMS[it.k].use){if(--it.q<=0)r.inv.splice(i,1);}else{if(it.r>0&&!confirm(RAR[it.r].n+' '+itemName(it)+' esnafa ₺'+p+'\'ye satılsın mı?'))return;r.inv.splice(i,1);}
  money(p,itemName(it)+' satıldı');dqAdd('sell');bzRender();};
 ACTS.bzList=b=>{MKT.listing=+b.dataset.i;bzRender();};
+ACTS.bzKasaCek=async b=>{const m=Math.min(MKT.kasa,1000000);if(m<1)return;b.disabled=true;
+ try{const res=await netKasadanCek(m);if(res&&res.ok){MKT.kasa=+res.bakiye;money(res.miktar,'Kasadan cebe');}else toast('Çekilemedi: '+(res?res.hata:'?'),'bad');}catch(e){toast('Çekilemedi: '+e.message,'bad');}bzKasa();};
 ACTS.bzListCancel=()=>{MKT.listing=-1;bzRender();};
 ACTS.bzListGo=async b=>{const r=rpg(),i=+b.dataset.i,it=r.inv[i],pr=Math.round(+($('bzprice')||{}).value);
- if(!it||!(pr>=1&&pr<=1000000)){toast('Fiyat 1 ile 1.000.000 arasında olmalı.','bad');return;}b.disabled=true;
- try{const send=it.q!=null?{k:it.k,q:1}:{k:it.k,r:it.r,b:it.b};await netMarketPut(send,pr);
-  if(it.q!=null){if(--it.q<=0)r.inv.splice(i,1);}else r.inv.splice(i,1);save();MKT.listing=-1;toast('📦 '+itemName(it)+' pazarda: ₺'+pr,'good');MKT.list=null;}
+ if(!it||!it.sid)return;if(!(pr>=1&&pr<=1000000)){toast('Fiyat 1 ile 1.000.000 arasında olmalı.','bad');return;}b.disabled=true;
+ try{const res=await netMarketPut(it.sid,pr);
+  if(res&&res.ok){const j=r.inv.indexOf(it);if(j>=0)r.inv.splice(j,1);save();MKT.listing=-1;toast('📦 '+itemName(it)+' pazarda: ₺'+pr.toLocaleString('tr-TR'),'good');MKT.list=null;}
+  else toast('İlan verilemedi: '+(res?res.hata:'?'),'bad');}
  catch(e){toast('İlan verilemedi: '+e.message,'bad');}bzRender();};
-ACTS.bzMBuy=async b=>{const id=+b.dataset.id,l=MKT.list&&MKT.list.find(x=>x.id===id);if(!l)return;if(state.money<l.price)return;
- if(bagCount()>=BAG&&!ITEMS[l.item.k].use){toast('Çanta dolu.','bad');return;}b.disabled=true;
- try{const res=await netMarketBuy(id);if(!res){toast('Bu eşya az önce satıldı.','bad');}
-  else{const it=cleanItem(res.item);money(-res.price,(it?itemName(it):'Eşya')+' oyuncudan alındı');if(it)addItem(it);tone([523,784],0.25,'triangle',0.06);}}
+ACTS.bzMBuy=async b=>{const id=+b.dataset.id,l=MKT.list&&MKT.list.find(x=>x.id===id);if(!l)return;if(MKT.kasa<l.price){toast('Kasada yeterli para yok.','bad');return;}
+ if(bagCount()>=BAG){toast('Çanta dolu.','bad');return;}b.disabled=true;
+ try{const res=await netMarketBuy(id);if(!res||!res.ok){toast('Satın alınamadı: '+(res?res.hata:'?'),'bad');bzKasa();}
+  else{MKT.kasa-=res.price;const it=cleanItem(res.item);if(it){addItem(it);toast('🛍 '+itemName(it)+' oyuncudan alındı: kasadan ₺'+res.price.toLocaleString('tr-TR'),'good');}tone([523,784],0.25,'triangle',0.06);}}
  catch(e){toast('Satın alınamadı: '+e.message,'bad');}MKT.list=MKT.list.filter(x=>x.id!==id);bzRender();};
 ACTS.bzWithdraw=async b=>{const id=+b.dataset.id;b.disabled=true;
- try{const it=await netMarketWithdraw(id);if(it){const c=cleanItem(it);if(c)addItem(c);toast('İlan geri çekildi, eşya çantanda.','good');}else toast('İlan bulunamadı (satılmış olabilir).','bad');}
+ try{const res=await netMarketWithdraw(id);if(res&&res.ok){if(res.esya)addItem(sidItem(res.esya));toast('İlan geri çekildi, eşya çantanda.','good');}else toast('Geri çekilemedi: '+(res?res.hata:'?'),'bad');}
  catch(e){toast('Geri çekilemedi: '+e.message,'bad');}MKT.list=(MKT.list||[]).filter(x=>x.id!==id);bzRender();bzCollect();};
 addEventListener('keydown',e=>{if(e.target&&e.target.id==='bzprice'){e.stopPropagation();if(e.key==='Enter'){const b=scrEl.querySelector('[data-act="bzListGo"]');if(b)b.click();}if(e.key==='Escape')ACTS.bzListCancel();}},true);
 function bazaarTick(){const c=PLACES.carsi;if(c.x==null)return;const d=Math.hypot(c.x-player.x,c.y-player.y);
@@ -286,7 +309,7 @@ function bossKilled(killer,online){const s=bossSlot();BOSS.doneSlot=s;BOSS.hp=0;
  toast('🏆 '+BOSS.n+' yenildi! Son darbe: '+(killer||'?'),'good');tone([523,659,784,1046],0.6,'triangle',0.07);
  if(online){if(window.netBossClaim)netBossClaim().then(bossPay).catch(e=>console.warn(e));}
  else if(BOSS.dmg>0)bossPay([{dmg:BOSS.dmg,para:Math.min(3000,Math.round(BOSS.dmg*1.5))}]);}
-function bossPay(list){for(const x of list||[]){if(!x.para)continue;money(x.para,'Boss ödülü ('+x.dmg+' hasar katkısı)');gainXp(100,'boss yenildi');rollDrop({tier:3,boss:true});}}
+function bossPay(list){for(const x of list||[]){if(!x.para)continue;money(x.para,'Boss ödülü ('+x.dmg+' hasar katkısı)');gainXp(100,'boss yenildi');if(x.esya)giveItem(sidItem(x.esya),'boss ödülü');else if(!netOn())rollDrop({tier:3,boss:true,wb:1});}}
 (function(){const st=document.createElement('style');st.textContent=`
 #boss{position:fixed;top:12px;left:50%;transform:translateX(-50%);z-index:3;width:min(380px,calc(100% - 460px));min-width:250px;background:rgba(10,14,18,.86);border:2px solid #e64a3c;border-radius:6px;padding:5px 10px 7px;cursor:pointer;display:none;font:700 12px "Trebuchet MS",sans-serif;color:#f4efe4;text-align:left}
 #boss:hover{background:rgba(40,20,20,.92)}#boss:focus-visible{outline:3px solid #ffd84a}
