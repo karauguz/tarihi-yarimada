@@ -19,15 +19,16 @@ description: İstanbulmaca oyununa (depo: tarihi-yarimada) yeni bir araç modeli
   - Aracı tarif et: dönemi, gövde biçimi, far ve ızgara ayrıntıları.
   - Ardından şunu ekle: "three-quarter front-left studio shot, pure white seamless background, glossy WHITE paint, all badges and logos removed, blank license plates, no text".
 - **Neden beyaz:** Boya oyunda maskeyle veriliyor. Beyaz dışındaki gövde boyanamaz.
-- **Kontrol:** Kareyi indir ve ızgarada bak. Logo ya da yazı kalmışsa yalnız o kareyi yeniden üret.
+- **Yan ve arka kare de üret.** Ön kareyi `image_references` olarak verip aynı arabayı "pure SIDE PROFILE view, nose pointing to the right" ve "REAR three-quarter right view" olarak çizdir. Yalnız ön kare verilirse Meshy arkayı tahmin ediyor ve arka uydurma çıkıyor.
+- **Kontrol:** Kareleri indir; ön, yan ve arkayı ızgarada yan yana koyup bak. Logo ya da yazı kalmışsa, ya da açılar aynı araba gibi durmuyorsa yalnız o kareyi yeniden üret.
 
 ## 2. 3D (doğrudan Meshy)
 
 - **3D'yi Higgsfield'da üretme.** Higgsfield yalnız referans kare için; model Meshy MCP'sinde üretilir. Giriş yoksa kullanıcı `/mcp` → meshy → Authenticate ile girer.
 - **Önce `get_balance`.** Kullanıcı model seçmediyse seçenekleri kredileriyle birlikte sor.
 - **Yükleme:** `create_upload` (purpose image, png, tam bayt boyutu) → `curl -X PUT -T <dosya> -H "Content-Type: image/png" -H "If-None-Match: *" <upload_url>`.
-- **Araba:** `image_to_3d` ile `ai_model: meshy-7.1`, `texture_model: meshy-7`, `enable_pbr: false`, `should_remesh: true`, `target_polycount: 20000`, `topology: triangle` (30 kredi).
-- **Birden çok açı varsa** (otobüs gibi): `multi_image_to_3d`, ön kare önce.
+- **Araba:** `multi_image_to_3d` ile ön, yan, arka (ön önce), `ai_model: latest`, `enable_pbr: false`, `should_remesh: true`, `target_polycount: 20000`, `topology: triangle` (30 kredi). Higgsfield'ın CDN adresleri `image_urls` olarak verilebilir.
+- **Tek kareli nesne** (tepe ekipmanı gibi): `image_to_3d` ile `ai_model: meshy-7.1`, `texture_model: meshy-7`, düşük üçgen (3000–4000).
 - Aynı anda en çok 10 iş kuyruğa girer. Her çağrıya yeni bir UUID `request_id` ver.
 - **İndirme:** `get_task` ile bitince `download_model` (glb) → `<model adı>.glb`.
 
@@ -55,7 +56,7 @@ description: İstanbulmaca oyununa (depo: tarihi-yarimada) yeni bir araç modeli
   - `body` yalnız 2D çizimi ve model yüklenene kadarki kutu arabayı belirler.
 - **`TRAFFIC`:** Trafikte görünecekse ağırlığını gir.
 - **`SHOPLIST`:** Galeride satılacaksa buraya ekle.
-- **`type`:** `taxi`, `dolmus` ya da `police` ise `araclar.js` tavana tabela ya da tepe lambası ekler.
+- **`type`:** `taxi`, `dolmus` ya da `police` ise `araclar.js` tavana taksi lambası, dolmuş tabelası ya da siren modelini (`assets/araclar/taksi|dolmus|siren`) ekler. Bunlar Blender betiğinin `EK` tablosuyla aktarılır.
 
 ## 5. Doğrula
 

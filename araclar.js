@@ -1,6 +1,6 @@
 'use strict';
 // =============================================================== Türk sokak arabaları (3D)
-// Referans kareler Higgsfield'da (gpt_image_2_6) beyaz boyalı, logosuz çizildi; Meshy image-to-3D ile mesh'e çevrildi;
+// Referans kareler Higgsfield'da (gpt_image_2_6) beyaz boyalı, logosuz, önden, yandan ve arkadan çizildi; Meshy multi-image-to-3D ile mesh'e çevrildi;
 // tools/blender/araclar.py tekerlekleri gövdeden ayırıp assets/araclar/<ad>.json (base64 Int16) ve <ad>.jpg (1024 px) olarak yazdı.
 // Her model, trafikte ilk kez gerektiğinde yüklenir.
 // Boya rengi: dokudaki beyaz gövde boyası tarayıcıda bir maskeye çıkarılır, gölgelendiricide aracın rengiyle çarpılır.
@@ -15,7 +15,7 @@ function yukle(ad){if(YUK[ad])return;YUK[ad]=1;
 
 function b64(s,T){const b=atob(s),u=new Uint8Array(b.length);for(let i=0;i<b.length;i++)u[i]=b.charCodeAt(i);return new T(u.buffer);}
 
-function geo(ad){if(GEO[ad])return GEO[ad];const m=MOD[ad];
+function geo(ad){if(GEO[ad])return GEO[ad];const m=MOD[ad];if(!m.teker&&!m.on)return GEO[ad]={govde:parca(m),teker:[]};
  return GEO[ad]={govde:parca(m),teker:(m.teker||[]).map(t=>({g:parca(t),x:t.x,y:t.y,z:t.z,r:t.r}))};}
 function parca(m){
  const p=b64(m.p,Int16Array),uv=b64(m.uv,Int16Array),ix=b64(m.i,Uint16Array);
@@ -48,8 +48,11 @@ function malzeme(ad,col){const k=ad+':'+col.join(',');if(MAT[k])return MAT[k];
  mt.customProgramCacheKey=()=>'arac-boya';
  return MAT[k]=mt;}
 
+// tavan ekipmanları da Meshy modeli (assets/araclar/siren|taksi|dolmus): araçla birlikte hazır olunca kurulur
+const EKLER={police:'siren',taxi:'taksi',dolmus:'dolmus'};
 // index.html carMesh bunu çağırır; model hazır değilse null döner ve kutu araba çizilir
-function kur(c){const m=c.m;if(!m.mesh)return null;const A=MOD[m.mesh];if(!A){yukle(m.mesh);return null;}
+function kur(c){const m=c.m;if(!m.mesh)return null;const A=MOD[m.mesh],ek=EKLER[c.type];
+ if(ek&&!MOD[ek])yukle(ek);if(!A){yukle(m.mesh);return null;}if(ek&&!MOD[ek])return null;
  // yükseklik uzunlukla orantılı; MODELS'te H verilmişse ona basılır (Meshy otobüsün kesitini büyük çıkardı)
  const grp=new THREE.Group(),G=R3.G,L=c.L,Wd=c.Wd,sx=L/A.boy[0],sz=Wd/A.boy[2],sy=m.H?m.H/A.boy[1]:sx;
  const tail=new THREE.MeshLambertMaterial({color:0x7a1010,emissive:0xff2010,emissiveIntensity:0.2}),head=new THREE.MeshLambertMaterial({color:0xfff6d8,emissive:0xfff2c0,emissiveIntensity:0.3});
@@ -75,20 +78,38 @@ function kur(c){const m=c.m;if(!m.mesh)return null;const A=MOD[m.mesh];if(!A){yu
  for(const s of[1,-1]){hl.push(add(G.box,head,on[0]*sx-0.03,on[1]*sy,s*on[2]*sz,0.05,0.1,0.22,false));tl.push(add(G.box,tail,ar[0]*sx+0.03,ar[1]*sy,s*ar[2]*sz,0.05,0.1,0.22,false));}
  const yak=(mt,ls,esik)=>{let v=mt.emissiveIntensity;Object.defineProperty(mt,'emissiveIntensity',{get:()=>v,set:x=>{v=x;for(const l of ls)l.visible=x>esik;}});mt.emissiveIntensity=v;};
  yak(head,hl,0.5);yak(tail,tl,0.3);
- const cx=A.cati[0]*sx,cy=A.cati[1]*sy;
- if(c.type==='police'){add(G.box,mat3([24,24,26]),cx,cy+0.04,0,0.3,0.1,1.15);
-  grp.userData.lb=[add(G.box,new THREE.MeshLambertMaterial({color:0x661111,emissive:0xff2222,emissiveIntensity:0}),cx,cy+0.13,0.32,0.26,0.1,0.42,false),
-   add(G.box,new THREE.MeshLambertMaterial({color:0x111a55,emissive:0x2266ff,emissiveIntensity:0}),cx,cy+0.13,-0.32,0.26,0.1,0.42,false)];}
- if(c.type==='taxi'){add(G.box,mat3([30,30,30]),cx,cy+0.08,0,0.34,0.2,0.9);add(G.box,mat3([250,240,200],{emissive:0xffe080,emissiveIntensity:0.4}),cx,cy+0.12,0,0.36,0.13,0.92,false);}
- if(c.type==='dolmus'){const dx=(L/2-1.3)/sx;add(G.box,mat3([250,250,250]),L/2-1.3,tavan(GG.govde,dx)*sy+0.1,0,0.3,0.2,1.1);}
+ // tavan ekipmanı: uzun kenarı aracın enine yatar, tavanın o noktadaki gerçek yüksekliğine oturur
+ if(ek){const x=c.type==='dolmus'?L/2-1.3:catiX(GG.govde)*sx,o=new THREE.Mesh(geo(ek).govde,c.type==='police'?siren(grp):lamba(ek));
+  o.position.set(x,tavan(GG.govde,x/sx)*sy-0.01,0);o.rotation.y=Math.PI/2;o.castShadow=true;grp.add(o);}
  return grp;}
 
+// taksi ve dolmuş lambası: dokusu kendi ışığıyla hafifçe parlar
+function lamba(ad){const k='ek:'+ad;if(MAT[k])return MAT[k];const D=DOKU[ad];
+ return MAT[k]=new THREE.MeshLambertMaterial({map:D.map,emissiveMap:D.map,emissive:0xffffff,emissiveIntensity:0.35});}
+// polis sireni: dokudaki kırmızı ve mavi camlar ayrı ayrı yanar. sync3 ud.lb[0|1].material.emissiveIntensity yazar
+// (eski kutu lambaların arayüzü); burada iki sahte malzeme o değeri gölgelendiriciye taşır. Her aracın kendi malzemesi var.
+function siren(grp){const D=DOKU.siren,U={kir:{value:0},mav:{value:0}};
+ const mt=new THREE.MeshLambertMaterial({map:D.map,emissiveMap:D.map,emissive:0xffffff});
+ mt.onBeforeCompile=sh=>{sh.uniforms.kir=U.kir;sh.uniforms.mav=U.mav;
+  sh.fragmentShader=sh.fragmentShader.replace('#include <common>','#include <common>\nuniform float kir;\nuniform float mav;')
+   .replace('#include <emissivemap_fragment>','#ifdef USE_EMISSIVEMAP\n vec4 em=texture2D(emissiveMap,vUv);float rr=smoothstep(0.12,0.35,em.r-max(em.g,em.b));float bb=smoothstep(0.12,0.35,em.b-max(em.r,em.g));\n totalEmissiveRadiance=vec3(1.0,0.12,0.08)*rr*kir+vec3(0.15,0.45,1.0)*bb*mav;\n#endif');};
+ mt.customProgramCacheKey=()=>'arac-siren';
+ const isik=u=>({material:{get emissiveIntensity(){return u.value;},set emissiveIntensity(v){u.value=v*1.4;}}});
+ grp.userData.lb=[isik(U.kir),isik(U.mav)];return mt;}
+
+// Tavan, ortasından değil iki yanındaki şeritten ölçülür (|z| 0,12–0,42): tavandaki anten
+// en yüksek nokta sayılınca lamba antenin ucuna çıkıyordu.
+const seritte=z=>{z=Math.abs(z);return z>0.12&&z<0.42;};
 // tavanın x noktasındaki yüksekliği (model biriminde): tabela havada kalmasın
 function tavan(g,x){if(!g.userData.tv)g.userData.tv={};const k=x.toFixed(2);if(g.userData.tv[k]!=null)return g.userData.tv[k];
- const p=g.attributes.position.array;let y=0;for(let i=0;i<p.length;i+=3)if(Math.abs(p[i]-x)<0.15&&Math.abs(p[i+2])<0.3&&p[i+1]>y)y=p[i+1];return g.userData.tv[k]=y;}
+ const p=g.attributes.position.array;let y=0;for(let i=0;i<p.length;i+=3)if(Math.abs(p[i]-x)<0.15&&seritte(p[i+2])&&p[i+1]>y)y=p[i+1];return g.userData.tv[k]=y;}
+// tavanın ortası (x, model biriminde): tavanın en yüksek 5 cm'lik kısmının ortalaması
+function catiX(g){if(g.userData.cx!=null)return g.userData.cx;const p=g.attributes.position.array;let m=0,t=0,n=0;
+ for(let i=0;i<p.length;i+=3)if(seritte(p[i+2])&&p[i+1]>m)m=p[i+1];
+ for(let i=0;i<p.length;i+=3)if(seritte(p[i+2])&&p[i+1]>m-0.05){t+=p[i];n++;}return g.userData.cx=n?t/n:0;}
 
 // model yüklenince o modelin kutu arabalarını kaldır; sync3 bir sonraki karede yenilerini kurar
-function yenile(ad){if(typeof R3==='undefined'||!R3.dyn)return;for(const[c,o]of[...R3.dyn])if(c&&c.m&&c.m.mesh===ad){R3.scene.remove(o);R3.dyn.delete(c);}}
+function yenile(ad){if(typeof R3==='undefined'||!R3.dyn)return;for(const[c,o]of[...R3.dyn])if(c&&c.m&&(c.m.mesh===ad||EKLER[c.type]===ad)){R3.scene.remove(o);R3.dyn.delete(c);}}
 
 window.ARAC={kur,yukle,modeller:MOD};
 })();

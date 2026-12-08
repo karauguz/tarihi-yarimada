@@ -23,6 +23,8 @@ UZUNLUK = 4.5
 # gerçek boyuna yakın ölçeklenmesi gereken araçlar (tekerlek eşikleri metre cinsinden; 12 m'lik otobüs 4,5 m'ye küçülünce tutmuyor)
 UZUN = {'otobus': 12.0}
 TEX = int(arg[3]) if len(arg) > 3 else 1024
+# tavan ekipmanları (polis sireni, taksi lambası, dolmuş tabelası): tekerlek ve far yok; uzun kenar bu boya (m) ölçeklenir, doku 512 px
+EK = {'siren': 1.15, 'taksi': 0.62, 'dolmus': 0.95}
 # Meshy modelleri burnu Blender -X yönünde verdi; YON=-1 bunu oyunun +x'ine çevirir. Ters çıkan model olursa burada +1 yap.
 YON = {}
 YON_VARSAYILAN = -1
@@ -88,7 +90,7 @@ def isle(ad, yol):
     s = YON.get(ad, YON_VARSAYILAN)
     cx, cy, z0 = (max(xs) + min(xs)) / 2, (max(ys) + min(ys)) / 2, min(zs)
     boy = ey if uzun_y else ex
-    k = UZUN.get(ad, UZUNLUK) / boy
+    k = (EK[ad] if ad in EK else UZUN.get(ad, UZUNLUK)) / boy
 
     def cevir(c):
         x, y, z = c.x - cx, c.y - cy, c.z - z0
@@ -131,10 +133,21 @@ def isle(ad, yol):
     # boyutlar
     px = P[0::3]; py = P[1::3]; pz = P[2::3]
     L = (max(px) - min(px)) / 1000; H = max(py) / 1000; W = (max(pz) - min(pz)) / 1000
+    # yükseklik tavanın iki yan şeridinden (|z| 0,12–0,42 m): ortadaki anten far ve tavan hesabını şaşırtıyordu
+    if ad not in EK:
+        ys = [py[i] for i in range(len(py)) if 120 < abs(pz[i]) < 420]
+        if ys:
+            H = max(ys) / 1000
     # far/stop konumları: gövdeye önden ve arkadan ışın at
     vs = [Vector((P[i] / 1000, P[i + 1] / 1000, P[i + 2] / 1000)) for i in range(0, len(P), 3)]
     tr = [tuple(I[i:i + 3]) for i in range(0, len(I), 3)]
     bvh = BVHTree.FromPolygons(vs, tr)
+    if ad in EK:
+        img = doku_bul(o)
+        if img:
+            doku_yaz(img, ad, 512)
+        print('EK', ad, 'ucgen', len(I) // 3, 'boy', round(L, 3), round(H, 3), round(W, 3), 'doku', bool(img))
+        return {'boy': [round(L, 3), round(H, 3), round(W, 3)], **paket(vs, UV, tr, (0, 0, 0))}
     oh, ah = ISIK.get(ad, ISIK['_'])
 
     def isin(yh, isaret):
@@ -147,21 +160,23 @@ def isle(ad, yol):
     govde, tekerler = tekerlek_ayir(vs, UV, tr, YARICAP.get(ad))
     # doku
     img = doku_bul(o)
-    dosya = None
     if img:
-        img.scale(TEX, TEX)
-        sc = bpy.context.scene
-        sc.view_settings.view_transform = 'Standard'
-        sc.render.image_settings.file_format = 'JPEG'
-        sc.render.image_settings.quality = 84
-        dosya = os.path.join(DOKU, ad + '.jpg')
-        img.save_render(dosya, scene=sc)
+        doku_yaz(img, ad, TEX)
     print('ARAC', ad, 'ucgen', len(I) // 3, 'kose', len(P) // 3, 'boy', round(L, 2), round(H, 2), round(W, 2), 'doku', bool(img),
           'teker', ' '.join('%+.2f/%+.2f r%.3f %d' % (t['x'], t['z'], t['r'], len(t['tri'])) for t in tekerler))
     g = paket(vs, UV, govde, (0, 0, 0))
     out = {'boy': [round(L, 3), round(H, 3), round(W, 3)], 'on': isin(oh, 1), 'arka': isin(ah, -1), 'cati': cati, **g,
            'teker': [dict(paket(vs, UV, t['tri'], (t['x'], t['y'], t['z'])), x=round(t['x'], 3), y=round(t['y'], 3), z=round(t['z'], 3), r=round(t['r'], 3)) for t in tekerler]}
     return out
+
+
+def doku_yaz(img, ad, px):
+    img.scale(px, px)
+    sc = bpy.context.scene
+    sc.view_settings.view_transform = 'Standard'
+    sc.render.image_settings.file_format = 'JPEG'
+    sc.render.image_settings.quality = 84
+    img.save_render(os.path.join(DOKU, ad + '.jpg'), scene=sc)
 
 
 def b64(t, a):
