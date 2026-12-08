@@ -577,24 +577,29 @@ function onEnter(c){
 
 // =============================================================== fizik
 let shake=0;
-// Gerçekçi ivme: hız arttıkça motor gücü azalır (1-(v/vmax)²), frenle ayrı yavaşlama, rüzgâr+yuvarlanma direnci
+// İvme: MODELS'teki acc gerçeğe yakın değer; oyunda IVME katıyla sertleşir. Güç hız arttıkça azalır ama geç düşer (1-(v/vmax)^2.6),
+// böylece araç azami hıza yaklaşana kadar çekişli kalır. Fren basınca hemen yarı güçle tutar, 0,05 sn'de tama çıkar.
+// Gazı bırakınca motor freni ve yuvarlanma direnci yavaşlatır.
+const IVME=1.8,GUC=r=>Math.max(0,1-Math.pow(Math.max(0,r),2.6));
+// vitrinde gösterilen 0-100 km/s süresi: carPhys'in aynı eğrisiyle adım adım
+function sifirYuz(m){let v=0,t=0;const h=Math.min(27.8,m.vmax*0.98);while(v<h&&t<60){v+=m.acc*IVME*GUC(v/m.vmax)*0.01;t+=0.01;}return t;}
 function carPhys(c,dt,acc,steer,hb){
  const m=c.m,fx=Math.cos(c.a),fy=Math.sin(c.a),moto=m.type==='moto';let fw=c.vx*fx+c.vy*fy,lt=-c.vx*fy+c.vy*fx;
  const dmg=c.hp<30?0.6:c.hp<50?0.85:1,vmax=m.vmax*dmg*(c===player.car?PERK.vmax:1);
  if(c.wreck||c.hp<=0){acc=0;steer=0;}
  c.thr=Math.max(0,acc);c.hb=!!hb;const sup=m.body==='super'||m.body==='coupe';
  if(acc>=0)c.revT=0;
- if(acc>0){c.bp=0;if(fw<-0.3)fw+=Math.min(-fw,10*dt);else{const r=Math.max(0,fw)/vmax;fw+=m.acc*acc*dmg*(c===player.car?PERK.acc:1)*Math.max(0,1-r*r)*dt;}}
- else if(acc<0){if(fw>0.3){c.bp=Math.min(1,(c.bp||0)+dt*3.2);const bmax=moto?8.5:m.body==='bus'?6.5:sup?12:m.body==='sport'?10.5:9.5;fw-=Math.min(fw,bmax*(0.3+0.7*c.bp)*dt);c.revT=0;}
-  else{c.bp=0;c.revT=(c.revT||0)+dt;if(c.revT<0.35)fw*=Math.max(0,1-dt*10);else fw=Math.max(-Math.min(8,m.vmax*0.2),fw-m.acc*0.5*dt);}}
- else{c.bp=0;const dec=(0.5+Math.abs(fw)*0.035)*dt;fw-=Math.sign(fw)*Math.min(Math.abs(fw),dec);}
+ if(acc>0){c.bp=0;if(fw<-0.3)fw+=Math.min(-fw,16*dt);else fw+=m.acc*IVME*acc*dmg*(c===player.car?PERK.acc:1)*GUC(fw/vmax)*dt;}
+ else if(acc<0){if(fw>0.3){c.bp=Math.min(1,(c.bp||0)+dt*10);const bmax=moto?12:m.body==='bus'?9:sup?17:m.body==='sport'?15:13.5;fw-=Math.min(fw,bmax*(0.5+0.5*c.bp)*dt);c.revT=0;}
+  else{c.bp=0;c.revT=(c.revT||0)+dt;if(c.revT<0.25)fw*=Math.max(0,1-dt*14);else fw=Math.max(-Math.min(9,m.vmax*0.2),fw-m.acc*IVME*0.6*dt);}}
+ else{c.bp=0;const dec=(0.9+Math.abs(fw)*0.04)*dt;fw-=Math.sign(fw)*Math.min(Math.abs(fw),dec);}
  {const tgt=c.bp>0.2&&fw>1?-0.045*c.bp:acc>0&&fw<20?0.025*acc:0;c.dive=(c.dive||0)+(tgt-(c.dive||0))*Math.min(1,dt*6);}
- if(hb)fw-=Math.sign(fw)*Math.min(Math.abs(fw),6.5*dt);
+ if(hb)fw-=Math.sign(fw)*Math.min(Math.abs(fw),9*dt);
  lt*=Math.max(0,1-(hb?1.4:moto?12:8)*dt);
  c.steer=lerp(c.steer,steer,Math.min(1,dt*(moto?7:5)));
  const grip=Math.max(0.38,1/(1+Math.abs(fw)/(moto?30:24)));
  c.a+=c.steer*dt*(hb?2.9:moto?2.7:2.2)*clamp(fw/3.5,-1,1)*grip*(c.bp>0.9&&fw>16?0.7:1);
- c.brk=(acc<0&&fw>0.5)||hb||(acc<0&&c.revT<0.35&&Math.abs(fw)<0.6)?1:0;
+ c.brk=(acc<0&&fw>0.5)||hb||(acc<0&&c.revT<0.25&&Math.abs(fw)<0.6)?1:0;
  const nx=Math.cos(c.a),ny=Math.sin(c.a);c.vx=nx*fw-ny*lt;c.vy=ny*fw+nx*lt;const ns=Math.min(5,Math.ceil(Math.abs(fw)*dt/0.7));for(let k=0;k<ns;k++)moveCar(c,dt/ns);}
 function damage(c,amt,lx,ly){if(c.wreck||amt<=0)return;amt*=100/c.m.hp;if(c===player.car&&amt>4){shake=Math.min(0.6,amt/30);noise(0.18,Math.min(0.4,amt/60));}return; // hasar kapalı: sadece sarsıntı ve ses
 
@@ -1397,7 +1402,7 @@ const sbar=(n,v)=>`<div style="font-size:11px;color:#aab">${n}</div><div class="
 function openGaleri(){let h=`<h2>🚗 OTO GALERİ · YENİKAPI</h2><div class="sub">Paran: <b style="color:#ffd84a">₺${state.money.toLocaleString('tr-TR')}</b> · Rengi seç, satın al. Aldığın araç galerinin önüne çekilir; sonra her açılışta Sultanahmet garajında olur.</div><div class="grid">`;
  for(const k of SHOPLIST){const m=MODELS[k],own=state.cars.filter(o=>o.mk===k).length;
   h+=`<div class="card"><canvas class="cprev" data-k="${k}" data-c="${vividIdx((m.cols||COMMON).slice(0,9))}" width="220" height="104"></canvas><h4>${m.n}</h4><div class="sub" style="margin:0 0 4px">${m.d}</div>
-  ${sbar('Azami hız · '+Math.round(m.vmax*3.6)+' km/s',m.vmax/116)}${sbar('İvme · 0-100: '+(27.8/m.acc*1.25).toFixed(1)+' sn',m.acc/12.5)}
+  ${sbar('Azami hız · '+Math.round(m.vmax*3.6)+' km/s',m.vmax/116)}${sbar('İvme · 0-100: '+sifirYuz(m).toFixed(1)+' sn',m.acc/12.5)}
   <div class="sw">${(m.cols||COMMON).slice(0,9).map((c,i)=>`<i data-act="col" data-c="${i}" style="background:rgb(${c})"></i>`).join('')}</div>
   <div>Fiyat: <b style="color:#ffd84a">₺${m.price.toLocaleString('tr-TR')}</b>${own?` · <span style="color:#4fd06a">${own} adet sende</span>`:''}</div>
   <button class="btn" data-act="buy" data-k="${k}" ${state.money<m.price?'disabled':''}>SATIN AL</button></div>`;}
@@ -2478,7 +2483,7 @@ function msPick(i){const r=msList[i];if(!r)return;let x=r.x,y=r.y;if(!walk(x,y))
 const SKID={max:2400,n:0,seg:new Float32Array(2400*5),dirty:true};
 function skidAdd(x1,y1,x2,y2,w){const k=(SKID.n%SKID.max)*5,S=SKID.seg;S[k]=x1;S[k+1]=y1;S[k+2]=x2;S[k+3]=y2;S[k+4]=w;SKID.n++;SKID.dirty=true;}
 function skidTick(c,dt){const m=c.m,moto=m.type==='moto',fx=Math.cos(c.a),fy=Math.sin(c.a),fw=c.vx*fx+c.vy*fy,lt=-c.vx*fy+c.vy*fx,sp=Math.hypot(c.vx,c.vy);
- const brakeSk=c.bp>0.75&&fw>7,slide=Math.abs(lt)>2.6&&sp>5,hand=c.hb&&sp>3,burn=c.thr>0.9&&fw>0.5&&fw<9&&m.acc>=8.5;
+ const brakeSk=c.bp>0.75&&fw>11,slide=Math.abs(lt)>2.6&&sp>5,hand=c.hb&&sp>3,burn=c.thr>0.9&&fw>0.5&&fw<9&&m.acc>=8.5;
  const amt=Math.max(brakeSk?Math.min(1,(fw-7)/10+0.4):0,slide?Math.min(1,(Math.abs(lt)-2.6)/4+0.4):0,hand?0.8:0,burn?0.7:0);
  c.skid=amt;const W=[];const hl=c.L/2-0.85,hw=c.Wd/2-0.18;
  if(moto)W.push([-c.L/2+0.36,0]);else{W.push([-hl,hw],[-hl,-hw]);if(brakeSk||slide)W.push([hl,hw],[hl,-hw]);}
