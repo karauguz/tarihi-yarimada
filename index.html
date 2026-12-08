@@ -1327,7 +1327,7 @@ const CTRL=`<div class="row"><span>Yürü / sür</span><span>W A S D · oklar ·
 <div class="row"><span>Blok (basılı tut)</span><span>L · Shift · S · BLOK</span></div><div class="row"><span>Geri kaç</span><span>Space · KAÇ</span></div>`;
 function hasSave(){return Object.keys(state.disc).length||Object.keys(state.motos).length||state.cars.length||state.money!==250||state.arena||(state.story&&state.story.ch);}
 function showTitle(){MODE='title';scrEl.innerHTML=`<div class="panel" style="text-align:center;max-width:560px">
-<div style="font:900 56px Impact,sans-serif;letter-spacing:3px;color:#ffd84a;text-shadow:4px 4px 0 #000;line-height:.95">TARİHİ<br>YARIMADA</div>
+<img class="logo" src="assets/ui/logo.png" width="640" height="425" alt="Tarihi Yarımada">
 <div class="sub" style="margin:12px 0 14px">İstanbul'un gerçek sokaklarında serbest dolaşım.<br>Sür, keşfet, taksicilik ve kuryelik yap, kavga et, polisten kaç.</div>
 <button class="btn" data-act="play" style="font-size:22px;padding:12px 36px">${hasSave()?'DEVAM ET':'OYNA'}</button><br>
 <button class="btn dark" data-act="controls">KONTROLLER</button>${hasSave()?'<button class="btn dark" data-act="reset">YENİ OYUN</button>':''}
@@ -2683,5 +2683,7 @@ setTimeout(()=>{try{init();}catch(e){document.getElementById('loading').innerHTM
 <script src="mmo.js" charset="utf-8"></script>
 <script src="online.js" charset="utf-8"></script>
 <script src="mobil.js" charset="utf-8"></script>
+<script src="arayuz.js" charset="utf-8"></script>
+<script src="levhalar.js" charset="utf-8"></script>
 </body>
 </html>
