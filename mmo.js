@@ -1,0 +1,190 @@
+'use strict';
+// =============================================================== MMO sistemleri: seviye, stat, eşya, tehlikeli bölgeler, çeteler, itibar
+// index.html'deki oyundan sonra yüklenir, HOOK kancalarıyla bağlanır. Çevrimdışı da çalışır; kayıt state.rpg içindedir.
+const RPG_DEF={lvl:1,xp:0,pts:0,st:{guc:0,cev:0,day:0,sur:0},inv:[{k:'cay',q:2}],eq:{},karma:0,kills:0,zk:{}};
+function rpg(){if(!state.rpg)state.rpg=JSON.parse(JSON.stringify(RPG_DEF));const r=state.rpg;
+ for(const k in RPG_DEF)if(r[k]===undefined)r[k]=JSON.parse(JSON.stringify(RPG_DEF[k]));for(const k in RPG_DEF.st)if(r.st[k]==null)r.st[k]=0;return r;}
+const hx=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+
+// ---------------------------------------------------------------- statlar ve eşyalar
+const STATS=[['guc','GÜÇ','Dövüşte vurduğun hasar +%5'],['cev','ÇEVİKLİK','Koşu hızı +%1,5 · dövüşte nefes +%5'],['day','DAYANIKLILIK','Azami can +6'],['sur','SÜRÜŞ','Araç ivmesi +%2,5 · azami hız +%1,2']];
+const SN={guc:'GÜÇ',cev:'ÇEV',day:'DAY',sur:'SÜR',sans:'ŞANS',kar:'KARİZMA'};
+const SLOTS=[['silah','Silah'],['ust','Üst'],['el','Eller'],['ayak','Ayak'],['aks','Takı']];
+const RAR=[{n:'Normal',c:'#c9d1d9',m:1,v:1},{n:'Nadir',c:'#41a0ff',m:2,v:4},{n:'Efsane',c:'#ff9d2e',m:3,v:14}];
+const ITEMS={
+ musta:{n:'Muşta',s:'silah',b:{guc:2}},sopa:{n:'Beyzbol Sopası',s:'silah',b:{guc:3,cev:-1}},zincir:{n:'Zincir',s:'silah',b:{guc:2,cev:1}},baston:{n:'Gümüş Başlı Baston',s:'silah',b:{guc:1,kar:2}},
+ ceket:{n:'Deri Ceket',s:'ust',b:{day:2}},yelek:{n:'Kabadayı Yeleği',s:'ust',b:{day:1,guc:1}},kaban:{n:'Lacivert Kaban',s:'ust',b:{day:3,cev:-1}},esofman:{n:'Eşofman Üstü',s:'ust',b:{cev:2}},
+ eldiven:{n:'Sürücü Eldiveni',s:'el',b:{sur:2}},bandaj:{n:'Boks Bandajı',s:'el',b:{guc:1,cev:1}},
+ spor:{n:'Spor Ayakkabı',s:'ayak',b:{cev:2}},postal:{n:'Postal',s:'ayak',b:{day:1,guc:1}},rugan:{n:'Rugan Ayakkabı',s:'ayak',b:{kar:2,sur:1}},
+ tespih:{n:'Kehribar Tespih',s:'aks',b:{sans:2}},nazar:{n:'Nazar Boncuğu',s:'aks',b:{day:1,sans:1}},kolye:{n:'Altın Kolye',s:'aks',b:{kar:2}},gozluk:{n:'Güneş Gözlüğü',s:'aks',b:{sur:1,cev:1}},
+ cay:{n:'Çay',use:25,price:15,d:'+25 can'},simit:{n:'Simit',use:45,price:25,d:'+45 can'},lokum:{n:'Lokum',use:80,price:50,d:'+80 can'}};
+const GEAR=Object.keys(ITEMS).filter(k=>ITEMS[k].s),BAG=24;
+function makeItem(k,r){const T=ITEMS[k],b={};for(const s in T.b)b[s]=T.b[s]*(T.b[s]>0?RAR[r].m:1);
+ const xs=['guc','cev','day','sur','sans','kar'];for(let i=0;i<r;i++){const s=pick(xs);b[s]=(b[s]||0)+1+(r===2&&rnd()<0.5?1:0);}
+ return{id:Date.now().toString(36)+Math.floor(rnd()*1e6).toString(36),k,r,b};}
+function itemName(it){return ITEMS[it.k]?ITEMS[it.k].n:'?';}
+function bonusTxt(b){return Object.keys(b).filter(s=>b[s]).map(s=>(b[s]>0?'+':'')+b[s]+' '+SN[s]).join(' · ');}
+function itemValue(it){const T=ITEMS[it.k];if(!T)return 0;if(T.use)return Math.round(T.price*0.4);return Math.round(40*RAR[it.r].v*(1+Object.values(it.b).reduce((a,v)=>a+Math.max(0,v),0)*0.08));}
+function bagCount(){return rpg().inv.length;}
+function addItem(it,quiet){const r=rpg(),T=ITEMS[it.k];
+ if(T.use){const st=r.inv.find(o=>o.k===it.k&&o.q!=null);if(st){st.q+=it.q||1;save();return true;}if(r.inv.length>=BAG){if(!quiet)toast('Çanta dolu! '+T.n+' yerde kaldı.','bad');return false;}r.inv.push({k:it.k,q:it.q||1});save();return true;}
+ if(r.inv.length>=BAG){if(!quiet)toast('Çanta dolu! '+T.n+' yerde kaldı. (I: karakter → eşya at ya da sat)','bad');return false;}r.inv.push(it);save();return true;}
+function totals(){const r=rpg(),t={guc:r.st.guc,cev:r.st.cev,day:r.st.day,sur:r.st.sur,sans:0,kar:0};
+ for(const s in r.eq){const it=r.eq[s];if(it)for(const k in it.b)t[k]=(t[k]||0)+it.b[k];}return t;}
+function applyPerks(){const t=totals(),k=rpg().karma,f=v=>Math.max(0,v);
+ PERK.hp=100+6*f(t.day);PERK.dmg=1+0.05*f(t.guc);PERK.st=1+0.05*f(t.cev);PERK.walk=1+0.015*f(t.cev);PERK.acc=1+0.025*f(t.sur);PERK.vmax=1+0.012*f(t.sur);
+ PERK.cop=k<=-60?0.55:k<=-20?0.75:1;if(player.hp>PERK.hp)player.hp=PERK.hp;}
+// Çarşı fiyat çarpanı: kötü şöhret pahalıya alır, karizma ve sevilen olmak indirim getirir.
+function priceMul(){const k=rpg().karma,t=totals();return(k<=-60?1.5:k<=-20?1.25:k>=30?0.9:1)*Math.max(0.7,1-0.03*Math.max(0,t.kar));}
+
+// ---------------------------------------------------------------- deneyim ve seviye
+const xpNeed=l=>Math.round(80*Math.pow(l,1.6)),MAXLVL=50;
+function gainXp(n,why){const r=rpg();n=Math.round(n);if(n<=0||r.lvl>=MAXLVL)return;r.xp+=n;xpFloat('+'+n+' XP'+(why?' · '+why:''));
+ let up=false;while(r.lvl<MAXLVL&&r.xp>=xpNeed(r.lvl)){r.xp-=xpNeed(r.lvl);r.lvl++;r.pts+=3;up=true;}
+ if(up){applyPerks();player.hp=PERK.hp;levelCard(r.lvl);if(window.netProfileSync)netProfileSync();}hudRpg();save();}
+function levelCard(l){tone([523,659,784,1046,1318],0.5,'triangle',0.07);
+ if(typeof DLG!=='undefined'&&!DLG.on&&MODE==='world'){const c=DLG.chap;c.innerHTML=`<small>SEVİYE ATLADIN</small><b>SEVİYE ${l}</b><span>+3 stat puanı · <kbd>I</kbd> karakter</span>`;
+  c.classList.remove('on');void c.offsetWidth;c.classList.add('on');setTimeout(()=>{if(!DLG.on)c.classList.remove('on');},2400);}
+ else toast('⬆ Seviye '+l+'! +3 stat puanı (I: karakter)','good');}
+function karmaAdd(v){const r=rpg(),o=karmaTier(r.karma);r.karma=clamp(Math.round((r.karma+v)*10)/10,-100,100);if(v<0)MM.calm=0;
+ const n=karmaTier(r.karma);if(n.k!==o.k){toast((v<0?'☠ ':'★ ')+'İtibarın: '+n.n+(n.k==='azili'?' · polis daha hızlı, esnaf kazık atar, halk kaçar':n.k==='kotu'?' · polis daha hızlı, çarşı pahalı':n.k==='sevilen'?' · çarşıda indirim':''),v<0?'bad':'good');if(window.netProfileSync)netProfileSync();}
+ applyPerks();hudRpg();}
+function karmaTier(k){return k<=-60?{k:'azili',n:'AZILI',c:'#e64a3c'}:k<=-20?{k:'kotu',n:'KÖTÜ ŞÖHRET',c:'#ff8c1e'}:k>=30?{k:'sevilen',n:'MAHALLENİN SEVGİLİSİ',c:'#4fd06a'}:{k:'sira',n:'SIRADAN',c:'#c9d1d9'};}
+
+const XPS={taxi:18,kurye:14,polis:20,sefer:30,durak:3,npc:40,hikaye:120},GOOD=new Set(['taxi','kurye','polis','sefer','npc','hikaye']);
+HOOK.stat.push(k=>{if(XPS[k])gainXp(XPS[k]);if(GOOD.has(k))karmaAdd(k==='hikaye'?3:1);});
+HOOK.crime.push(lvl=>karmaAdd(-3*lvl));
+HOOK.disc.push(()=>gainXp(15,'keşif'));
+
+// ---------------------------------------------------------------- tehlikeli bölgeler ve çeteler
+// 0 güvenli · 1 düşük · 2 orta · 3 yüksek risk. Gece (20:30–05:00) riskli semtler bir kademe sertleşir.
+const ZT={Sultanahmet:0,Cankurtaran:0,Sirkeci:0,'Eminönü':0,'Beyazıt':0,'Süleymaniye':0,
+ 'Kumkapı':1,Vezneciler:1,Laleli:1,Aksaray:1,'Yenikapı':1,Unkapanı:1,'Karaköy':1,Galata:1,'Azapkapı':1,'Fındıkzade':1,
+ Fatih:2,'Çarşamba':2,Fener:2,Balat:2,Ayvansaray:2,'Karagümrük':2,'Cerrahpaşa':2,'Kocamustafapaşa':2,Samatya:2,Tophane:2,
+ 'Kasımpaşa':3,Yedikule:3,Topkapı:3,'Edirnekapı':3};
+const RISK=[{n:'GÜVENLİ',c:'#4fd06a',ic:'🛡'},{n:'DÜŞÜK RİSK',c:'#ffd84a',ic:'⚠'},{n:'ORTA RİSK',c:'#ff8c1e',ic:'⚠'},{n:'YÜKSEK RİSK',c:'#e64a3c',ic:'☠'}];
+const GLV=[[0,0],[2,3],[4,6],[7,9]],GCOUNT=[0,2,3,5];
+const GSUF=['Kartalları','Kurtları','Tayfası','Çakalları','Delikanlıları','Bıçkınları','Yarasaları','Efeleri'];
+const GCOL=[[150,20,30],[34,34,38],[90,30,120],[20,90,60],[170,95,20],[40,60,130],[120,120,30],[110,40,40]];
+const MM={zone:null,tier:-1,t:0,grace:0,calm:0,lead:{}};
+function zoneAt(x,y){let b=null,bd=1e9;for(const d of DISTRICTS){const dd=(d.x-x)**2+(d.y-y)**2;if(dd<bd){bd=dd;b=d;}}return b;}
+function baseTier(n){return ZT[n]!=null?ZT[n]:1;}
+function tierOf(n){let t=baseTier(n);if(window.districtSafe&&districtSafe(n))return 0;if(t>0&&DARK>0.5)t=Math.min(3,t+1);return t;}
+function gangOf(n){let h=0;for(const ch of n)h=(h*31+ch.charCodeAt(0))|0;h=Math.abs(h);return{n:n+' '+GSUF[h%GSUF.length],col:GCOL[(h>>3)%GCOL.length]};}
+function spawnGang(z,t){for(let k=0;k<12;k++){const an=rnd()*TAU,d=R(55,115),x=player.x+Math.cos(an)*d,y=player.y+Math.sin(an)*d,m=mb(x,y);
+  if(!(m&1)||(m&2))continue;if(zoneAt(x,y)!==z)continue;const q=pushCircle(x,y,0.4);if(q[0]||q[1])continue;
+  const G=gangOf(z.n),L=GLV[t],p=mkPed(x,y,G.col.slice());p.hair=pick([[20,20,20],[40,30,20],[25,25,30]]);p.v=R(0.9,1.25);
+  p.gang={d:z.n,n:G.n,lvl:Math.round(R(L[0],L[1])),tier:t,kick:rnd()<0.4?1:0};return p;}}
+const TAUNT=['Bu sokak bizim, yabancı!','Haraç vermeden geçemezsin.','Yanlış semte girdin birader.','Ceplerini boşalt bakalım!','Bizim mahallede ne arıyorsun?'];
+function gangTick(dt){const z=MM.zone,t=MM.tier;if(!z)return;MM.grace=Math.max(0,MM.grace-dt);
+ let n=0;for(const p of peds)if(p.gang&&!p.gang.boss){if(p.down>0||p.gang.beat)continue;const d=Math.hypot(p.x-player.x,p.y-player.y);if(d<170&&p.gang.d===z.n)n++;
+  if(tierOf(p.gang.d)===0){p.angry=0;continue;}
+  if(!(p.angry>0)&&MM.grace<=0&&!player.car&&!player.hidden&&!player.anim&&d<6+p.gang.tier*3&&!fightIntro){p.angry=14;p.a=Math.atan2(player.y-p.y,player.x-p.x);
+   toast(p.gang.n+': "'+pick(TAUNT)+'"','bad');tone([180,140],0.25,'sawtooth',0.04);}}
+ if(t>0&&n<GCOUNT[t]&&rnd()<0.35)spawnGang(z,t);}
+function zoneTick(){const z=zoneAt(player.car?player.car.x:player.x,player.car?player.car.y:player.y),t=tierOf(z.n);
+ if(z!==MM.zone||t!==MM.tier){const first=!MM.zone;MM.zone=z;MM.tier=t;hudRpg();
+  if(!first&&MODE==='world'){if(t===0)toast('🛡 '+z.n+' · güvenli bölge','good');
+   else{const L=GLV[t],own=window.districtOwner&&districtOwner(z.n);toast(RISK[t].ic+' '+z.n+' · '+RISK[t].n.toLocaleLowerCase('tr-TR')+' · '+gangOf(z.n).n+' (Sv. '+L[0]+'–'+L[1]+')'+(DARK>0.5&&baseTier(z.n)<t?' · gece daha tehlikeli':'')+(own?' · sahibi: '+own:''),'bad');}}}}
+
+// dövüş sonuçları: çete üyeleri deneyim, para ve eşya bırakır
+HOOK.fight.push((F,win)=>{MM.grace=6;const p=F.ped;
+ if(F.arena!=null){if(win)gainXp(25*(F.arena+1),'dövüş kulübü');return;}
+ if(!p)return;
+ if(p.gang){if(!win)return;const G=p.gang,r=rpg();G.beat=1;p.angry=0;r.kills++;r.zk[G.d]=(r.zk[G.d]||0)+1;
+  gainXp((10+G.lvl*8)*(G.boss?4:1),G.boss?'çete lideri':'çete');karmaAdd(1);
+  const cash=Math.round(R(10,25)*G.lvl*(1+0.05*Math.max(0,totals().sans)));money(cash,G.n+' üyesinin cebinden');
+  rollDrop(G);if(window.gangDefeated)gangDefeated(p);return;}
+ if(win&&!p.cop&&!p.quest&&!p.story)gainXp(6,'sokak kavgası');});
+function rollDrop(G){const t=G.tier||1,luck=1+0.08*Math.max(0,totals().sans),boss=!!G.boss;
+ if(rnd()<0.12*luck){addItem({k:pick(['cay','simit','simit','lokum']),q:1},true);}
+ if(!boss&&rnd()>(0.12+t*0.08)*luck)return;
+ const roll=rnd()/luck,r=boss?(roll<0.35?2:1):roll<0.02+t*0.015?2:roll<0.14+t*0.06?1:0;const it=makeItem(pick(GEAR),r);
+ if(addItem(it)){toast('🎁 '+(r?RAR[r].n+' eşya: ':'Eşya: ')+itemName(it)+' ('+bonusTxt(it.b)+') · I ile kuşan',r===2?'moto':r===1?'good':'');if(r)tone(r===2?[784,988,1318,1568]:[659,880],0.4,'triangle',0.06);}}
+
+// ---------------------------------------------------------------- itibar: kötü şöhretliden halk kaçar, zamanla unutulur
+function karmaTick(dt){const r=rpg();MM.calm+=dt;if(r.karma<0&&MM.calm>120){MM.calm=0;karmaAdd(1);}
+ if(r.karma<=-60&&!player.car)for(const p of peds){if(p.gang||p.cop||p.quest||p.story||p.keep||p.flee>0||p.down>0)continue;const d=Math.hypot(p.x-player.x,p.y-player.y);
+  if(d<7&&rnd()<0.05){p.a=Math.atan2(p.y-player.y,p.x-player.x);p.flee=1.5;}}}
+
+let mmT=0;
+HOOK.tick.push(dt=>{if(MODE!=='world')return;mmT-=dt;if(mmT<0){mmT=0.5;zoneTick();gangTick(0.5);}karmaTick(dt);});
+
+// ---------------------------------------------------------------- arayüz: seviye çipi, risk çipi, +XP yazısı, çete etiketleri
+(function(){const st=document.createElement('style');st.textContent=`
+#hLvl{cursor:pointer;display:flex;align-items:center;gap:7px}#hLvl:hover{background:rgba(40,46,52,.92)}
+#hLvl .xb{width:54px;height:6px;background:#0b0f12;border-radius:3px;overflow:hidden;display:inline-block}#hLvl .xb i{display:block;height:100%;background:#7fd4ff}
+#hLvl .pt{background:#ffd84a;color:#141b21;border-radius:3px;padding:0 5px;font-size:12px;letter-spacing:0}
+#hRisk{font-size:14px}
+#xpf{position:fixed;top:44px;left:14px;z-index:6;pointer-events:none;font:700 13px "Trebuchet MS",sans-serif;color:#7fd4ff;text-shadow:1px 1px 0 #000;opacity:0}
+#xpf.on{animation:xpUp 1.4s ease-out}
+@keyframes xpUp{0%{opacity:0;transform:translateY(6px)}15%{opacity:1;transform:none}75%{opacity:1}100%{opacity:0;transform:translateY(-8px)}}
+body.fight #xpf,body.cine #xpf{display:none}
+.ch{display:grid;grid-template-columns:minmax(260px,1fr) minmax(300px,1.35fr);gap:18px;min-width:min(820px,88vw)}
+@media (max-width:760px){.ch{grid-template-columns:1fr}}
+.ch h3{margin:2px 0 8px;font:400 18px Impact,"Arial Black",sans-serif;letter-spacing:1.5px;color:#ffd84a}
+.lvbig{display:flex;align-items:baseline;gap:10px;font:400 44px Impact,"Arial Black",sans-serif;color:#ffd84a;line-height:1}
+.lvbig small{font:700 13px "Trebuchet MS",sans-serif;color:#aab3bb;letter-spacing:0}
+.xpbar{height:8px;background:#0b0f12;border-radius:4px;overflow:hidden;margin:8px 0 4px}.xpbar i{display:block;height:100%;background:#7fd4ff}
+.strow{display:grid;grid-template-columns:1fr auto 44px;gap:8px;align-items:center;padding:7px 0;border-bottom:1px solid #253038}
+.strow b{font:400 16px Impact,sans-serif;letter-spacing:1px}.strow small{display:block;color:#8b96a0;font-size:12px}
+.strow .v{font:400 22px Impact,sans-serif;min-width:44px;text-align:right}.strow .v em{font:700 12px "Trebuchet MS",sans-serif;color:#7fd4ff;font-style:normal;margin-left:3px}
+.plus{width:44px;height:44px;border-radius:4px;border:0;background:#ffd84a;color:#141b21;font:400 24px Impact,sans-serif;cursor:pointer}.plus:disabled{background:#2a333b;color:#55606a;cursor:default}
+.plus:focus-visible,.it button:focus-visible{outline:3px solid #7fd4ff;outline-offset:2px}
+.kbar{position:relative;height:10px;border-radius:5px;background:linear-gradient(90deg,#e64a3c 0 20%,#ff8c1e 20% 40%,#3a444c 40% 65%,#4fd06a 65%);margin:8px 0 2px}
+.kbar i{position:absolute;top:-4px;width:4px;height:18px;background:#fff;border:1px solid #000;border-radius:2px;transform:translateX(-50%)}
+.slots{display:grid;grid-template-columns:repeat(5,1fr);gap:6px;margin-bottom:12px}
+.it{background:#1d262d;border:1px solid #2c3740;border-left:4px solid var(--rc);border-radius:4px;padding:7px 8px;font-size:12px;line-height:1.35;min-height:64px;display:flex;flex-direction:column;gap:3px}
+.it .nm{font:700 13px "Trebuchet MS",sans-serif;color:var(--rc)}.it .rr{font-size:10px;letter-spacing:1.5px;color:#8b96a0;text-transform:uppercase}
+.it .bn{color:#e8e2d2}.it.empty{border-left-color:#2c3740;color:#55606a;justify-content:center;text-align:center}
+.it .acts{display:flex;gap:4px;margin-top:auto;flex-wrap:wrap}.it button{flex:1;min-height:30px;border:0;border-radius:3px;background:#2a333b;color:#eee;font:400 12px Impact,sans-serif;letter-spacing:1px;cursor:pointer}
+.it button.y{background:#ffd84a;color:#141b21}
+.bag{display:grid;grid-template-columns:repeat(auto-fill,minmax(132px,1fr));gap:6px;max-height:44vh;overflow:auto;padding-right:2px}
+`;document.head.appendChild(st);
+ const h=document.createElement('div');h.className='chip';h.id='hLvl';h.title='Karakter (I)';$('hud').prepend(h);h.addEventListener('click',()=>{if(MODE==='world')openMenu('karakter');});
+ const r=document.createElement('div');r.className='chip';r.id='hRisk';$('hud').appendChild(r);
+ const f=document.createElement('div');f.id='xpf';document.body.appendChild(f);})();
+function hudRpg(){const r=rpg(),h=$('hLvl'),rk=$('hRisk');if(!h)return;const p=Math.round(r.xp/xpNeed(r.lvl)*100);
+ h.innerHTML=`SV <b>${r.lvl}</b><span class="xb" aria-hidden="true"><i style="width:${r.lvl>=MAXLVL?100:p}%"></i></span>${r.pts?`<span class="pt">+${r.pts}</span>`:''}`;
+ if(MM.tier>=0){const R_=RISK[MM.tier];rk.innerHTML=`<span style="color:${R_.c}">${R_.ic} ${R_.n}</span>`;}
+ const kt=karmaTier(r.karma);rk.title='İtibar: '+kt.n;}
+let xpfT=0;function xpFloat(t){const f=$('xpf');if(!f)return;f.textContent=t;f.classList.remove('on');void f.offsetWidth;f.classList.add('on');}
+HOOK.overlay.push(is3d=>{if(MODE!=='world')return;g.save();g.font='700 12px "Trebuchet MS",sans-serif';g.textAlign='center';g.textBaseline='middle';
+ for(const p of peds){if(!p.gang||p.down>0)continue;const d=Math.hypot(p.x-player.x,p.y-player.y);if(d>(p.gang.boss?60:24))continue;let sx,sy;
+  if(is3d){const v=new THREE.Vector3(p.x,hAt(p.x,p.y)+2.4,p.y).project(R3.camera);if(v.z>1)continue;sx=(v.x+1)/2*W;sy=(1-v.y)/2*H;}else{const f=pf(2.2);[sx,sy]=w2s(CX+(p.x-CX)*f,CY+(p.y-CY)*f);sy-=14;}
+  const t=(p.gang.boss?'👑 ':'')+p.gang.n+' · Sv.'+p.gang.lvl,w=g.measureText(t).width+12;g.fillStyle=p.angry>0?'rgba(120,20,20,.85)':'rgba(10,14,18,.78)';g.fillRect(sx-w/2,sy-9,w,18);
+  g.fillStyle=p.gang.boss?'#ffd84a':'#ffb3a8';g.fillText(t,sx,sy+1);}
+ g.restore();});
+
+// ---------------------------------------------------------------- KARAKTER sekmesi (I)
+HOOK.tabs.push(['karakter','KARAKTER']);
+function itemCard(it,acts){if(!it)return'';const T=ITEMS[it.k],R_=it.q!=null?RAR[0]:RAR[it.r];
+ return`<div class="it" style="--rc:${R_.c}"><span class="nm">${hx(T.n)}${it.q!=null?' ×'+it.q:''}</span>${it.q!=null?`<span class="bn">${T.d}</span>`:`<span class="rr">${R_.n}</span><span class="bn">${bonusTxt(it.b)}</span>`}<span class="acts">${acts}</span></div>`;}
+HOOK.tab.karakter=()=>{const r=rpg(),t=totals(),kt=karmaTier(r.karma),need=xpNeed(r.lvl);applyPerks();
+ let h=`<div class="ch"><div><div class="lvbig">SEVİYE ${r.lvl}<small>${r.lvl>=MAXLVL?'en yüksek seviye':r.xp+' / '+need+' XP'}</small></div><div class="xpbar"><i style="width:${r.lvl>=MAXLVL?100:Math.round(r.xp/need*100)}%"></i></div>
+ <div class="sub" style="margin:0 0 6px">${r.pts?`<b style="color:#ffd84a">${r.pts} stat puanın var</b>: bir özelliğe ver.`:'Görev, keşif ve çete dövüşleriyle deneyim kazan; her seviye +3 puan.'} Can: ${Math.round(player.hp)} / ${PERK.hp}</div>`;
+ for(const[k,n,d]of STATS){const it=t[k]-r.st[k];h+=`<div class="strow"><span><b>${n}</b><small>${d}</small></span><span class="v">${t[k]}${it?`<em>${it>0?'+':''}${it} eşya</em>`:''}</span><button class="plus" data-act="rpgPlus" data-s="${k}" aria-label="${n} +1" ${r.pts?'':'disabled'}>+</button></div>`;}
+ h+=`<div class="strow"><span><b>ŞANS · KARİZMA</b><small>Yalnız eşyalardan: eşya düşme +%8 · çarşı fiyatı −%3</small></span><span class="v">${t.sans} · ${t.kar}</span><span></span></div>`;
+ h+=`<h3 style="margin-top:14px">İTİBAR: <span style="color:${kt.c}">${kt.n}</span> (${Math.round(r.karma)})</h3><div class="kbar" role="img" aria-label="İtibar ${Math.round(r.karma)}"><i style="left:${(r.karma+100)/2}%"></i></div>
+ <div class="sub">Masumlara saldırmak, araç gasbetmek, yaya ezmek itibarı düşürür; görevler ve çete temizliği yükseltir. Kötü şöhret: polis daha hızlı gelir, çarşı pahalı. Suç işlemezsen zamanla unutulur.</div>
+ <div class="sub">Çete üyesi yendin: <b>${r.kills}</b></div></div><div><h3>KUŞANILAN</h3><div class="slots">`;
+ for(const[s,n]of SLOTS){const it=r.eq[s];h+=it?itemCard(it,`<button data-act="rpgUneq" data-s="${s}">ÇIKAR</button>`):`<div class="it empty">${n}<br>boş</div>`;}
+ h+=`</div><h3>ÇANTA <span style="color:#8b96a0;font:700 13px 'Trebuchet MS',sans-serif">${r.inv.length} / ${BAG}</span></h3>`;
+ if(!r.inv.length)h+='<div class="sub">Çanta boş. Riskli semtlerde çete üyelerini yen, eşya düşürsünler.</div>';
+ h+='<div class="bag">'+r.inv.map((it,i)=>itemCard(it,ITEMS[it.k].use?`<button class="y" data-act="rpgUse" data-i="${i}">KULLAN</button><button data-act="rpgDrop" data-i="${i}">AT</button>`:`<button class="y" data-act="rpgEq" data-i="${i}">KUŞAN</button><button data-act="rpgDrop" data-i="${i}">AT</button>`)).join('')+'</div></div></div>';
+ return h;};
+ACTS.rpgPlus=b=>{const r=rpg();if(!r.pts)return;r.st[b.dataset.s]++;r.pts--;applyPerks();save();hudRpg();openMenu('karakter');};
+ACTS.rpgEq=b=>{const r=rpg(),i=+b.dataset.i,it=r.inv[i];if(!it||!ITEMS[it.k].s)return;const s=ITEMS[it.k].s;r.inv.splice(i,1);if(r.eq[s])r.inv.push(r.eq[s]);r.eq[s]=it;applyPerks();save();tone([440,660],0.12,'triangle',0.05);openMenu('karakter');};
+ACTS.rpgUneq=b=>{const r=rpg(),s=b.dataset.s;if(!r.eq[s])return;if(r.inv.length>=BAG){toast('Çanta dolu, önce bir eşya at.','bad');return;}r.inv.push(r.eq[s]);delete r.eq[s];applyPerks();save();openMenu('karakter');};
+function useItem(i){const r=rpg(),it=r.inv[i];if(!it)return false;const T=ITEMS[it.k];if(!T.use)return false;if(player.hp>=PERK.hp-0.5){toast('Canın zaten dolu.');return false;}
+ player.hp=Math.min(PERK.hp,player.hp+T.use);if(--it.q<=0)r.inv.splice(i,1);save();tone([520,780],0.15,'sine',0.05);toast(T.n+' iyi geldi: can '+Math.round(player.hp)+'/'+PERK.hp,'good');return true;}
+ACTS.rpgUse=b=>{if(useItem(+b.dataset.i))openMenu('karakter');};
+ACTS.rpgDrop=b=>{const r=rpg(),i=+b.dataset.i,it=r.inv[i];if(!it)return;if(it.r>0&&!confirm(RAR[it.r].n+' eşya '+itemName(it)+' atılsın mı? Geri gelmez.'))return;r.inv.splice(i,1);save();openMenu('karakter');};
+HOOK.key.push(code=>{if(code==='KeyI')openMenu('karakter');if(code==='KeyG')quickHeal();});
+// G: çantadaki en küçük yiyecekle can doldur
+function quickHeal(){const r=rpg();if(player.hp>=PERK.hp-0.5){toast('Canın dolu.');return;}const miss=PERK.hp-player.hp;
+ const f=r.inv.map((it,i)=>[it,i]).filter(([it])=>ITEMS[it.k].use).sort((a,b)=>Math.abs(ITEMS[a[0].k].use-miss)-Math.abs(ITEMS[b[0].k].use-miss))[0];
+ if(!f){toast('Çantada yiyecek yok. Kapalıçarşı\'dan çay, simit al.','bad');return;}useItem(f[1]);}
+
+// ---------------------------------------------------------------- başlangıç
+rpg();applyPerks();setTimeout(hudRpg,0);

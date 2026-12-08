@@ -142,6 +142,10 @@ async function mpJoin(){
    else if(st==='CHANNEL_ERROR'||st==='TIMED_OUT'||st==='CLOSED'){MP.joined=false;mpUI();if(st!=='CLOSED')console.warn('dunya kanalı:',st);}});
  MP.ch=ch;}
 function mpRetrack(){if(MP.joined)MP.ch.track(mpMe());}
+// Seviye ve itibar değişince profil (sıralama, diğer oyuncuların gördüğü etiket) güncellenir.
+let profT=0;function netProfileSync(){if(!netOn())return;clearTimeout(profT);profT=setTimeout(async()=>{const l=myLvl(),k=Math.round(myKarma());
+ NET.prof.level=l;NET.prof.karma=k;mpRetrack();await NET.sb.from('profiles').update({level:l,karma:k,updated_at:new Date().toISOString()}).eq('id',NET.user.id);},2500);}
+NET.hooks.push(()=>{if(netOn()&&NET.prof&&(NET.prof.level!==myLvl()||NET.prof.karma!==Math.round(myKarma())))netProfileSync();});
 NET.hooks.push(mpJoin);
 function mpGet(id){let o=OTHERS.get(id);if(!o){const L=lookOf(id);o={id,n:'?',l:1,k:0,c:L.c,x:0,y:0,a:0,tx:0,ty:0,ta:0,s:0,m:'',car:null,z:0,seen:0,vis:false,fresh:true,
   look:{x:0,y:0,a:0,step:0,col:L.c.slice(),hair:L.h.slice(),down:0}};OTHERS.set(id,o);}return o;}

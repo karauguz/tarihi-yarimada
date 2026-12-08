@@ -44,6 +44,15 @@ Sunucu tarafı Supabase'tedir: tablolar, satır güvenliği (RLS) ve oyuncular a
 
 Oyun yayında: <https://karauguz.github.io/tarihi-yarimada/>
 
+## Seviye, eşya, tehlikeli semtler ve itibar
+
+- **Seviye ve deneyim:** taksi, kurye, polis ve otobüs işleri, sarı ! görevleri, hikâye bölümleri, keşifler ve çete dövüşleri deneyim verir. Her seviyede 3 stat puanı: **Güç** (dövüş hasarı), **Çeviklik** (koşu hızı, dövüşte nefes), **Dayanıklılık** (azami can), **Sürüş** (araç ivmesi ve azami hız). <kbd>I</kbd> ya da sol üstteki SV çipi karakter ekranını açar.
+- **Eşyalar:** Silah, Üst, Eller, Ayak ve Takı yuvaları. Eşyalar **Normal**, **Nadir** (mavi) ve **Efsane** (turuncu) olur; nadir ve efsane olanlarda fazladan stat bulunur. Şans eşya düşme ihtimalini, Karizma çarşı fiyatlarını etkiler. Çay, simit, lokum can doldurur (<kbd>G</kbd>).
+- **Tehlikeli semtler:** Sultanahmet, Eminönü, Sirkeci, Beyazıt, Süleymaniye, Cankurtaran güvenlidir. Kumkapı, Laleli, Galata gibi semtler düşük; Fener, Balat, Fatih, Samatya orta; Kasımpaşa, Yedikule, Topkapı, Edirnekapı yüksek risklidir. Gece riskli semtler bir kademe sertleşir. Her semtin çetesi var (ör. "Balat Kartalları"); yaklaşınca saldırırlar. Yenilen üye para, deneyim ve eşya bırakır.
+- **İtibar:** masumlara saldırmak, araç gasbetmek, yaya ezmek, polise el kaldırmak itibarı düşürür; işler ve çete temizliği yükseltir. Kötü şöhrette polis daha çabuk gelir ve izini geç kaybeder, çarşı pahalılaşır; "azılı" olunca halk kaçar. Suç işlemedikçe kötü şöhret yavaşça unutulur.
+
+Bu sistemler `mmo.js`'dedir ve çevrimdışı da çalışır; ilerleme kayda (`state.rpg`) yazılır.
+
 ## Kontroller
 
 | Tuş | İş |
@@ -57,6 +66,8 @@ Oyun yayında: <https://karauguz.github.io/tarihi-yarimada/>
 | C | kamera: 3D → dönen 2D → klasik 2D |
 | F | kavga |
 | T | görev (taksi, kurye, polis, otobüs) |
+| I | karakter: seviye, stat puanı, eşyalar, itibar |
+| G | çantadaki yiyecekle can doldur |
 | O | sohbet (Google ile giriş yapınca) |
 | Fare sürükle | 3D'de kamerayı çevir |
 
@@ -67,6 +78,7 @@ Dokunmatik ekranlarda ekran düğmeleri otomatik çıkar.
 | Dosya | İçerik |
 |---|---|
 | `index.html` | Oyunun kendisi (HTML + CSS + JS) |
+| `mmo.js` | Seviye, stat, eşya, tehlikeli semtler, çeteler, itibar |
 | `online.js` | Çevrimiçi kısım: Google ile giriş, bulut kaydı (Supabase) |
 | `supabase/migrations/*.sql` | Sunucu şeması: tablolar, satır güvenliği, oyuncular arası işlemler |
 | `data.js` | Harita verisi (`window.MAPDATA`) — `tools/build_map.py` ile üretilir |
