@@ -191,7 +191,7 @@ async function netWatch(){
   .subscribe();}
 NET.hooks.push(netWatch);
 function mpGet(id){let o=OTHERS.get(id);if(!o){const L=lookOf(id);o={id,n:'?',l:1,k:0,c:L.c,x:0,y:0,a:0,tx:0,ty:0,ta:0,s:0,m:'',car:null,z:0,seen:0,vis:false,fresh:true,
-  look:{x:0,y:0,a:0,step:0,col:L.c.slice(),hair:L.h.slice(),down:0}};OTHERS.set(id,o);}return o;}
+  look:{x:0,y:0,a:0,step:0,col:L.c.slice(),hair:L.h.slice(),down:0,oyuncu:1}};OTHERS.set(id,o);}return o;}
 function mpPos(p){if(!p||!p.i||p.i===(NET.user&&NET.user.id))return;const o=mpGet(p.i);
  o.tx=+p.x||0;o.ty=+p.y||0;o.ta=+p.a||0;o.s=+p.s||0;o.z=p.z?1:0;o.seen=performance.now();
  if(o.fresh){o.x=o.tx;o.y=o.ty;o.a=o.ta;o.fresh=false;}

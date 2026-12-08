@@ -1,0 +1,88 @@
+# Karakterler: iskeletli Türk sokak tipleri
+
+Oyuncu ve yayalar artık kutu insan değil: Türk sokaklarından dokuz tip, kemik dizilmiş modellerle yürüyor, koşuyor ve bekliyor. Kollar dirsekten, bacaklar dizden bükülür; adımlar alınan yola göre atılır, ayak kaymaz.
+
+![Üç açıdan referans kareler](karakterler-referans.jpg)
+
+![Oyunda yürüyüş](karakterler-yuruyus.jpg)
+
+## Tipler
+
+| Tip (`ad`) | Kim | Kimde görünür | Boyanan giysi |
+|---|---|---|---|
+| `oyuncu` | beyaz tişört, kot | oyuncu ve çevrimiçi oyuncular | tişört (oyuncunun rengi) |
+| `amca` | kasket, bıyık, örgü yelek | sivil | — |
+| `teyze` | başörtüsü, trençkot | sivil | başörtüsü |
+| `carsafli` | kara çarşaf | sivil | — |
+| `genckadin` | at kuyruğu, kazak, kot | sivil | kazak |
+| `takim` | lacivert takım elbise, kravat | sivil | — |
+| `genc` | kapüşonlu, eşofman altı | sivil | kapüşonlu |
+| `polis` | lacivert üniforma, şapka, kemer | `p.cop` | — |
+| `cete` | eşofman üstü, bıyık | `p.gang`, `p.kaba` | ceket (çetenin rengi) |
+
+Sivillerde tip, ilk kurulumda ağırlıklı rastgele seçilip `p.kt`'ye yazılır (amca, teyze, genç kadın, genç 2; takım 1,4; çarşaflı 1,2).
+
+## Hat
+
+1. **Referans kareler (Higgsfield).**
+   - Model ve ayarlar: `gpt_image_2_6`, `quality: max`, `resolution: 2k`, `aspect_ratio: 1:1`. Kare başına 7 kredi.
+   - Önce **önden** kare: "strict T-pose, arms straight out horizontally, full body head to feet, pure white seamless background, no text, no logos".
+   - Sonra **yandan** ve **arkadan**: önden karenin iş kimliği `image_references` olarak verilir; komut "the exact same person, same clothes… now seen from the exact LEFT SIDE / directly BEHIND" der. Üç kare de aynı kıyafet ve aynı duruşta çıktı.
+   - **Boyanacak giysi beyaz** çizilir (tişört, kazak, kapüşonlu, başörtüsü, çete ceketi). Oyun rengi sonradan verir.
+2. **3D (Meshy, doğrudan).**
+   - `multi_image_to_3d`: önden, yandan, arkadan URL'ler (önden ilk), `pose_mode: 't-pose'`, `should_remesh: true`, `target_polycount: 8000`, `topology: 'triangle'`. Model başına 30 kredi (meshy-7.1).
+   - `check_rigging` (1 kredi): dokuzu da `biped`, riggable.
+   - `rig_model` (5 kredi, Mixamo iskeleti, 28 kemik): yürüme ve koşu klipleri bedava gelir; `download_model(format:'glb', animation:'walking'|'running')`.
+   - `animate_model` (3 kredi): bekleme klibi. **`action_id: 243` (Idle 3)** kullan. İlk denenen `0` (Idle) gövdeyi 90° döndürüp elini beline koyuyordu, sokak yayası için fazla hareketliydi.
+3. **Blender (`tools/blender/karakterler.py`).**
+   - Komut:
+     ```
+     blender -b -P tools/blender/karakterler.py -- <glb klasörü> assets/karakterler [ad ...]
+     ```
+   - Klasörde karakter başına `<ad>_yuru.glb`, `<ad>_kos.glb` ve `<ad>_dur.glb` beklenir.
+   - Mesh, deri ağırlıkları ve dinlenme duruşu yürüme dosyasından alınır.
+   - Boy 1,75 m'ye ölçeklenir. Eksenler oyuna çevrilir (y yukarı; model +z'ye bakar).
+   - Klipler 30 fps'te kemik başına dördey (quaternion) olarak örneklenir. Kalça yalnız yüksekliğini taşır, yer değiştirmesi silinir.
+   - `adim` alanı, basan ayağın geriye kayma hızından bir döngüde gidilen yolu ölçer: yürüme ~1,45 m, koşu ~3 m.
+   - Çıktı: `assets/karakterler/<ad>.json` (≈300 KB) ve `<ad>.jpg` (1024 px).
+4. **Oyun (`karakterler.js`).**
+   - `pedMesh` önce `KARAKTER.kur(p, oyuncuMu)` çağırır. Model yüklenmemişse `null` döner ve kutu insan çizilir. Model gelince kutular kaldırılır, sync3 yenilerini kurar.
+   - Kurulum: her insanın kendi `THREE.Bone` zinciri ve `Skeleton`'ı var. Geometri ve malzeme tipler arasında paylaşılır.
+   - **Animasyon** (`KARAKTER.poz`, `poseHuman`'dan):
+     - Hız `p.step` değişiminden ölçülür.
+     - Klip seçimi: 0,35 m/s altında bekleme, 2,9 m/s altında yürüme, üstünde koşu.
+     - Yürüme ve koşu yola göre ilerler (ayak kaymaz). Çok hızlıda tempo 1,6 katla sınırlı.
+     - Klip geçişleri 0,22 s'de karışır.
+     - Kemik dördeyleri `slerpFlat` ile örneklenir; `AnimationMixer` kullanılmaz.
+   - **Boya:** Dokudaki parlak ve doygunluğu düşük pikseller maskeye çıkar (araclar.js ile aynı yol). Maske yalnız tipin `boya` yükseklik aralığında uygulanır. Böylece tişört boyanır, beyaz ayakkabılar beyaz kalır.
+   - **Yere düşen insan:** yan yatırılır ve bekleme duruşunda donar.
+
+## Kredi
+
+- Higgsfield: 27 × 7 = **189** (9 önden, 9 yandan, 9 arkadan).
+- Meshy: **378**, kalem kalem:
+  - 9 × 30 model = 270
+  - 9 × 1 rig denetimi = 9
+  - 9 × 5 rig = 45
+  - 18 × 3 bekleme = 54 (ilk deneme `Idle` 27, son hâli `Idle 3` 27)
+
+## İş kimlikleri
+
+| Tip | Higgsfield önden | Meshy model | Meshy rig | Meshy bekleme (Idle 3) |
+|---|---|---|---|---|
+| oyuncu | a31c6249 | 01a25741-841a | 01a25745-03a5 | 01a2574b-6024 |
+| amca | a13817cb | 01a25741-9f16 | 01a25745-0725 | 01a2574b-6205 |
+| teyze | 545072f9 | 01a25741-b8c3 | 01a25745-0a5e | 01a2574b-6475 |
+| carsafli | 2042ac66 | 01a25741-d254 | 01a25745-0d64 | 01a2574b-66cc |
+| genckadin | 04237657 | 01a25741-eb25 | 01a25745-105e | 01a2574b-68ad |
+| takim | 20ca6a41 | 01a25742-0484 | 01a25745-140e | 01a2574b-6aea |
+| genc | b1974bc3 | 01a25742-1dda | 01a25745-1732 | 01a2574b-6d6d |
+| polis | 036b6be8 | 01a25742-3575 | 01a25745-19e3 | 01a2574b-6fb6 |
+| cete | 38253920 | 01a25742-4dc5 | 01a25745-1caf | 01a2574b-7248 |
+
+## Bilinen sınırlar
+
+- **Saldırı ve vurulma kliplerinde** kemik animasyonu yok; kavga eski sistemle sürer.
+- **Yere düşme** yalnızca yatırılmış bekleme duruşu.
+- **Performans:** 150 m içinde ~143 iskeletli insan masaüstünde bir karede ~4,6 ms çizim tutuyor (310 bin üçgen, gölge dahil). Telefonda ölçülmedi.
+- **2D görünüm** prosedürel kalır (`drawPed`).
