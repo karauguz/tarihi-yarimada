@@ -93,7 +93,7 @@ function zoneTick(){const z=zoneAt(player.car?player.car.x:player.x,player.car?p
 HOOK.fight.push((F,win)=>{MM.grace=6;const p=F.ped;
  if(F.arena!=null){if(win)gainXp(25*(F.arena+1),'dövüş kulübü');return;}
  if(!p)return;
- if(p.gang&&p.gang.boss){bossFightEnd(F,win,p);return;}
+ if(p.gang&&p.gang.wb){bossFightEnd(F,win,p);return;}
  if(p.gang){if(!win)return;const G=p.gang,r=rpg();G.beat=1;p.angry=0;r.kills++;r.zk[G.d]=(r.zk[G.d]||0)+1;
   gainXp((10+G.lvl*8)*(G.boss?4:1),G.boss?'çete lideri':'çete');karmaAdd(1);
   const cash=Math.round(R(10,25)*G.lvl*(1+0.05*Math.max(0,totals().sans)));money(cash,G.n+' üyesinin cebinden');
@@ -155,7 +155,7 @@ let xpfT=0;function xpFloat(t){const f=$('xpf');if(!f)return;f.textContent=t;f.c
 HOOK.overlay.push(is3d=>{if(MODE!=='world')return;g.save();g.font='700 12px "Trebuchet MS",sans-serif';g.textAlign='center';g.textBaseline='middle';
  for(const p of peds){if(!p.gang||p.down>0)continue;const d=Math.hypot(p.x-player.x,p.y-player.y);if(d>(p.gang.boss?60:24))continue;let sx,sy;
   if(is3d){const v=new THREE.Vector3(p.x,hAt(p.x,p.y)+2.4,p.y).project(R3.camera);if(v.z>1)continue;sx=(v.x+1)/2*W;sy=(1-v.y)/2*H;}else{const f=pf(2.2);[sx,sy]=w2s(CX+(p.x-CX)*f,CY+(p.y-CY)*f);sy-=14;}
-  const t=(p.gang.boss?'👑 ':'')+p.gang.n+' · Sv.'+p.gang.lvl,w=g.measureText(t).width+12;g.fillStyle=p.angry>0?'rgba(120,20,20,.85)':'rgba(10,14,18,.78)';g.fillRect(sx-w/2,sy-9,w,18);
+  const t=(p.gang.wb?'☠ ':p.gang.boss?'👑 ':'')+p.gang.n+' · Sv.'+p.gang.lvl,w=g.measureText(t).width+12;g.fillStyle=p.angry>0?'rgba(120,20,20,.85)':'rgba(10,14,18,.78)';g.fillRect(sx-w/2,sy-9,w,18);
   g.fillStyle=p.gang.boss?'#ffd84a':'#ffb3a8';g.fillText(t,sx,sy+1);}
  g.restore();});
 
@@ -271,7 +271,7 @@ function bossRow(row){if(!row)return;const s=bossSlot();if(row.slot!==s){if(BOSS
  if(BOSS.slot!==s)bossReset(s);BOSS.max=row.max_hp||6000;BOSS.hp=row.hp;if(row.killed_at&&BOSS.doneSlot!==s)bossKilled(row.killer,true);}
 function bossTick(){const s=bossSlot();if(BOSS.slot!==s)bossReset(s);if(!BOSS.pos){const[x,y]=P(...BOSS.at);BOSS.pos=freeSpot(x,y,0.6);}
  const on=bossActive(),p=BOSS.ped;
- if(on&&(!p||!peds.includes(p))){const q=mkPed(BOSS.pos[0],BOSS.pos[1],[28,28,32]);q.hair=[200,200,200];q.keep=1;q.v=0;q.gang={boss:1,n:BOSS.n,lvl:BOSS.lvl,tier:3,kick:1,d:'Karaköy'};BOSS.ped=q;}
+ if(on&&(!p||!peds.includes(p))){const q=mkPed(BOSS.pos[0],BOSS.pos[1],[28,28,32]);q.hair=[200,200,200];q.keep=1;q.v=0;q.gang={boss:1,wb:1,n:BOSS.n,lvl:BOSS.lvl,tier:3,kick:1,d:'Karaköy'};BOSS.ped=q;}
  if(!on&&p){const i=peds.indexOf(p);if(i>=0)peds.splice(i,1);BOSS.ped=null;}
  if(BOSS.ped&&!(BOSS.ped.down>0))BOSS.ped.a=Math.atan2(player.y-BOSS.ped.y,player.x-BOSS.ped.x);
  const sec=bossSec(),pre=1800-sec;if(pre<300&&BOSS.warned!==s+1&&MODE==='world'){BOSS.warned=s+1;toast('☠ 5 dakika sonra '+BOSS.n+' '+BOSS.place+'\'nda! Üst ortadaki çubuğa tıklayıp yol al.','bad');}
@@ -338,6 +338,124 @@ HOOK.tab.gunluk=()=>{const dl=daily(),now=new Date(),end=new Date(now.getFullYea
  return h;};
 
 let mm4T=0;HOOK.tick.push(dt=>{if(MODE!=='world')return;bazaarTick();mm4T-=dt;if(mm4T<0){mm4T=0.5;bossTick();}});
+
+// =============================================================== semt hâkimiyeti: reis, ele geçirme, haraç, baskın
+// Riskli bir semtte yeterince çete üyesi yenince 👑 reis çıkar; reisi yenen semti alır. Semtin sahibiysen oranın çetesi
+// sana saldırmaz ve haraç gelir; ama çete ara sıra baskın yapar, saldırganları yenmezsen semti kaybedersin.
+// Çevrimiçiyken sahiplik sunucudadır (districts tablosu, semt_al / semt_gelir / semt_birak); çevrimdışı kayıtta (rpg.own).
+const REISN=[0,4,5,6],MAXSEMT=3;
+const DIST={}; // çevrimiçi: semt adı → {owner, owner_name, captured_at}
+const SEMT={reis:null,raid:null,raidT:R(300,600),gelirT:45,aggro:0};
+const ownRaw=()=>{const r=rpg();return r.own||(r.own={});};
+const leadRaw=()=>{const r=rpg();return r.lead||(r.lead={});};
+const meId=()=>netOn()?NET.user.id:null;
+function mineD(n){return netOn()?!!(DIST[n]&&DIST[n].owner===meId()):!!ownRaw()[n];}
+function myDistricts(){return netOn()?Object.keys(DIST).filter(k=>DIST[k].owner===meId()):Object.keys(ownRaw());}
+function districtSafe(n){return mineD(n)&&!(SEMT.raid&&SEMT.raid.d===n);}
+function districtOwner(n){if(mineD(n))return'sen';const d=DIST[n];return netOn()&&d&&d.owner?d.owner_name:null;}
+function districtRows(rows){const me=meId();
+ for(const row of rows){const old=DIST[row.id];DIST[row.id]=row;
+  if(me&&old&&old.owner===me&&row.owner!==me){if(row.owner)toast('⚠ '+row.owner_name+', '+row.id+' semtini senden aldı!','bad');if(SEMT.raid&&SEMT.raid.d===row.id)raidEnd(false,true);}}
+ semtHud();}
+const harac=()=>{const k=karmaTier(rpg().karma).k;return k==='sevilen'?3:k==='azili'?1:2;};
+const distAt=n=>DISTRICTS.find(d=>d.n===n);
+function spotNear(n,a,b){for(let k=0;k<14;k++){const an=rnd()*TAU,d=R(a,b),x=player.x+Math.cos(an)*d,y=player.y+Math.sin(an)*d,m=mb(x,y);
+  if(!(m&1)||(m&2))continue;if(n){const z=zoneAt(x,y);if(!z||z.n!==n)continue;}const q=pushCircle(x,y,0.4);if(q[0]||q[1])continue;return[x,y];}return null;}
+function semtPed(n,lvl,extra){const s=spotNear(n,14,30)||spotNear(n,6,14);if(!s)return null;const G=gangOf(n),t=Math.max(1,baseTier(n));
+ const p=mkPed(s[0],s[1],G.col.slice());p.hair=pick([[20,20,20],[40,30,20],[25,25,30]]);p.v=R(1,1.3);
+ p.gang=Object.assign({d:n,n:G.n,lvl,tier:t,kick:1},extra);p.angry=30;p.a=Math.atan2(player.y-p.y,player.x-p.x);return p;}
+
+// ---- reis
+function gangDefeated(p){const G=p.gang,d=G.d;
+ if(G.raid){raidHit(p);return;}
+ if(G.boss&&!G.wb){if(SEMT.reis&&SEMT.reis.p===p)captureD(d,p);return;}
+ if(mineD(d)||SEMT.reis)return;
+ const L=leadRaw(),need=REISN[baseTier(d)]||5;L[d]=(L[d]||0)+1;
+ if(L[d]>=need){L[d]=0;spawnReis(d);}
+ else if(L[d]===need-1)toast('👑 '+gangOf(d).n+' sinirlendi: bir üye daha yenersen reis ortaya çıkar.','bad');}
+function spawnReis(d){const t=Math.max(1,baseTier(d)),G=gangOf(d);
+ const p=semtPed(d,GLV[t][1]+2,{boss:1,n:G.n+' Reisi'});if(!p){leadRaw()[d]=(REISN[t]||5)-1;return;}
+ p.col=G.col.map(v=>Math.min(255,v+40));p.hair=[180,180,180];
+ SEMT.reis={p,d,t0:Date.now()};
+ const own=districtOwner(d);
+ toast('👑 '+G.n+' Reisi ortaya çıktı! Yenersen '+d+(own?' ('+own+'\'dan)':'')+' senin olur.','moto');tone([196,247,294],0.5,'sawtooth',0.05);
+ if(netOn())netReis(d).then(r=>{if(r&&!r.ok)toast('Reis: '+r.hata,'bad');}).catch(e=>console.warn(e));}
+function captureD(d,p){const s=SEMT.reis;SEMT.reis=null;
+ const done=()=>{karmaAdd(3);gainXp(150,'semt');SEMT.raidT=Math.max(SEMT.raidT,R(300,600));
+  toast('🏴 '+d+' artık senin! Oranın çetesi sana dokunmaz, dakikada ₺'+harac()+' haraç gelir. Çete geri almak için baskın yapabilir.','good');
+  tone([392,523,659,784],0.6,'triangle',0.07);MM.tier=-2;semtHud();save();};
+ if(myDistricts().length>=MAXSEMT){toast('Aynı anda en çok '+MAXSEMT+' semtin olabilir. SEMTLER sekmesinden birini bırak.','bad');return;}
+ if(!netOn()){ownRaw()[d]={t:Date.now(),inc:Date.now()};done();return;}
+ const wait=Math.max(0,22000-(Date.now()-(s?s.t0:0)));
+ setTimeout(()=>netSemtAl(d).then(r=>{if(r&&r.ok){DIST[d]=Object.assign(DIST[d]||{id:d},{owner:meId(),owner_name:NET.prof.name,captured_at:new Date().toISOString()});done();}
+  else toast(d+' alınamadı: '+(r?r.hata:'sunucuya ulaşılamadı'),'bad');}).catch(e=>toast(d+' alınamadı: '+e.message,'bad')),wait);}
+function releaseD(d,why){if(netOn()){netSemtBirak(d).catch(e=>console.warn(e));if(DIST[d])Object.assign(DIST[d],{owner:null,owner_name:null});}else delete ownRaw()[d];
+ if(SEMT.raid&&SEMT.raid.d===d)raidEnd(false,true);MM.tier=-2;semtHud();save();if(why)toast(why,'bad');}
+
+// ---- baskın
+function raidStart(){const own=myDistricts();if(!own.length)return;const d=pick(own),t=Math.max(1,baseTier(d));
+ SEMT.raid={d,t:180,need:t+1,beat:0,peds:[],sp:0};
+ toast('⚔ '+gangOf(d).n+' '+d+'\'yı geri almak için baskın yapıyor! 3 dakika içinde git, '+(t+1)+' saldırganı yen. Sağ üstteki çipe tıkla, yol göstereyim.','bad');
+ tone([220,196,165],0.5,'sawtooth',0.06);MM.tier=-2;semtHud();}
+function raidHit(p){const R_=SEMT.raid;if(!R_||p.gang.d!==R_.d)return;R_.beat++;
+ if(R_.beat>=R_.need)raidEnd(true);else toast('⚔ Saldırgan yenildi: '+R_.beat+' / '+R_.need,'good');semtHud();}
+function raidEnd(win,silent){const R_=SEMT.raid;if(!R_)return;SEMT.raid=null;SEMT.raidT=R(420,900);
+ for(const p of R_.peds){const i=peds.indexOf(p);if(i>=0&&!(p.down>0))peds.splice(i,1);}
+ if(win){gainXp(80,'semt savundun');karmaAdd(2);money(Math.round(R(150,300)*(1+0.3*(baseTier(R_.d)-1))),R_.d+' savunuldu');toast('🛡 '+R_.d+' savunuldu! Çete bir süre ses çıkarmaz.','good');}
+ else if(!silent)releaseD(R_.d,'🏳 Baskına yetişemedin: '+R_.d+' artık '+gangOf(R_.d).n+'\'nın.');
+ MM.tier=-2;semtHud();}
+function raidTick(dt){const R_=SEMT.raid;
+ if(!R_){if(myDistricts().length){SEMT.raidT-=dt*(karmaTier(rpg().karma).k==='azili'?1.6:1);if(SEMT.raidT<=0)raidStart();}return;}
+ R_.t-=dt;if(R_.t<=0){raidEnd(false);return;}
+ R_.peds=R_.peds.filter(p=>peds.includes(p)&&!p.gang.beat);R_.sp-=dt;
+ if(MM.zone&&MM.zone.n===R_.d&&R_.sp<=0&&R_.peds.length<Math.min(2,R_.need-R_.beat)){const t=Math.max(1,baseTier(R_.d)),p=semtPed(R_.d,GLV[t][1]+1,{raid:1,kick:rnd()<0.5?1:0});if(p){R_.peds.push(p);R_.sp=4;}}}
+// reis ve saldırganlar oyuncuyu kovalar (45 m içinde); kavgadan sonra kısa bir nefes payı
+function chaseTick(){if(MM.grace>0||player.car||player.hidden)return;const list=SEMT.raid?SEMT.raid.peds.slice():[];if(SEMT.reis)list.push(SEMT.reis.p);
+ for(const p of list){if(p.down>0||p.gang.beat)continue;const d=Math.hypot(p.x-player.x,p.y-player.y);if(d>=45){p._ld=null;continue;}p.angry=Math.max(p.angry||0,4);
+  // düz çizgide engele takıldıysa: yakınsa üstüne atılır, uzaksa yana adım atar
+  p._st=p._ld!=null&&p._ld-d<0.3?(p._st||0)+1:0;p._ld=d;
+  if(p._st>=3){p._st=0;if(d<4.5&&!fightIntro&&MODE==='world'&&!player.anim){p.angry=0;p._ld=null;startFight({ped:p});return;}
+   const sp=spotNear(null,8,16);if(sp){p.x=sp[0];p.y=sp[1];p._ld=null;}}}
+ const s=SEMT.reis;if(s&&!peds.includes(s.p)){SEMT.reis=null;leadRaw()[s.d]=(REISN[Math.max(1,baseTier(s.d))]||5)-1;toast('👑 '+s.d+' reisi gözden kayboldu. Bir üye daha yen, yine çıkar.','bad');}}
+
+// ---- haraç
+async function gelirTick(){const own=myDistricts();if(!own.length)return;let v=0;
+ if(netOn()){try{v=await netSemtGelir();}catch(e){console.warn(e);return;}}
+ else{const now=Date.now(),O=ownRaw(),h=harac();for(const d of own){const m=Math.min(480,Math.floor((now-(O[d].inc||now))/60000));if(m>=1){v+=m*h;O[d].inc=Math.max(O[d].inc+m*60000,now-480*60000);}}}
+ if(v>0)money(v,'Semt haracı ('+own.length+' semt)');}
+
+// ---- arayüz
+(function(){const st=document.createElement('style');st.textContent=`
+#hSemt{display:none;cursor:pointer;border:2px solid #e64a3c;color:#fff}#hSemt.on{display:block}#hSemt:focus-visible{outline:3px solid #ffd84a}
+#hSemt b{color:#ff8c1e}.semtrow{display:flex;justify-content:space-between;gap:10px;align-items:center;padding:7px 0;border-bottom:1px solid #2c3740}
+.semtrow small{display:block;color:#8b96a0;font:600 12px "Trebuchet MS",sans-serif}.semtbar{height:7px;background:#2c3740;border-radius:3px;overflow:hidden;width:110px;flex:none}.semtbar i{display:block;height:100%;background:#ff8c1e}
+`;document.head.appendChild(st);const c=document.createElement('button');c.type='button';c.className='chip';c.id='hSemt';$('hud').appendChild(c);
+ c.addEventListener('click',()=>{const R_=SEMT.raid,d=R_&&distAt(R_.d);if(!d||MODE!=='world')return;state.wp=[d.x,d.y];state.wpName=R_.d;toast('📍 '+R_.d+' işaretlendi.','good');});})();
+function semtHud(){const c=$('hSemt');if(!c)return;const R_=SEMT.raid;c.classList.toggle('on',!!R_);if(!R_)return;
+ const m=Math.max(0,Math.ceil(R_.t)),t=`⚔ <b>${R_.d.toLocaleUpperCase('tr-TR')}</b> ${Math.floor(m/60)}:${String(m%60).padStart(2,'0')} · ${R_.beat}/${R_.need}`;
+ if(c.dataset.h!==t){c.dataset.h=t;c.innerHTML=t;c.setAttribute('aria-label',R_.d+' baskını: '+m+' saniye kaldı, '+R_.beat+' / '+R_.need+' saldırgan yenildi. Yol göstermek için tıkla.');}}
+HOOK.mini.push((P2,s)=>{const me=meId();for(const d of DISTRICTS){const mine=mineD(d.n),o=DIST[d.n];if(!mine&&!(netOn()&&o&&o.owner))continue;
+  const[x,y]=P2(d.x,d.y);if(x<-6||y<-6||x>s+6||y>s+6)continue;const raid=SEMT.raid&&SEMT.raid.d===d.n;
+  mg2.fillStyle=raid?(Math.sin(T*8)>0?'#e64a3c':'#ffd84a'):mine?'#4fd06a':'#7fd4ff';mg2.strokeStyle='#000';mg2.lineWidth=1;
+  mg2.beginPath();mg2.moveTo(x,y+5);mg2.lineTo(x,y-6);mg2.lineTo(x+7,y-3.5);mg2.lineTo(x,y-1);mg2.closePath();mg2.fill();mg2.stroke();}});
+HOOK.tabs.push(['semtler','SEMTLER']);
+HOOK.tab.semtler=()=>{const own=myDistricts(),L=leadRaw(),me=meId();
+ let h=`<div class="sub">Riskli bir semtte çete üyelerini yen; sayı dolunca <b style="color:#ffd84a">👑 reis</b> çıkar. Reisi yenersen semt senin: oranın çetesi sana saldırmaz, dakikada <b>₺${harac()}</b> haraç gelir (itibarın "sevilen"se ₺3, "azılı"ysa ₺1; en çok 8 saatlik birikim). Çete ara sıra baskın yapar: 3 dakikada saldırganları yenmezsen semti kaybedersin. Aynı anda en çok ${MAXSEMT} semt.${netOn()?' Başka oyuncunun semtini de reisini yenerek alabilirsin; yeni alınan semt 10 dakika korumadadır.':''}</div>`;
+ h+=`<h3>SENİN SEMTLERİN <span style="color:#8b96a0;font:700 13px 'Trebuchet MS',sans-serif">${own.length} / ${MAXSEMT}</span></h3>`;
+ if(!own.length)h+='<div class="sub">Henüz semtin yok. Fener, Balat ya da Kumkapı gibi riskli bir semtte çete üyelerini yenerek başla.</div>';
+ for(const d of own){const raid=SEMT.raid&&SEMT.raid.d===d;h+=`<div class="semtrow"><span><b>🏴 ${hx(d)}</b><small>${RISK[baseTier(d)].n.toLocaleLowerCase('tr-TR')} · ${gangOf(d).n}${raid?' · <span style="color:#e64a3c">BASKIN ALTINDA</span>':''}</small></span><button class="btn dark" data-act="semtBirak" data-d="${hx(d)}" style="padding:4px 10px;font-size:12px">BIRAK</button></div>`;}
+ const pr=Object.keys(L).filter(d=>L[d]>0&&!mineD(d));
+ if(pr.length){h+='<h3 style="margin-top:14px">REİSE KALAN</h3>';for(const d of pr){const need=REISN[Math.max(1,baseTier(d))]||5;
+  h+=`<div class="semtrow"><span><b>${hx(d)}</b><small>${gangOf(d).n} · ${L[d]} / ${need} üye</small></span><span class="semtbar"><i style="width:${Math.round(L[d]/need*100)}%"></i></span></div>`;}}
+ if(netOn()){const others=Object.keys(DIST).filter(k=>DIST[k].owner&&DIST[k].owner!==me);
+  h+='<h3 style="margin-top:14px">DİĞER OYUNCULARIN SEMTLERİ</h3>';
+  if(!others.length)h+='<div class="sub">Şu an başka oyuncunun semti yok.</div>';
+  for(const d of others)h+=`<div class="semtrow"><span><b>${hx(d)}</b><small>${RISK[baseTier(d)].n.toLocaleLowerCase('tr-TR')}</small></span><span style="color:#7fd4ff">${hx(DIST[d].owner_name||'?')}</span></div>`;}
+ return h;};
+ACTS.semtBirak=b=>{const d=b.dataset.d;if(!mineD(d))return;if(!confirm(d+' bırakılsın mı? Haraç kesilir, çete yine saldırır.'))return;releaseD(d);toast(d+' bırakıldı.');openMenu('semtler');};
+
+let mm5T=0;HOOK.tick.push(dt=>{if(MODE!=='world')return;raidTick(dt);mm5T-=dt;if(mm5T<0){mm5T=0.5;chaseTick();semtHud();}
+ SEMT.gelirT-=dt;if(SEMT.gelirT<0){SEMT.gelirT=netOn()?180:120;gelirTick();}});
 
 // ---------------------------------------------------------------- başlangıç
 rpg();applyPerks();setTimeout(hudRpg,0);

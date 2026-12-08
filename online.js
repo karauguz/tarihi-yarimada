@@ -157,6 +157,11 @@ async function netMarketWithdraw(id){const rows=rpcOk(await NET.sb.from('listing
 async function netMarketCollect(){return rpcOk(await NET.sb.rpc('satis_tahsil'))||0;}
 async function netBossHit(dmg){return rpcOk(await NET.sb.rpc('boss_vur',{dmg:Math.round(dmg)}));}
 async function netBossClaim(){return rpcOk(await NET.sb.rpc('boss_odul'))||[];}
+// Semt hâkimiyeti: kurallar sunucuda (supabase/migrations/*_semt_hakimiyet.sql). Dönüşler {ok, hata}.
+async function netReis(did){return rpcOk(await NET.sb.rpc('reis_cikti',{did}));}
+async function netSemtAl(did){return rpcOk(await NET.sb.rpc('semt_al',{did}));}
+async function netSemtGelir(){return rpcOk(await NET.sb.rpc('semt_gelir'))||0;}
+async function netSemtBirak(did){return rpcOk(await NET.sb.rpc('semt_birak',{did}));}
 // Boss canı ve semt sahipleri tablo değişikliklerinden canlı izlenir.
 const WATCH={ch:null};
 async function netWatch(){
