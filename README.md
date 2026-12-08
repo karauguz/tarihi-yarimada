@@ -57,6 +57,14 @@ Oyun yayında: <https://karauguz.github.io/tarihi-yarimada/>
 - **Dünya bossu, Demir Yumruk Sadi:** her yarım saatin ilk 10 dakikasında (xx:00–xx:10, xx:30–xx:40) Karaköy Meydanı'nda belirir. 5 dakika önce uyarı gelir; üst ortadaki çubuğa tıklayınca yol gösterilir. Çevrimiçiyken bütün oyuncular aynı 6000 canlık havuzu eritir; yere serildiğinde hasar veren herkes katkısı kadar para (hasarın 1,5 katı, en çok ₺3000), deneyim ve nadir/efsane eşya alır. Çevrimdışıyken 1500 canlık havuzu tek başına eritirsin.
 - **Günlük görevler** (menüde GÜNLÜK): her gün herkes için aynı üç görev (ör. "orta riskli semtte 3 çete üyesi yen", "4 taksi seferi tamamla", "bossa 300 hasar ver"). Her biri para ve deneyim verir; üçü birden bitince nadir ya da efsane eşya.
 
+## Semt hâkimiyeti
+
+- **Reis:** riskli bir semtte çete üyelerini yen (düşük riskte 4, ortada 5, yüksekte 6). Sayı dolunca 👑 **reis** çıkar ve üstüne gelir. Reisi yenersen semt senin olur.
+- **Senin semtin:** oranın çetesi sana saldırmaz, semt güvenli bölge sayılır, haritada bayrakla görünür. Dakikada ₺2 **haraç** gelir (itibarın "mahallenin sevgilisi"yse ₺3, "azılı"ysa ₺1; en çok 8 saatlik birikim). Aynı anda en çok 3 semt.
+- **Baskın:** çete ara sıra semtini geri almaya gelir. HUD'da kırmızı ⚔ çipi çıkar (tıklayınca yol gösterir). 3 dakika içinde semte gidip saldırganları yenmezsen semti kaybedersin; yenersen para, deneyim ve itibar kazanırsın. Azılıysan baskınlar daha sık gelir.
+- **Çevrimiçi:** sahiplik sunucudadır ve herkes görür. Başka oyuncunun semtini de reisini yenerek alabilirsin; yeni alınan semt 10 dakika korumadadır. Bir oyuncu 10 dakikada en çok bir semt alır. Kurallar `supabase/migrations/20261208170000_semt_hakimiyet.sql`'de.
+- Menüde **SEMTLER** sekmesi: semtlerin, reise kalan sayaçlar ve diğer oyuncuların semtleri.
+
 Bu sistemler `mmo.js`'dedir ve çevrimdışı da çalışır; ilerleme kayda (`state.rpg`) yazılır.
 
 ## Kontroller
@@ -84,7 +92,7 @@ Dokunmatik ekranlarda ekran düğmeleri otomatik çıkar.
 | Dosya | İçerik |
 |---|---|
 | `index.html` | Oyunun kendisi (HTML + CSS + JS) |
-| `mmo.js` | Seviye, stat, eşya, tehlikeli semtler, çeteler, itibar, Kapalıçarşı, dünya bossu, günlük görevler |
+| `mmo.js` | Seviye, stat, eşya, tehlikeli semtler, çeteler, itibar, Kapalıçarşı, dünya bossu, günlük görevler, semt hâkimiyeti |
 | `online.js` | Çevrimiçi kısım: Google ile giriş, bulut kaydı, oyuncular, sohbet, oyuncu pazarı, boss canı (Supabase) |
 | `supabase/migrations/*.sql` | Sunucu şeması: tablolar, satır güvenliği, oyuncular arası işlemler |
 | `data.js` | Harita verisi (`window.MAPDATA`) — `tools/build_map.py` ile üretilir |
