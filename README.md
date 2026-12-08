@@ -28,6 +28,8 @@ Polis peşine düştüğünde (en az 1 yıldız) şarkı baştan çalar ve polis
 
 Başlık ekranındaki **Google ile giriş yap** düğmesiyle hesap açılır. Giriş yapınca kayıt hesaba yazılır (15 saniyede bir ve sekme kapanırken), başka cihazdan girince kaldığın yerden devam edilir. Giriş yapmadan misafir olarak oynamak da mümkün; o zaman kayıt yalnız tarayıcıda durur. Bu cihazda hesaba bağlı olmayan bir ilerleme varsa hangisiyle devam edileceği sorulur.
 
+Giriş yapan oyuncular aynı şehirde birbirini görür: konumlar saniyede beş kez yayınlanır, araçtaki oyuncu arabasıyla görünür, adı ve seviyesi başının üstünde yazar, mini haritada mavi noktadır. <kbd>O</kbd> ile herkese açık sohbet açılır. Menüdeki **ÇEVRİMİÇİ** sekmesi şehirdeki oyuncuları listeler; **İŞARETLE** ile yanına rota çizilir. Oyuncular birbirinin içinden geçer, çarpışma yoktur.
+
 Sunucu tarafı Supabase'tedir: tablolar, satır güvenliği (RLS) ve oyuncular arası işlemler (pazar, semt, boss) `supabase/migrations/` altındaki SQL dosyasında. İstemci kodu `online.js`'de.
 
 ### Google girişini açmak (proje yöneticisi, bir kez)
@@ -55,6 +57,7 @@ Oyun yayında: <https://karauguz.github.io/tarihi-yarimada/>
 | C | kamera: 3D → dönen 2D → klasik 2D |
 | F | kavga |
 | T | görev (taksi, kurye, polis, otobüs) |
+| O | sohbet (Google ile giriş yapınca) |
 | Fare sürükle | 3D'de kamerayı çevir |
 
 Dokunmatik ekranlarda ekran düğmeleri otomatik çıkar.
