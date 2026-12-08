@@ -86,3 +86,4 @@ Sivillerde tip, ilk kurulumda ağırlıklı rastgele seçilip `p.kt`'ye yazılı
 - **Yere düşme** yalnızca yatırılmış bekleme duruşu.
 - **Performans:** 150 m içinde ~143 iskeletli insan masaüstünde bir karede ~4,6 ms çizim tutuyor (310 bin üçgen, gölge dahil). Telefonda ölçülmedi.
 - **2D görünüm** prosedürel kalır (`drawPed`).
+- **Dövüş ekranında** bu tiplerin salon oyunu tarzı 2D sprite'ları kullanılır (`docs/dovus.md`).

@@ -1425,22 +1425,25 @@ let fight=null,fightIntro=null;const fq=[];
 function mkFighter(o){o=Object.fromEntries(Object.entries(o).filter(e=>e[1]!==undefined));return Object.assign({vx:0,st:100,state:'idle',t:0,atk:null,hitT:0,combo:0,comboT:0,dmgWin:0,dmgWinT:0,walk:0,fall:0,lvl:1,pants:[50,50,60],skin:[226,184,146],hair:[30,24,18],dmgMul:1,think:0,aiIn:{},react:0,bT:0,flash:0},o,{kickPref:o.kick?0.45:0.25,guard:o.guard?0.25:0});}
 function startFight(o){if(MODE!=='world'||fightIntro||player.car||player.anim)return;const p=o.ped;
  if(p){p.flee=0;p.a=Math.atan2(player.y-p.y,player.x-p.x);}
- fightIntro={t:0,o,x:p?p.x:player.x,y:p?p.y:player.y};for(const k in keys)keys[k]=false;}
+ fightIntro={t:0,o,x:p?p.x:player.x,y:p?p.y:player.y,seed:(rnd()*1e6)|0};for(const k in keys)keys[k]=false;
+ if(window.DOVUS){o.kt=DOVUS.tip(o,p);DOVUS.hazirla(['oyuncu',o.kt],DOVUS.sahneAdi({place:o.arena!=null?'arena':'street',night:DARK,seed:fightIntro.seed}));}}
 function tryFight(){if(MODE!=='world'||player.car||player.anim||fightIntro)return;let best=null,bd=2.6;
  for(const p of peds){if(p.down>0||p.quest||p.story)continue;const d=Math.hypot(p.x-player.x,p.y-player.y);if(d<bd){bd=d;best=p;}}
  if(!best){toast('Yakında kavga edecek kimse yok. Birine yaklaş (2-3 m).');return;}
  if(best.q||best.gang){}else if(best.cop)crime(2,'Polise saldırdın!');else crime(1,'Sokak kavgası çıkardın!',true);
  startFight({ped:best});}
-function enterFight(){const o=fightIntro.o,p=o.ped;fightIntro=null;let op;
+function enterFight(){const o=fightIntro.o,p=o.ped,seed=fightIntro.seed;fightIntro=null;let op;
  if(o.arena!=null){const A=OPP[o.arena];op={name:A.n,lvl:A.lvl,col:A.col,pants:A.pants,skin:A.skin,hair:A.hair,mus:A.mus,kick:A.kick,guard:A.guard};}
  else if(p.cop)op={name:'Polis Memuru',lvl:3,col:[30,50,110],pants:[25,35,70],hair:[25,35,80],guard:1};
  else if(p.gang)op={name:p.gang.n,lvl:p.gang.lvl,col:p.col,hair:p.hair,pants:[30,30,34],mus:p.gang.boss?1:0,kick:p.gang.kick,guard:p.gang.boss?1:0};
  else if(p.kaba)op={name:'Kabadayı '+pick(['Şükrü','Ramiz','Nuri','Cemil','Hüsnü','Rıfat']),lvl:3,col:p.col,mus:1,hair:p.hair,pants:[30,30,34]};
  else op={name:pick(['Sokak Serserisi','Huysuz Hamal','Sarhoş Dayı','Kavgacı Esnaf','Kapkaççı','Laf Atan Genç']),lvl:1+(rnd()<0.35?1:0),col:p.col,hair:p.hair,skin:pick([[228,186,150],[214,170,130],[200,150,110],[235,200,170]])};
+ const kt=o.kt||(window.DOVUS?DOVUS.tip(o,p):null);
+ if(kt&&o.arena==null&&p&&!p.cop&&!p.gang&&!p.kaba){const n=DOVUS.ad(kt);if(n)op.name=n;}
  if(o.named)op.name=o.named;if(o.lvl)op.lvl=o.lvl;const L=op.lvl;
- fight={t:0,arena:o.arena,ped:p,fx:[],shake:0,slow:1,over:0,result:null,place:o.arena!=null?'arena':'street',night:DARK,seed:(rnd()*1e6)|0,intro:1.7,camX:4.5,zoom:1,cheer:0,
-  me:mkFighter({x:3.4,face:1,hp:o.arena!=null?PERK.hp:Math.max(40,player.hp),hpMax:PERK.hp,dmgMul:PERK.dmg,stMul:PERK.st,name:'SEN',col:PLAYERLOOK.col.slice(),pants:[40,50,80],skin:[226,184,146],hair:[30,22,16]}),
-  en:mkFighter({x:5.6,face:-1,hp:80+L*14,hpMax:80+L*14,name:op.name,lvl:L,col:op.col,pants:op.pants,skin:op.skin,hair:op.hair,mus:op.mus,kick:op.kick,guard:op.guard,dmgMul:0.8+L*0.09,ai:1})};
+ fight={t:0,arena:o.arena,ped:p,fx:[],shake:0,slow:1,over:0,result:null,place:o.arena!=null?'arena':'street',night:DARK,seed,intro:1.7,camX:4.5,zoom:1,cheer:0,
+  me:mkFighter({x:3.4,face:1,hp:o.arena!=null?PERK.hp:Math.max(40,player.hp),hpMax:PERK.hp,dmgMul:PERK.dmg,stMul:PERK.st,name:'SEN',kt:'oyuncu',col:PLAYERLOOK.col.slice(),pants:[40,50,80],skin:[226,184,146],hair:[30,22,16]}),
+  en:mkFighter({x:5.6,face:-1,hp:80+L*14,hpMax:80+L*14,name:op.name,kt,lvl:L,col:op.col,pants:op.pants,skin:op.skin,hair:op.hair,mus:op.mus,kick:op.kick,guard:op.guard,dmgMul:0.8+L*0.09,ai:1})};
  MODE='fight';document.body.classList.add('fight');setTouchLabels();fq.length=0;tone([220,330],0.2,'square',0.05);}
 function fightKey(code){const a={KeyJ:'punch',KeyZ:'punch',KeyK:'kick',KeyX:'kick',KeyI:'kick',Space:'dodge'}[code];if(a)fq.push(a);}
 function fightPress(a){fq.push(a);}
@@ -1541,10 +1544,11 @@ function openArena(){const nx=state.arena||0;let h=`<h2>🥊 KASIMPAŞA YERALTI 
    +(done?`<div style="color:#4fd06a">✔ Yenildi</div><button class="btn dark" data-act="arenaFight" data-i="${i}" ${state.money<o.fee?'disabled':''}>RÖVANŞ (½ ödül)</button>`
    :cur?`<button class="btn" data-act="arenaFight" data-i="${i}" ${state.money<o.fee?'disabled':''}>DÖVÜŞ!</button>`:'<div style="color:#888;margin-top:6px">🔒 Önce öncekileri yen</div>')+'</div>';});
  h+='</div><button class="btn dark" data-act="close">ÇIK</button>';showScreen(h);
- scrEl.querySelectorAll('.fprev').forEach(cv=>{const o=OPP[+cv.dataset.i],x=cv.getContext('2d');x.fillStyle='#1a1512';x.fillRect(0,0,cv.width,cv.height);
+ const kartlar=()=>scrEl.querySelectorAll('.fprev').forEach(cv=>{const o=OPP[+cv.dataset.i],x=cv.getContext('2d');x.fillStyle='#1a1512';x.fillRect(0,0,cv.width,cv.height);
   const gr=x.createRadialGradient(cv.width/2,10,5,cv.width/2,40,120);gr.addColorStop(0,'rgba(255,200,120,0.35)');gr.addColorStop(1,'rgba(0,0,0,0)');x.fillStyle=gr;x.fillRect(0,0,cv.width,cv.height);
-  const f=mkFighter({x:0,face:1,hp:1,hpMax:1,name:o.n,col:o.col,pants:o.pants,skin:o.skin,hair:o.hair,mus:o.mus,lvl:o.lvl});if(+cv.dataset.i<nx){f.state='ko';f.fall=1;}
-  drawFighter(x,f,cv.width/2,cv.height-12,cv.height/2.25,1.3);});}
+  const f=mkFighter({x:0,face:1,hp:1,hpMax:1,name:o.n,kt:window.DOVUS?DOVUS.ARENA[+cv.dataset.i]:null,col:o.col,pants:o.pants,skin:o.skin,hair:o.hair,mus:o.mus,lvl:o.lvl});if(+cv.dataset.i<nx){f.state='ko';f.fall=1;}
+  drawFighter(x,f,cv.width/2,cv.height-12,cv.height/2.25,1.3);});
+ kartlar();if(window.DOVUS)DOVUS.hazirla(DOVUS.ARENA,'arena').then(kartlar);}
 
 // ---- dövüş çizimi
 function fpose(f,t){const P={lean:0.08,hy:Math.sin(t*4+f.x*3)*0.012,hd:0,fa:[0.6,2.0],ba:[0.35,2.3],fl:[0.32,-0.25],bl:[-0.32,-0.12]};const s=f.state;
@@ -1560,7 +1564,7 @@ function fpose(f,t){const P={lean:0.08,hy:Math.sin(t*4+f.x*3)*0.012,hd:0,fa:[0.6
   else if(A.k==='upper'){P.hy-=wd*0.12;P.fa=[lerp(0.6,2.5,ext)-wd*0.5,lerp(2.0,0.5,ext)-wd*0.6];P.lean=0.05-wd*0.1+ext*0.05;}
   else{P.lean=-0.12-ext*0.2;P.fl=[lerp(0.32,1.55,ext)+wd*0.6,lerp(-0.25,0,ext)-wd*1.5];P.bl=[-0.15,-0.05];P.fa=[0.9,1.6];P.ba=[-0.3,1.2];}}
  return P;}
-function drawFighter(c2,f,px,gy,s,t){
+function drawFighter(c2,f,px,gy,s,t){if(window.DOVUS&&DOVUS.ciz(c2,f,px,gy,s,t||T))return;
  const P=fpose(f,t||T),fc=f.face,lit=f.flash>0;
  c2.save();c2.translate(px,gy);if(f.fall>0)c2.rotate(-fc*f.fall*Math.PI/2*0.96);
  const X=v=>v*fc*s,Y=v=>-v*s;
@@ -1582,7 +1586,7 @@ function drawFighter(c2,f,px,gy,s,t){
  arm(P.fa,1);
  c2.restore();}
 const SIGNS=['BAKKAL','BERBER','ÇAY OCAĞI','KEBAPÇI','LOKANTA','EMLAK','KUYUMCU','BÜFE','TERZİ','SİMİTÇİ','NALBUR','ECZANE','KUNDURACI','TÜTÜNCÜ','KIRAATHANE','BALIKÇI'];
-function drawFightBG(F,s,gy,sx){const night=F.night>0.45,sd=F.seed,L=k=>W/2-F.camX*s*k+sx*k;
+function drawFightBG(F,s,gy,sx){if(window.DOVUS&&DOVUS.arka(F,s,gy,sx))return;const night=F.night>0.45,sd=F.seed,L=k=>W/2-F.camX*s*k+sx*k;
  if(F.place==='arena'){
   g.fillStyle='#120f0e';g.fillRect(0,0,W,H);
   const o=L(0.5),bw=s*0.55,bh=s*0.24,top=gy-s*1.0;
@@ -1647,7 +1651,9 @@ function renderFight(){const F=fight;if(!F)return;g.setTransform(DPR,0,0,DPR,0,0
   else{g.globalAlpha=1-k*k;g.font=`900 ${Math.round(s*0.3*(1+0.3*(1-k)))}px Impact,sans-serif`;g.textAlign='center';g.lineWidth=5;g.strokeStyle='#000';g.fillStyle=e.c;const y=Y(e.y+k*0.4);g.strokeText(e.s,X(e.x),y);g.fillText(e.s,X(e.x),y);}
   g.restore();}
  // HUD
- const bw=Math.min(W*0.38,360),m=16,top=isTouch?14:18;
+ const pb=window.DOVUS?(isTouch?40:48):0,bw=Math.min(W*0.38-pb,360),m=16+(pb?pb+8:0),top=isTouch?14:18;
+ if(pb)for(const[f,x,ay]of[[F.me,16,0],[F.en,W-16-pb,1]]){g.fillStyle='rgba(0,0,0,0.65)';g.fillRect(x-3,top-3,pb+6,pb+6);g.fillStyle='#2a1a14';g.fillRect(x,top,pb,pb);
+  if(DOVUS.portre(g,f.kt,x,top,pb,ay)&&f.flash>0){g.fillStyle='rgba(255,255,255,0.5)';g.fillRect(x,top,pb,pb);}g.strokeStyle=f.hp/f.hpMax<0.25?'#e64a3c':'#ffd84a';g.lineWidth=2;g.strokeRect(x,top,pb,pb);}
  const bar=(x,f,right)=>{const hp=clamp(f.hp/f.hpMax,0,1),st=f.st/100;g.fillStyle='rgba(0,0,0,0.65)';g.fillRect(x-3,top-3,bw+6,36);
   g.fillStyle='#4a0d0d';g.fillRect(x,top,bw,18);g.fillStyle=hp>0.5?'#ffd84a':hp>0.25?'#ff9a2a':'#e64a3c';const w=bw*hp;g.fillRect(right?x+bw-w:x,top,w,18);
   g.fillStyle='#14222e';g.fillRect(x,top+22,bw,7);g.fillStyle=f.st<20?'#e8a041':'#41b0e8';const w2=bw*st;g.fillRect(right?x+bw-w2:x,top+22,w2,7);
@@ -2695,5 +2701,6 @@ setTimeout(()=>{try{init();}catch(e){document.getElementById('loading').innerHTM
 <script src="levhalar.js" charset="utf-8"></script>
 <script src="araclar.js" charset="utf-8"></script>
 <script src="karakterler.js" charset="utf-8"></script>
+<script src="dovus.js" charset="utf-8"></script>
 </body>
 </html>

@@ -101,10 +101,12 @@ Dokunmatik ekranlarda ekran düğmeleri otomatik çıkar.
 | `levhalar.js` | Trafik levhaları, yön panoları, zebra ve dur çizgileri: yol grafiğinden yerleşim, 2D simge, 3D model |
 | `araclar.js` | Türk sokak arabalarının 3D modelleri: ihtiyaç anında yükleme, boya maskesiyle renklendirme, dönen ve kırılan tekerlekler, far/stop, tepe lambası ve taksi/dolmuş tabelası (bkz. `docs/araclar.md`) |
 | `karakterler.js` | Oyuncu ve yayaların iskeletli 3D modelleri: dokuz Türk sokak tipi (kara çarşaflı dahil), yola göre ilerleyen yürüme/koşu, bekleme, klip geçişleri, beyaz giysiye renk (bkz. `docs/karakterler.md`) |
+| `dovus.js` | Dövüş ekranının görselleri: karakter tiplerinin salon dövüş oyunu tarzında 2D sprite'ları (12 kare), gerçekçi İstanbul sahneleri, HUD'da yüz portresi; yüklenmeyen görselin yerine eski çizim (bkz. `docs/dovus.md`) |
 | `assets/ui/` | Arayüz görselleri: logo, kapak, yükleme sahneleri, simgeler (Higgsfield · GPT Image 2.6, Nano Banana 2.1) |
 | `assets/levhalar.json` | Levha ve direk modelleri — `tools/blender/levhalar.py` ile Blender'da üretilir |
 | `assets/araclar/` | Araç modelleri (`<ad>.json`) ve dokuları (`<ad>.jpg`): Higgsfield referans karesi → Meshy (doğrudan) image-to-3D → `tools/blender/araclar.py`; İETT otobüsü dahil |
 | `assets/karakterler/` | Karakter modelleri (`<ad>.json`: mesh, deri ağırlıkları, kemikler, klipler) ve dokuları: Higgsfield'da üç açıdan T duruşu → Meshy multi-image + rig → `tools/blender/karakterler.py` |
+| `assets/dovus/` | Dövüşçü atlasları (`<tip>.webp`, kare kutuları `kareler.json`) ve sahneler (`sahne_<ad>.jpg`): Higgsfield'da 4×3 saydam sprite sayfası → `tools/dovus/sprite_kes.ps1` |
 | `supabase/migrations/*.sql` | Sunucu şeması: tablolar, satır güvenliği, oyuncular arası işlemler |
 | `data.js` | Harita verisi (`window.MAPDATA`) — `tools/build_map.py` ile üretilir |
 | `tools/build_map.py` | OSM ham verisini `data.js`'e çeviren betik |
@@ -145,6 +147,16 @@ blender -b -P tools/blender/karakterler.py -- <glb klasörü> assets/karakterler
 ```
 
 Yeni tip eklemenin adımları `.claude/skills/karakter-modeli/SKILL.md`, tipler ve kaynakları `docs/karakterler.md` içinde.
+
+### Dövüş görsellerini yeniden üretmek
+
+Higgsfield'ın 4×3 saydam sprite sayfasını atlasa çevirmek için (Windows, PowerShell):
+
+```powershell
+./tools/dovus/sprite_kes.ps1 kes <sayfa.png> <atlas.png> <kareler.json> 360
+```
+
+Atlas tarayıcıda WebP'ye çevrilir, kare kutuları `assets/dovus/kareler.json`'a eklenir. Komutlar, kareler, sahneler ve iş kimlikleri `docs/dovus.md`, adımlar `.claude/skills/dovus-sprite/SKILL.md` içinde.
 
 ## Birlikte geliştirme
 
