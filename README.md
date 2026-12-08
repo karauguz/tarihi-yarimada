@@ -22,7 +22,7 @@ Konuşmalarda <kbd>E</kbd> / <kbd>Enter</kbd> / <kbd>Space</kbd> ya da dokunma i
 
 ## Kovalamaca müziği
 
-Polis peşine düştüğünde (en az 1 yıldız) `CHASE_SONG` sabitindeki ses dosyası baştan çalar; şarkı çalarken polis sirenleri susar. Polis izini kaybedince şarkı kısılarak durur. Dosya `index.html` ile aynı klasörde olmalı; yoksa oyun sessiz devam eder. Telifli müzik dosyalarını depoya eklemeyin.
+Polis peşine düştüğünde (en az 1 yıldız) şarkı baştan çalar ve polis sirenleri susar; polis izini kaybedince şarkı kısılarak durur. Önce `index.html`'in yanındaki `CHASE_SONG` dosyasına bakılır; bulunamazsa şarkı YouTube'un resmî oynatıcısıyla (`CHASE_YT` video kimliği) çalar ve oynatıcı kovalamaca boyunca sol altta görünür. YouTube için internet gerekir. Telifli müzik dosyalarını depoya eklemeyin.
 
 ## Kontroller
 
