@@ -105,15 +105,22 @@ ACTS.netNameCancel=()=>{NET.naming=false;netTitle();};
 ACTS.netNameSave=async()=>{const i=$('netname'),e=$('netnerr'),n=(i.value||'').replace(/\s+/g,' ').trim();
  if(n.length<2||n.length>20){e.textContent='Ad 2 ile 20 harf arasında olmalı.';i.focus();return;}
  const{error}=await NET.sb.from('profiles').update({name:n,updated_at:new Date().toISOString()}).eq('id',NET.user.id);
- if(error){e.textContent='Kaydedilemedi: '+error.message;return;}
+ if(error){e.textContent=error.code==='23505'?'Bu ad başka bir oyuncuda. Başka bir ad seç.':'Kaydedilemedi: '+error.message;i.focus();return;}
  NET.prof.name=n;NET.naming=false;netTitle();netHooks();toast('Adın artık: '+n,'good');};
 addEventListener('keydown',e=>{if(e.target&&e.target.id==='netname'){e.stopPropagation();if(e.key==='Enter')ACTS.netNameSave();if(e.key==='Escape')ACTS.netNameCancel();}},true);
 
 
 // =============================================================== çok oyunculu: diğer oyuncular, sohbet
-// "dunya" özel kanalı: varlık (kim çevrimiçi), saniyede 5 konum yayını ve sohbet. Oyuncular arasında çarpışma yok.
+// Realtime yayınında gönderen doğrulanmaz; kimlik bu yüzden kanalın adından gelir
+// (supabase/migrations/*_sohbet_guvenligi.sql):
+//   dunya        : varlık, kim bağlı. Anahtarı istemci yazar, yalnız ipucudur.
+//   oyuncu:<id>  : o oyuncunun saniyede 5 konum yayını. Yalnız sahibi yayınlayabilir.
+//   sohbet       : yalnız sunucu yayınlar (sohbet_yaz); ad ve itibar profilden okunur.
+// Ad, seviye, itibar ve görünüş profiller tablosundan okunur. Bir oyuncu, profili bulunup kendi kanalından
+// konum gelince görünür; sahte varlık anahtarı kimseyi şehre sokamaz. Oyuncular arasında çarpışma yok.
 const OTHERS=new Map(),MP3=new Map();
-const MP={ch:null,joined:false,synced:false,last:null,lastT:0,log:[],lastChat:0,open:false,uiT:0};
+const MP={ch:null,me:null,chat:null,subs:new Map(),joined:false,synced:false,last:null,lastT:0,log:[],lastChat:0,open:false,uiT:0};
+const MPMAX=40,UUID=/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
 const LOOKS=[[220,40,40],[40,90,190],[30,140,80],[230,150,30],[140,60,170],[30,160,170],[235,235,230],[40,40,44],[200,90,140],[120,80,50]];
 const HAIRS=[[30,22,16],[20,20,20],[90,60,30],[180,180,170],[200,40,60],[230,200,120]];
 const kcol=k=>k<=-60?'#e64a3c':k<=-20?'#ff8c1e':k>=30?'#4fd06a':'#f4efe4';
@@ -121,27 +128,40 @@ function hashId(id){let h=0;for(const ch of String(id))h=(h*31+ch.charCodeAt(0))
 function lookOf(id,look){const h=hashId(id);return{c:(look&&look.c)||LOOKS[h%LOOKS.length],h:(look&&look.h)||HAIRS[(h>>4)%HAIRS.length]};}
 function myLvl(){return(state.rpg&&state.rpg.lvl)||1;}
 function myKarma(){return(state.rpg&&state.rpg.karma)||0;}
-function mpMe(){const L=lookOf(NET.user.id,NET.prof&&NET.prof.look);return{n:NET.prof?NET.prof.name:'Yolcu',l:(NET.prof&&NET.prof.level)||1,k:myKarma(),c:L.c,h:L.h};}
 function applyLook(){if(!netOn())return;const L=lookOf(NET.user.id,NET.prof&&NET.prof.look);PLAYERLOOK.col=L.c.slice();PLAYERLOOK.hair=L.h.slice();delete PLAYERLOOK.cs;delete PLAYERLOOK.hs;
  if(typeof R3!=='undefined'&&R3&&R3.player){R3.scene.remove(R3.player);R3.player=null;}}
+async function rtAuth(){try{const{data}=await NET.sb.auth.getSession();if(data.session)await NET.sb.realtime.setAuth(data.session.access_token);}catch(e){console.warn(e);}}
+const priv=(o={})=>({config:{private:true,...o}});
+async function mpDrop(){for(const ch of[MP.ch,MP.me,MP.chat,...MP.subs.values()])if(ch)try{await NET.sb.removeChannel(ch);}catch(e){}
+ MP.ch=MP.me=MP.chat=null;MP.subs.clear();}
 async function mpJoin(){
- if(MP.ch){try{await NET.sb.removeChannel(MP.ch);}catch(e){}MP.ch=null;}
- MP.joined=MP.synced=false;OTHERS.clear();mpUI();
- if(!netOn())return;applyLook();
- try{const{data}=await NET.sb.auth.getSession();if(data.session)await NET.sb.realtime.setAuth(data.session.access_token);}catch(e){console.warn(e);}
- const ch=NET.sb.channel('dunya',{config:{private:true,presence:{key:NET.user.id},broadcast:{self:false}}});
- ch.on('presence',{event:'sync'},()=>{const ps=ch.presenceState(),seen=new Set();
-   for(const id in ps){if(id===NET.user.id)continue;const m=ps[id][0]||{};seen.add(id);const o=mpGet(id);o.n=m.n||'?';o.l=m.l||1;o.k=m.k||0;
-    if(m.c&&String(m.c)!==String(o.c)){o.c=m.c;o.look.col=m.c;delete o.look.cs;o.rebuild=1;}if(m.h){o.look.hair=m.h;delete o.look.hs;}}
-   for(const id of[...OTHERS.keys()])if(!seen.has(id))OTHERS.delete(id);MP.synced=true;mpUI();})
-  .on('presence',{event:'join'},({key,newPresences})=>{if(MP.synced&&key!==NET.user.id&&newPresences[0])mpSys((newPresences[0].n||'Biri')+' şehre geldi.');})
-  .on('presence',{event:'leave'},({key,leftPresences})=>{if(key!==NET.user.id&&leftPresences[0])mpSys((leftPresences[0].n||'Biri')+' ayrıldı.');})
-  .on('broadcast',{event:'p'},({payload})=>mpPos(payload))
-  .on('broadcast',{event:'c'},({payload})=>mpChatIn(payload))
-  .subscribe(async st=>{if(st==='SUBSCRIBED'){MP.joined=true;await ch.track(mpMe());mpUI();MP.last=null;}
-   else if(st==='CHANNEL_ERROR'||st==='TIMED_OUT'||st==='CLOSED'){MP.joined=false;mpUI();if(st!=='CLOSED')console.warn('dunya kanalı:',st);}});
+ await mpDrop();MP.joined=MP.synced=false;OTHERS.clear();mpUI();
+ if(!netOn())return;applyLook();await rtAuth();
+ MP.me=NET.sb.channel('oyuncu:'+NET.user.id,priv({broadcast:{self:false}})).subscribe(st=>{
+  if(st==='SUBSCRIBED'){MP.joined=true;MP.last=null;mpUI();}
+  else if(st==='CHANNEL_ERROR'||st==='TIMED_OUT'||st==='CLOSED'){MP.joined=false;mpUI();if(st!=='CLOSED')console.warn('konum kanalı:',st);}});
+ MP.chat=NET.sb.channel('sohbet',priv()).on('broadcast',{event:'c'},({payload})=>mpChatIn(payload)).subscribe();
+ const ch=NET.sb.channel('dunya',priv({presence:{key:NET.user.id}}));
+ ch.on('presence',{event:'sync'},()=>mpFollow(Object.keys(ch.presenceState())))
+  .subscribe(async st=>{if(st==='SUBSCRIBED')await ch.track({v:2});else if(st==='CHANNEL_ERROR'||st==='TIMED_OUT')console.warn('dunya kanalı:',st);});
  MP.ch=ch;}
-function mpRetrack(){if(MP.joined)MP.ch.track(mpMe());}
+// Varlık listesindeki her oyuncunun kendi konum kanalı dinlenir (en çok MPMAX kişi).
+function mpFollow(keys){const me=NET.user&&NET.user.id,ids=keys.filter(id=>id!==me&&UUID.test(id)).slice(0,MPMAX),want=new Set(ids);
+ for(const[id,ch]of MP.subs)if(!want.has(id)){NET.sb.removeChannel(ch).catch(()=>{});MP.subs.delete(id);
+  const o=OTHERS.get(id);if(o&&o.told)mpSys(o.n+' ayrıldı.');OTHERS.delete(id);}
+ const yeni=ids.filter(id=>!MP.subs.has(id));
+ for(const id of yeni){mpGet(id).quiet=!MP.synced;
+  MP.subs.set(id,NET.sb.channel('oyuncu:'+id,priv()).on('broadcast',{event:'p'},({payload})=>mpPos(id,payload)).subscribe());}
+ MP.synced=true;mpProfiles(yeni);mpUI();}
+async function mpProfiles(ids){if(!ids.length)return;
+ const{data,error}=await NET.sb.from('profiles').select('id,name,level,karma,look').in('id',ids);
+ if(error){console.warn('profiller',error);return;}
+ for(const p of data||[]){const o=OTHERS.get(p.id);if(!o)continue;o.n=p.name;o.l=p.level||1;o.k=p.karma||0;
+  const L=lookOf(p.id,p.look);if(String(L.c)!==String(o.c)){o.c=L.c;o.look.col=L.c.slice();delete o.look.cs;o.rebuild=1;}
+  o.look.hair=L.h.slice();delete o.look.hs;o.named=1;mpAnnounce(o);}}
+setInterval(()=>{if(MP.subs.size)mpProfiles([...MP.subs.keys()]);},60000); // seviye, itibar, ad değişiklikleri
+function mpAnnounce(o){if(o.told||!o.named||!o.seen)return;o.told=1;if(!o.quiet)mpSys(o.n+' şehre geldi.');mpUI();}
+const mpCount=()=>{let n=0;for(const o of OTHERS.values())if(o.told)n++;return n;};
 // Seviye ve itibar değişince profil (sıralama, diğer oyuncuların gördüğü etiket) güncellenir.
 // Profile doğrudan yazılamaz: sunucu profil_bildir ile seviyeye hız sınırı koyar (2 dakikada bir seviye, en çok 30 birikim).
 // Başkalarına sunucunun kabul ettiği seviye görünür; geride kalan kısım sonraki bildirimlerde yetişir.
@@ -149,7 +169,7 @@ const profBehind=()=>netOn()&&NET.prof&&(NET.prof.level!==myLvl()||NET.prof.karm
 let profT=0;function netProfileSync(){if(!netOn())return;clearTimeout(profT);profT=setTimeout(async()=>{
  const{data,error}=await NET.sb.rpc('profil_bildir',{p_seviye:myLvl(),p_karma:Math.round(myKarma())});
  if(error){console.warn('profil',error);return;}if(!data||!NET.prof)return;
- const ch=NET.prof.level!==data.level;NET.prof.level=data.level;NET.prof.karma=data.karma;if(ch)mpRetrack();},2500);}
+ NET.prof.level=data.level;NET.prof.karma=data.karma;},2500);}
 NET.hooks.push(()=>{if(profBehind())netProfileSync();});
 setInterval(()=>{if(profBehind())netProfileSync();},120000);
 NET.hooks.push(mpJoin);
@@ -181,23 +201,25 @@ async function netSemtBirak(did){return rpcOk(await NET.sb.rpc('semt_birak',{did
 const WATCH={ch:null};
 async function netWatch(){
  if(WATCH.ch){try{await NET.sb.removeChannel(WATCH.ch);}catch(e){}WATCH.ch=null;}
- if(!netOn())return;
+ if(!netOn())return;await rtAuth();
  try{const{data}=await NET.sb.from('boss').select('*').eq('id',1).maybeSingle();if(data&&window.bossRow)bossRow(data);}catch(e){console.warn(e);}
  netBossClaim().then(l=>{if(l.length&&window.bossPay)bossPay(l);}).catch(e=>console.warn(e)); // kaçırılan boss ödülleri
  try{const{data}=await NET.sb.from('districts').select('*');if(data&&window.districtRows)districtRows(data);}catch(e){console.warn(e);}
- WATCH.ch=NET.sb.channel('tablolar')
+ WATCH.ch=NET.sb.channel('tablolar',priv())
   .on('postgres_changes',{event:'UPDATE',schema:'public',table:'boss'},({new:row})=>{if(window.bossRow)bossRow(row);})
   .on('postgres_changes',{event:'*',schema:'public',table:'districts'},({new:row})=>{if(row&&row.id&&window.districtRows)districtRows([row]);})
   .subscribe();}
 NET.hooks.push(netWatch);
 function mpGet(id){let o=OTHERS.get(id);if(!o){const L=lookOf(id);o={id,n:'?',l:1,k:0,c:L.c,x:0,y:0,a:0,tx:0,ty:0,ta:0,s:0,m:'',car:null,z:0,seen:0,vis:false,fresh:true,
   look:{x:0,y:0,a:0,step:0,col:L.c.slice(),hair:L.h.slice(),down:0}};OTHERS.set(id,o);}return o;}
-function mpPos(p){if(!p||!p.i||p.i===(NET.user&&NET.user.id))return;const o=mpGet(p.i);
- o.tx=+p.x||0;o.ty=+p.y||0;o.ta=+p.a||0;o.s=+p.s||0;o.z=p.z?1:0;o.seen=performance.now();
+// Kimlik kanal adından gelir (yalnız sahibi o kanala yayın yapabilir); yayının içindeki alanlar yalnız konumdur.
+function mpPos(id,p){const o=OTHERS.get(id);if(!o||!p)return;const x=+p.x,y=+p.y;if(!isFinite(x)||!isFinite(y))return;
+ o.tx=x;o.ty=y;o.ta=+p.a||0;o.s=Math.min(60,Math.abs(+p.s||0));o.z=p.z?1:0;o.seen=performance.now();
  if(o.fresh){o.x=o.tx;o.y=o.ty;o.a=o.ta;o.fresh=false;}
- const m=MODELS[p.m]?p.m:'';if(m!==o.m||(m&&p.o&&String(p.o)!==String(o.car&&o.car.col))){o.m=m;o.car=m?mkCar(o.x,o.y,o.a,m):null;if(o.car&&Array.isArray(p.o))o.car.col=p.o.slice(0,3);o.rebuild=1;}}
+ const m=MODELS[p.m]?p.m:'';if(m!==o.m||(m&&p.o&&String(p.o)!==String(o.car&&o.car.col))){o.m=m;o.car=m?mkCar(o.x,o.y,o.a,m):null;if(o.car&&Array.isArray(p.o))o.car.col=p.o.slice(0,3);o.rebuild=1;}
+ mpAnnounce(o);}
 function mpTick(dt){const now=performance.now();if(!OTHERS.size)return;const k=Math.min(1,dt*7);
- for(const o of OTHERS.values()){o.vis=now-o.seen<7000;if(!o.vis)continue;
+ for(const o of OTHERS.values()){o.vis=!!o.told&&now-o.seen<7000;if(!o.vis)continue;
   if(Math.hypot(o.tx-o.x,o.ty-o.y)>60){o.x=o.tx;o.y=o.ty;}else{o.x+=(o.tx-o.x)*k;o.y+=(o.ty-o.y)*k;}o.a+=angDiff(o.ta,o.a)*k;
   const L=o.look;L.x=o.x;L.y=o.y;L.a=o.a;L.step+=(o.m?0:o.s)*dt;
   if(o.car){const c=o.car;c.x=o.x;c.y=o.y;c.a=o.a;c.vx=Math.cos(o.a)*o.s;c.vy=Math.sin(o.a)*o.s;}}}
@@ -206,8 +228,8 @@ setInterval(()=>{if(!MP.joined||MODE==='title'||MODE==='loading')return;const c=
  const x=+(c?c.x:player.x).toFixed(1),y=+(c?c.y:player.y).toFixed(1),a=+(c?c.a:player.a).toFixed(2),m=c?c.mk:'',z=MODE==='fight'?1:0,L=MP.last;
  if(L&&L.m===m&&L.z===z&&Math.abs(L.x-x)<0.05&&Math.abs(L.y-y)<0.05&&Math.abs(L.a-a)<0.04&&dt<2.5)return;
  const s=c?Math.hypot(c.vx,c.vy):L&&dt<1?Math.min(9,Math.hypot(x-L.x,y-L.y)/dt):0;
- const p={i:NET.user.id,x,y,a,s:+s.toFixed(1),m,z};if(c)p.o=c.col;
- MP.ch.send({type:'broadcast',event:'p',payload:p});MP.last=p;MP.lastT=now;},200);
+ const p={x,y,a,s:+s.toFixed(1),m,z};if(c)p.o=c.col;
+ MP.me.send({type:'broadcast',event:'p',payload:p});MP.last=p;MP.lastT=now;},200);
 
 // ---- çizim: 2D (ressam sıralamasına katılır), 3D, isim etiketleri, mini harita
 HOOK.dyn.push(dyn=>{for(const o of OTHERS.values()){if(!o.vis)continue;if(o.car)dyn(o.x,o.y,o.car.L/2+1,drawCar,o.car);else dyn(o.x,o.y,1,mpDrawPed,o);}});
@@ -253,14 +275,16 @@ body.touch #chat{bottom:auto;top:200px;width:calc(55% - 20px)}
  inp.addEventListener('keydown',e=>{e.stopPropagation();if(e.key==='Enter'){chatSend(inp.value);inp.value='';chatClose();e.preventDefault();}else if(e.key==='Escape'){inp.value='';chatClose();}},true);
  inp.addEventListener('keyup',e=>e.stopPropagation());inp.addEventListener('blur',()=>setTimeout(chatClose,0));})();
 function mpUI(){const hn=$('hNet');if(!hn)return;const on=netOn();hn.style.display=on?'':'none';
- if(on)hn.innerHTML=MP.joined?'🌐 <b>'+(OTHERS.size+1)+'</b> çevrimiçi':'🌐 bağlanıyor…';$('tbO').style.display=on?'':'none';}
+ if(on)hn.innerHTML=MP.joined?'🌐 <b>'+(mpCount()+1)+'</b> çevrimiçi':'🌐 bağlanıyor…';$('tbO').style.display=on?'':'none';}
 function chatOpen(){if(!netOn()){toast('Sohbet için başlık ekranından Google ile giriş yap.');return;}if(MODE!=='world')return;
  for(const k in keys)keys[k]=false;MP.open=true;$('chat').classList.add('open');const i=$('chatin');i.focus();}
 function chatClose(){MP.open=false;$('chat').classList.remove('open');const i=$('chatin');if(document.activeElement===i)i.blur();}
-function chatSend(t){t=String(t||'').replace(/\s+/g,' ').trim().slice(0,120);if(!t||!MP.joined)return;const now=performance.now();
- if(now-MP.lastChat<1200){mpSys('Biraz yavaş: saniyede bir mesaj.');return;}MP.lastChat=now;
- const p={i:NET.user.id,n:NET.prof.name,t,k:myKarma()};MP.ch.send({type:'broadcast',event:'c',payload:p});mpChatIn(p,true);}
-function mpChatIn(p,mine){if(!p||!p.t)return;MP.log.push({n:String(p.n||'?').slice(0,24),t:String(p.t).slice(0,120),k:+p.k||0,me:!!mine,at:performance.now()});chatRender();
+// Mesajı sunucu yayınlar (sohbet_yaz): adı ve itibarı profilden okur, hızı sınırlar. Kendi mesajın da yayından gelir.
+async function chatSend(t){t=String(t||'').replace(/\s+/g,' ').trim().slice(0,120);if(!t||!netOn())return;const now=performance.now();
+ if(now-MP.lastChat<1000){mpSys('Biraz yavaş: saniyede bir mesaj.');return;}MP.lastChat=now;
+ try{const r=rpcOk(await NET.sb.rpc('sohbet_yaz',{metin:t}));if(r&&!r.ok)mpSys(r.hata||'Mesaj gönderilemedi.');}
+ catch(e){mpSys('Mesaj gönderilemedi: '+e.message);}}
+function mpChatIn(p){if(!p||!p.t)return;const mine=!!(NET.user&&p.i===NET.user.id);MP.log.push({n:String(p.n||'?').slice(0,24),t:String(p.t).slice(0,120),k:+p.k||0,me:!!mine,at:performance.now()});chatRender();
  if(!mine&&MODE==='world')tone([1200],0.06,'sine',0.03);}
 function mpSys(t){MP.log.push({sys:1,t,at:performance.now()});chatRender();}
 function chatRender(){while(MP.log.length>40)MP.log.shift();const el=$('chatlog');if(!el)return;el.innerHTML='';
@@ -268,7 +292,7 @@ function chatRender(){while(MP.log.length>40)MP.log.shift();const el=$('chatlog'
   else{const b=document.createElement('b');b.style.color=m.me?'#7fd4ff':kcol(m.k);b.textContent=m.n;d.append(b,document.createTextNode(m.t));}
   d.dataset.at=m.at;el.appendChild(d);}}
 setInterval(()=>{const now=performance.now();for(const d of document.querySelectorAll('#chatlog div'))d.classList.toggle('old',now-(+d.dataset.at)>14000);
- if(MP.joined){const n=OTHERS.size+1,hn=$('hNet');if(hn&&hn.dataset.n!=n){hn.dataset.n=n;mpUI();}}},500);
+ if(MP.joined){const n=mpCount()+1,hn=$('hNet');if(hn&&hn.dataset.n!=n){hn.dataset.n=n;mpUI();}}},500);
 HOOK.key.push(code=>{if(code==='KeyO')chatOpen();});
 
 // ---- menü: ÇEVRİMİÇİ sekmesi
@@ -276,11 +300,11 @@ HOOK.tabs.push(['online','ÇEVRİMİÇİ']);
 HOOK.tab.online=()=>{const row=(a,b)=>`<div class="row"><span>${a}</span><span>${b}</span></div>`;
  if(!netOn())return '<p>Diğer oyuncuları görmek ve sohbet etmek için başlık ekranından <b>Google ile giriş yap</b>.</p>'+(NET.google===false?'<div class="sub">Google ile giriş henüz açılmadı.</div>':'');
  const zoneOf=(x,y)=>{let b=null,bd=1e9;for(const d of DISTRICTS){const dd=Math.hypot(d.x-x,d.y-y);if(dd<bd){bd=dd;b=d;}}return b?b.n:'';};
- let h=`<div class="sub">${MP.joined?'Şehirde '+(OTHERS.size+1)+' oyuncu var.':'Sunucuya bağlanılıyor…'} Sohbet: <kbd>O</kbd>. Birine gitmek için İŞARETLE'ye bas.</div>`;
+ let h=`<div class="sub">${MP.joined?'Şehirde '+(mpCount()+1)+' oyuncu var.':'Sunucuya bağlanılıyor…'} Sohbet: <kbd>O</kbd>. Birine gitmek için İŞARETLE'ye bas.</div>`;
  h+=row(`<b style="color:#7fd4ff">${esc(NET.prof.name)}</b> (sen) · Sv.${myLvl()}`,esc(zoneOf(player.x,player.y)));
- for(const o of OTHERS.values()){const d=Math.round(Math.hypot(o.x-player.x,o.y-player.y));
+ for(const o of OTHERS.values()){if(!o.told)continue;const d=Math.round(Math.hypot(o.x-player.x,o.y-player.y));
   h+=`<div class="row"><span><b style="color:${kcol(o.k)}">${esc(o.n)}</b> · Sv.${o.l}${o.z?' · ⚔ kavgada':''}<br><small style="color:#aab">${o.vis?esc(zoneOf(o.x,o.y))+' · '+d+' m':'konumu bekleniyor'}</small></span>${o.vis?`<button class="btn dark" data-act="wp" data-x="${o.x|0}" data-y="${o.y|0}">📍 İŞARETLE</button>`:''}</div>`;}
- if(!OTHERS.size)h+='<p>Şu an şehirde senden başka kimse yok. Arkadaşına oyunun adresini gönder: <b>karauguz.github.io/tarihi-yarimada</b></p>';
+ if(!mpCount())h+='<p>Şu an şehirde senden başka kimse yok. Arkadaşına oyunun adresini gönder: <b>karauguz.github.io/tarihi-yarimada</b></p>';
  return h;};
 
 netLoad();

@@ -1,6 +1,6 @@
 # Sunucu sınırı: neyi tarayıcı tutar, neyi sunucu
 
-Migration'lar: `supabase/migrations/20261208170000_semt_hakimiyet.sql` (açık 5) ve `supabase/migrations/20261208180000_sunucu_otoritesi.sql` (açık 1–4). Açık 6 henüz kapalı değil.
+Migration'lar: `supabase/migrations/20261208170000_semt_hakimiyet.sql` (açık 5), `supabase/migrations/20261208180000_sunucu_otoritesi.sql` (açık 1–4) ve `supabase/migrations/20261208190000_sohbet_guvenligi.sql` (açık 6). Altı açığın hepsi kapandı.
 
 ## Kural
 
@@ -19,7 +19,14 @@ Migration'lar: `supabase/migrations/20261208170000_semt_hakimiyet.sql` (açık 5
 3. **Seviye.** `profiles.level` doğrudan güncellenebiliyor (1–999). Konsoldan 999 yazan, başkalarına 999 görünür.
 4. **Boss.** `boss_vur` her çağrıda 400 hasar kabul ediyor ama sıklığa bakmıyor. Bir döngüyle 6000 canlık boss 15 çağrıda düşer, ödül de alınır.
 5. **Semt.** `semt_al` her kimliği kabul ediyor (listede olmayan semt de açılabiliyor), çete liderini yenme şartını sunucu bilmiyor, `semt_gelir(oran)` oranını istemci seçiyor (en çok 10). *Kapandı: `semt_hakimiyet` migration'ı (liste, reis şartı, 10 dakikada bir semt, en çok 3 semt, oranı sunucu belirler). Semt riskleri `districts.risk` sütunundadır; `ganimet_al` de oradan okur.*
-6. **Sohbet ve konum sahteciliği.** `dunya` kanalında yayının içindeki `i` (kimlik) ve `n` (ad) alanlarını istemci yazıyor. Değiştirilmiş istemci başkasının adıyla yazabilir ya da başkasının konumunu bozabilir. Realtime yayınlarında gönderen doğrulanmıyor. Çözüm: sohbeti tabloya yazmak (`gonderen = auth.uid()`, ad tetikleyiciyle profilden) ve tablo değişikliğini yayınlamak. *Henüz açık.*
+6. **Sohbet ve konum sahteciliği.** `dunya` kanalında yayının içindeki `i` (kimlik) ve `n` (ad) alanlarını istemci yazıyor. Değiştirilmiş istemci başkasının adıyla yazabilir ya da başkasının konumunu bozabilir. Realtime yayınlarında gönderen doğrulanmıyor. *Kapandı: `sohbet_guvenligi` migration'ı.* Kimlik artık yayının içinden değil kanalın adından gelir; kanal izinleri katılırken `realtime.messages` politikalarıyla denetlenir:
+   - `oyuncu:<id>`: o oyuncunun konum yayını. Yalnız sahibi yayınlayabilir (`realtime.topic() = 'oyuncu:' || auth.uid()`), giriş yapan herkes dinler. İstemci yayının içindeki alanları yalnız konum olarak okur.
+   - `sohbet`: istemci yazamaz. Mesajı `sohbet_yaz(metin)` yayınlar (`realtime.send`): adı ve itibarı profilden okur, saniyede bir ve 30 saniyede en çok 10 mesaja izin verir.
+   - `dunya`: yalnız varlık (kim bağlı). Varlık anahtarını istemci seçebildiği için yalnız ipucudur: istemci listedeki her kimliğin `oyuncu:` kanalını dinler (en çok 40), ad, seviye, itibar ve görünüşü `profiles`'tan okur. Biri ancak profili bulunup kendi kanalından konum gelince görünür; sahte anahtar kimseyi şehre sokamaz.
+   - `tablolar` (boss, semt) da özel kanal oldu; yalnız dinlenir.
+   - Adlar büyük/küçük harf ayırmadan benzersizdir (`profiles_ad_tekil`); kimse başka birinin adını alıp onun gibi yazamaz. İlk girişte verilen `Ad#123` çakışırsa yeni numara denenir.
+
+   Kalan sınırlar: oyuncu kendi konumunu yine istediği gibi bildirebilir (ışınlanma; yalnız kendi görünüşünü etkiler). Sahte varlık anahtarlarıyla istemcilerin boşuna kanal dinlemesi sağlanabilir; bu 40 kanalla sınırlıdır. Panelde **Realtime › Settings › Allow public access** kapatılmalı: veritabanından gönderilen özel yayın zaten yalnız özel kanallara gider, bu ayar genel kanal açmayı da tümden engeller.
 
 ## Migration ne yapıyor
 
