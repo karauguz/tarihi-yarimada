@@ -121,7 +121,7 @@ function hashId(id){let h=0;for(const ch of String(id))h=(h*31+ch.charCodeAt(0))
 function lookOf(id,look){const h=hashId(id);return{c:(look&&look.c)||LOOKS[h%LOOKS.length],h:(look&&look.h)||HAIRS[(h>>4)%HAIRS.length]};}
 function myLvl(){return(state.rpg&&state.rpg.lvl)||1;}
 function myKarma(){return(state.rpg&&state.rpg.karma)||0;}
-function mpMe(){const L=lookOf(NET.user.id,NET.prof&&NET.prof.look);return{n:NET.prof?NET.prof.name:'Yolcu',l:myLvl(),k:myKarma(),c:L.c,h:L.h};}
+function mpMe(){const L=lookOf(NET.user.id,NET.prof&&NET.prof.look);return{n:NET.prof?NET.prof.name:'Yolcu',l:(NET.prof&&NET.prof.level)||1,k:myKarma(),c:L.c,h:L.h};}
 function applyLook(){if(!netOn())return;const L=lookOf(NET.user.id,NET.prof&&NET.prof.look);PLAYERLOOK.col=L.c.slice();PLAYERLOOK.hair=L.h.slice();delete PLAYERLOOK.cs;delete PLAYERLOOK.hs;
  if(typeof R3!=='undefined'&&R3&&R3.player){R3.scene.remove(R3.player);R3.player=null;}}
 async function mpJoin(){
@@ -143,18 +143,33 @@ async function mpJoin(){
  MP.ch=ch;}
 function mpRetrack(){if(MP.joined)MP.ch.track(mpMe());}
 // Seviye ve itibar değişince profil (sıralama, diğer oyuncuların gördüğü etiket) güncellenir.
-let profT=0;function netProfileSync(){if(!netOn())return;clearTimeout(profT);profT=setTimeout(async()=>{const l=myLvl(),k=Math.round(myKarma());
- NET.prof.level=l;NET.prof.karma=k;mpRetrack();await NET.sb.from('profiles').update({level:l,karma:k,updated_at:new Date().toISOString()}).eq('id',NET.user.id);},2500);}
-NET.hooks.push(()=>{if(netOn()&&NET.prof&&(NET.prof.level!==myLvl()||NET.prof.karma!==Math.round(myKarma())))netProfileSync();});
+// Profile doğrudan yazılamaz: sunucu profil_bildir ile seviyeye hız sınırı koyar (2 dakikada bir seviye, en çok 30 birikim).
+// Başkalarına sunucunun kabul ettiği seviye görünür; geride kalan kısım sonraki bildirimlerde yetişir.
+const profBehind=()=>netOn()&&NET.prof&&(NET.prof.level!==myLvl()||NET.prof.karma!==Math.round(myKarma()));
+let profT=0;function netProfileSync(){if(!netOn())return;clearTimeout(profT);profT=setTimeout(async()=>{
+ const{data,error}=await NET.sb.rpc('profil_bildir',{p_seviye:myLvl(),p_karma:Math.round(myKarma())});
+ if(error){console.warn('profil',error);return;}if(!data||!NET.prof)return;
+ const ch=NET.prof.level!==data.level;NET.prof.level=data.level;NET.prof.karma=data.karma;if(ch)mpRetrack();},2500);}
+NET.hooks.push(()=>{if(profBehind())netProfileSync();});
+setInterval(()=>{if(profBehind())netProfileSync();},120000);
 NET.hooks.push(mpJoin);
 
 // ---------------------------------------------------------------- oyuncu pazarı ve dünya bossu (sunucu çağrıları)
 const rpcOk=({data,error})=>{if(error)throw new Error(error.message);return data;};
-async function netMarketList(){return rpcOk(await NET.sb.from('listings').select('id,seller,seller_name,item,price,created_at').is('buyer',null).order('created_at',{ascending:false}).limit(60));}
-async function netMarketPut(item,price){return rpcOk(await NET.sb.from('listings').insert({seller:NET.user.id,seller_name:NET.prof.name,item,price}));}
+// Ticareti yapılabilen her şey sunucuda (supabase/migrations/*_sunucu_otoritesi.sql, docs/sunucu-siniri.md).
+// Pazar eşyası sunucu eşyasıdır (sid); pazar parası kasadadır. Dönüşler {ok, hata, …}.
+async function netMarketList(){return rpcOk(await NET.sb.from('listings').select('id,seller,seller_name,item,price,created_at').is('buyer',null).not('esya_id','is',null).order('created_at',{ascending:false}).limit(60));}
+async function netMarketPut(sid,price){return rpcOk(await NET.sb.rpc('ilan_ver',{eid:sid,p_fiyat:price}));}
 async function netMarketBuy(id){return rpcOk(await NET.sb.rpc('ilan_satin_al',{lid:id}));}
-async function netMarketWithdraw(id){const rows=rpcOk(await NET.sb.from('listings').delete().eq('id',id).eq('seller',NET.user.id).is('buyer',null).select('item'));return rows&&rows[0]?rows[0].item:null;}
-async function netMarketCollect(){return rpcOk(await NET.sb.rpc('satis_tahsil'))||0;}
+async function netMarketWithdraw(id){return rpcOk(await NET.sb.rpc('ilan_geri_cek',{lid:id}));}
+async function netMarketCollect(){return rpcOk(await NET.sb.rpc('satis_tahsil'))||0;} // net tutar kasaya girer
+async function netKasa(){const d=rpcOk(await NET.sb.from('kasa').select('bakiye').maybeSingle());return d?+d.bakiye:0;}
+async function netKasadanCek(miktar){return rpcOk(await NET.sb.rpc('kasadan_cek',{miktar}));}
+async function netGanimet(semt,kademe,lider){return rpcOk(await NET.sb.rpc('ganimet_al',{p_semt:semt,p_kademe:kademe,p_lider:!!lider}));}
+async function netEsnafaSat(sid){return rpcOk(await NET.sb.rpc('esya_esnafa_sat',{eid:sid}));}
+async function netEsyalarim(){return rpcOk(await NET.sb.from('esyalar').select('id,tur,nadirlik,bonus,ilanda'));}
+// Girişte çanta sunucu deposuyla eşitlenir (başka cihazda satılan çıkar, bekleyen gelir).
+NET.hooks.push(()=>{if(netOn()&&window.invSync)netEsyalarim().then(invSync).catch(e=>console.warn(e));});
 async function netBossHit(dmg){return rpcOk(await NET.sb.rpc('boss_vur',{dmg:Math.round(dmg)}));}
 async function netBossClaim(){return rpcOk(await NET.sb.rpc('boss_odul'))||[];}
 // Semt hâkimiyeti: kurallar sunucuda (supabase/migrations/*_semt_hakimiyet.sql). Dönüşler {ok, hata}.
