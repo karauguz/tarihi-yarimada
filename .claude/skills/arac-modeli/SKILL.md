@@ -41,6 +41,7 @@ description: İstanbulmaca oyununa (depo: tarihi-yarimada) yeni bir araç modeli
 - Klasördeki her GLB için `assets/araclar/<ad>.json` ve `<ad>.jpg` yazılır.
 - Varsayılan: üçgen azaltma yok, doku 1024 px. İsteğe bağlı: `-- <glb> <çıktı> [üçgen] [doku px]`. Üçgen azaltma UV'leri bozar ve dokuyu lekeye çevirir; gerekmedikçe kullanma.
 - **Tekerlek:** betik dört tekerleği gövdeden ayırır. Yeni modelin yarıçapını `YARICAP` tablosuna gir: yandan bakıp tekerleğin üstüne halka çizerek seç (r, r×1,1, r×0,9 halkalarını yan yana koymak işe yarıyor). Tablo boşsa betik tahmin eder, ama bazı modellerde tutmadı. Model yeniden üretilince yarıçaplar değişir; tabloyu yeniden kontrol et.
+- **Oyundaki tekerlek koddandır** (`araclar.js` `tekerGeo`): Meshy'nin tekerleği çizilmez, yalnız yeri ve yarıçapı kullanılır. Yeni modelde `TEKER_K` (gerçek lastik / Blender yarıçapı) ve `JANT` (jant atlasında hücre) tablolarına satır ekle. `TEKER_K`'yı seçmek için tekerlekleri gizleyip ön tekerleğe r×1,0/1,1/1,2/1,3 halkaları çiz: gövdede kalan koyu lastik halkasının dışını saran halkayı al. Yeni bir jant biçimi gerekirse `docs/araclar.md`'deki jant atlası komutuyla Higgsfield'da sayfayı yeniden üret ve `tools/araclar/jant_kes.ps1` ile kes.
 - **Uzun araç:** otobüs gibi araçlar `UZUN` tablosuyla gerçek boyunda aktarılır. Meshy kesiti yanlış oranda verirse `MODELS[mk].H` ile oyunda yüksekliği düzelt.
 - **Renkleri dokuda kalacak araç** (İETT otobüsü gibi): `MODELS[mk].boya:0`.
 - **Ters bakan model:** Model geri geri gidiyorsa `YON` tablosuna `'<ad>': 1` ekle.
@@ -80,6 +81,7 @@ Kontrol listesi:
 - Boya gövdeye oturuyor mu, camlar ve lastikler boyanmıyor mu?
 - Gece far ve stop yanıyor mu?
 - Tekerlek kendi merkezinde dönüyor mu (yalpalamıyor mu)? Jant boyanmıyor mu?
+- Tekerleğin arkasında eski lastikten kalma ikinci bir halka görünüyor mu? Görünüyorsa `TEKER_K`'yı büyüt.
 
 **Oyun içi kare:** Panel gizliyken döngü durur. `update(0.05)` ve `render3d(0.05)` fonksiyonlarını elle çağırarak trafiği doldur, sonra kamerayı bir arabanın önüne koy.
 

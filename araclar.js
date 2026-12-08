@@ -15,8 +15,22 @@ function yukle(ad){if(YUK[ad])return;YUK[ad]=1;
 
 function b64(s,T){const b=atob(s),u=new Uint8Array(b.length);for(let i=0;i<b.length;i++)u[i]=b.charCodeAt(i);return new T(u.buffer);}
 
+// Meshy'nin tekerlek mesh'i oyunda kullanılmaz: gövdeden silindirle kesildiği için yuvarlak değil (dış halkasında boşluklar,
+// merkezi 1-5 cm kaçık) ve dokusu onlarca küçük UV parçasından oluşuyor; dönerken yalpalıyordu. Ondan yalnız yeri (x,y,z),
+// yarıçapı (r) ve dış yüzünün ne kadar dışarıda olduğu (dis: merkezden en dıştaki köşeye, model biriminde) alınır.
+// Blender'daki yarıçaplar (YARICAP) gerçek lastikten küçük kalmış: lastiğin dış halkası gövdede durup yeni tekerleğin
+// arkasında ikinci bir lastik gibi görünüyordu. TEKER_K gerçek lastiğe oranı (yandan halkalarla bakılıp seçildi);
+// tekerleğin alt noktası yerde kalır, merkezi yükselir. O silindirin içindeki eski lastik üçgenleri gövdeden silinir.
+const TEKER_K={murat:1.26,sahin:1.15,kartal:1.15,anadol:1.15,toros:1.15,stc:1.12,egea:1.12,polis:1.05,tokk:1.12,doblu:1.15,tranzit:1.15,otobus:1.15};
 function geo(ad){if(GEO[ad])return GEO[ad];const m=MOD[ad];if(!m.teker&&!m.on)return GEO[ad]={govde:parca(m),teker:[]};
- return GEO[ad]={govde:parca(m),teker:(m.teker||[]).map(t=>({g:parca(t),x:t.x,y:t.y,z:t.z,r:t.r}))};}
+ const k=TEKER_K[ad]||1.12;
+ const teker=(m.teker||[]).map(t=>{const p=b64(t.p,Int16Array),s=Math.sign(t.z)||1;let dis=0;
+  for(let i=2;i<p.length;i+=3)dis=Math.max(dis,p[i]*s/1000);const r=t.r*k;return{x:t.x,y:t.y-t.r+r,z:t.z,r,s,dis};});
+ const govde=parca(m),P=govde.attributes.position.array,I=govde.index.array,kal=[];
+ const ic=v=>{const x=P[v*3],y=P[v*3+1],z=P[v*3+2];for(const t of teker)if(z*t.s>Math.abs(t.z)+t.dis-0.34&&Math.hypot(x-t.x,y-t.y)<t.r*1.03)return true;return false;};
+ for(let i=0;i<I.length;i+=3)if(!(ic(I[i])&&ic(I[i+1])&&ic(I[i+2])))kal.push(I[i],I[i+1],I[i+2]);
+ govde.setIndex(new THREE.BufferAttribute(new Uint16Array(kal),1));
+ return GEO[ad]={govde,teker};}
 function parca(m){
  const p=b64(m.p,Int16Array),uv=b64(m.uv,Int16Array),ix=b64(m.i,Uint16Array);
  const pf=new Float32Array(p.length);for(let i=0;i<p.length;i++)pf[i]=p[i]/1000;
@@ -48,6 +62,43 @@ function malzeme(ad,col){const k=ad+':'+col.join(',');if(MAT[k])return MAT[k];
  mt.customProgramCacheKey=()=>'arac-boya';
  return MAT[k]=mt;}
 
+// ---- tekerlek: koddan, tam yuvarlak. Lastik yuvarlatılmış omuzlu bir halka (Lathe), jant içine tam oturan bir disk.
+// Jant yüzü assets/araclar/jant.jpg'den (Higgsfield, 3×3 jant sayfası; her hücrede hücreyi tam dolduran daire) dairesel
+// UV ile kaplanır: CircleGeometry'nin UV'si zaten dairenin kendisi, yalnız hücreye kaydırılır.
+// JANT: model → hücre (soldan sağa, yukarıdan aşağı 0-8).
+const JANT={murat:0,sahin:1,kartal:1,anadol:2,toros:3,stc:4,egea:5,polis:5,tokk:6,doblu:7,tranzit:8,otobus:8};
+const LASTIK_IC=0.66; // jantın lastiğe oranı (yarıçap)
+let JDOKU=null,LDOKU=null;
+function jantDoku(){if(!JDOKU){JDOKU=new THREE.TextureLoader().load(U+'araclar/jant.jpg');JDOKU.anisotropy=4;}return JDOKU;}
+// lastik dokusu: u çevre boyunca (40 diş), v profil boyunca (yanak → sırt → yanak). Dişler dönüşü gösterir.
+function lastikDoku(){if(LDOKU)return LDOKU;const c=document.createElement('canvas');c.width=512;c.height=128;const x=c.getContext('2d');
+ x.fillStyle='#232325';x.fillRect(0,0,512,128);
+ x.fillStyle='#2c2c2f';x.fillRect(0,0,512,22);x.fillRect(0,106,512,22); // yanaklar hafif açık
+ x.fillStyle='#161617';for(let i=0;i<40;i++){const u=i*512/40;x.fillRect(u,40,5,48);x.fillRect(u+6,52,7,6);x.fillRect(u+6,70,7,6);}
+ x.fillStyle='#121213';x.fillRect(0,61,512,6); // orta oluk
+ LDOKU=new THREE.CanvasTexture(c);LDOKU.wrapS=THREE.RepeatWrapping;LDOKU.anisotropy=4;return LDOKU;}
+const TG={};
+// R yarıçap, W genişlik (metre). Ekseni z, merkezi orijinde; dış yüz +z (sol tekerlek grubu y'de 180° döndürülür).
+function tekerGeo(R,W,hucre){const k=(R*100|0)+':'+(W*100|0)+':'+hucre;if(TG[k])return TG[k];
+ const ri=R*LASTIK_IC,o=Math.min(R*0.16,W*0.32),P=[],V=THREE.Vector2;
+ P.push(new V(ri,-W/2+0.004));
+ for(let i=0;i<=6;i++){const a=-Math.PI/2+Math.PI/2*i/6;P.push(new V(R-o+o*Math.cos(a),-W/2+o+o*Math.sin(a)));}
+ for(let i=0;i<=6;i++){const a=Math.PI/2*i/6;P.push(new V(R-o+o*Math.cos(a),W/2-o+o*Math.sin(a)));}
+ P.push(new V(ri,W/2-0.004));
+ const lastik=new THREE.LatheGeometry(P,48).rotateX(Math.PI/2);
+ // jant: lastiğin iç çapına tam oturan disk, yanağın 1,5 cm içinde; arkasında içi kapatan koyu bir disk ve jant çanağı
+ const yuz=new THREE.CircleGeometry(ri,48),uv=yuz.attributes.uv,c=hucre%3,r=(hucre/3)|0;
+ for(let i=0;i<uv.count;i++)uv.setXY(i,(c+uv.getX(i))/3,(2-r+uv.getY(i))/3);
+ yuz.translate(0,0,W/2-0.015);
+ const canak=new THREE.CylinderGeometry(ri,ri,W-0.03,48,1,true).rotateX(Math.PI/2),arka=new THREE.CircleGeometry(ri,24).rotateY(Math.PI).translate(0,0,-W/2+0.015);
+ return TG[k]={lastik,yuz,canak,arka};}
+const TM={};
+function tekerMat(){if(TM.l)return TM;
+ TM.l=new THREE.MeshLambertMaterial({map:lastikDoku(),side:THREE.DoubleSide});
+ TM.j=new THREE.MeshLambertMaterial({map:jantDoku()});
+ TM.c=new THREE.MeshLambertMaterial({color:0x2a2b2e,side:THREE.DoubleSide});
+ return TM;}
+
 // tavan ekipmanları da Meshy modeli (assets/araclar/siren|taksi|dolmus): araçla birlikte hazır olunca kurulur
 const EKLER={police:'siren',taxi:'taksi',dolmus:'dolmus'};
 // index.html carMesh bunu çağırır; model hazır değilse null döner ve kutu araba çizilir
@@ -62,16 +113,18 @@ function kur(c){const m=c.m;if(!m.mesh)return null;const A=MOD[m.mesh],ek=EKLER[
  // boya:0 → renkler dokuda (İETT otobüsü); yalnız yanmış enkaz koyulaşır
  const renk=m.boya===0&&!c.wreck?[255,255,255]:c.col;
  const govde=new THREE.Mesh(GG.govde,malzeme(m.mesh,renk));govde.scale.set(sx,sy,sz);govde.castShadow=true;govde.receiveShadow=true;grp.add(govde);
- // tekerlekler: Blender gövdeden ayırdı. Boyanmaz (jant beyazı araç rengine dönmesin); öndekiler direksiyonla kırılır
- // (sync3 ud.wheels'in rotation.y'sini yazar), hepsi yol aldıkça kendi ekseninde döner (ud.tick).
- const tm=malzeme(m.mesh,[255,255,255]),don=[];let ri=0.33;
- for(const t of GG.teker){const pv=new THREE.Group();pv.position.set(t.x*sx,t.y*sy,t.z*sz);
-  // ölçek ayrı grupta: dönen mesh'e eşit olmayan ölçek verilirse tekerlek dönerken yalpalar
-  const ol=new THREE.Group();ol.scale.set(sx,sy,sz);pv.add(ol);
-  const w=new THREE.Mesh(t.g,tm);w.castShadow=true;ol.add(w);grp.add(pv);don.push(w);ri=t.r*sy;if(t.x>0)grp.userData.wheels.push(pv);}
+ // tekerlekler (yukarıdaki tekerGeo): ölçeksiz, metre cinsinden kurulur; yarıçap yüksekliğe göre (alt noktası yere değsin).
+ // Öndekiler direksiyonla kırılır (sync3 ud.wheels'in rotation.y'sini yazar), hepsi yol aldıkça kendi ekseninde döner (ud.tick).
+ const don=[],TMm=tekerMat();let R=0.33;
+ for(const t of GG.teker){R=t.r*sy;const W=Math.max(0.17,Math.min(R*0.62,0.3)),dis=(Math.abs(t.z)+t.dis)*sz-0.01;
+  const pv=new THREE.Group();pv.position.set(t.x*sx,t.y*sy,t.s*(dis-W/2));
+  const yon=new THREE.Group();if(t.s<0)yon.rotation.y=Math.PI;pv.add(yon); // dış yüz dışarı baksın
+  const w=new THREE.Group(),G4=tekerGeo(R,W,JANT[m.mesh]??5);
+  for(const[gg,mm]of[[G4.lastik,TMm.l],[G4.yuz,TMm.j],[G4.canak,TMm.c],[G4.arka,TMm.c]]){const o=new THREE.Mesh(gg,mm);o.castShadow=gg===G4.lastik;w.add(o);}
+  yon.add(w);grp.add(pv);don.push([w,t.s]);if(t.x>0)grp.userData.wheels.push(pv);}
  if(don.length){let ox=c.x,oy=c.y,aci=0;
   grp.userData.tick=k=>{const dx=k.x-ox,dy=k.y-oy;ox=k.x;oy=k.y;const d=dx*Math.cos(k.a)+dy*Math.sin(k.a);if(Math.abs(d)>4)return;
-   aci-=d/(ri*sx/sy);for(const w of don)w.rotation.z=aci;};}
+   aci-=d/R;for(const[w,s]of don)w.rotation.z=aci*s;};}
  // farlar ve stoplar: Blender'ın ışınla bulduğu gövde yüzeyine ince parlak plakalar. Gündüz dokudaki lambalar yeter;
  // plakalar yalnız yanınca görünür. sync3 her karede emissiveIntensity yazar, burada o değere göre gizlenip açılırlar.
  const on=A.on,ar=A.arka,hl=[],tl=[];
@@ -111,5 +164,5 @@ function catiX(g){if(g.userData.cx!=null)return g.userData.cx;const p=g.attribut
 // model yüklenince o modelin kutu arabalarını kaldır; sync3 bir sonraki karede yenilerini kurar
 function yenile(ad){if(typeof R3==='undefined'||!R3.dyn)return;for(const[c,o]of[...R3.dyn])if(c&&c.m&&(c.m.mesh===ad||EKLER[c.type]===ad)){R3.scene.remove(o);R3.dyn.delete(c);}}
 
-window.ARAC={kur,yukle,modeller:MOD};
+window.ARAC={kur,yukle,modeller:MOD,geo};
 })();

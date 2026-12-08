@@ -39,7 +39,7 @@ Her araba üç açıdan çizildi (ön, yan, arka); en altta tepe ekipmanları:
      - uzunluğu 4,5 m'ye ölçekler (otobüs `UZUN` tablosuyla 12 m'de kalır; tekerlek eşikleri metre cinsinden)
      - far, stop ve tavan noktalarını ışınla bulur. Yükseklik tavanın iki yan şeridinden (|z| 0,12–0,42 m) ölçülür; tavandaki anten en yüksek nokta sayılınca farlar fazla yukarıda kalıyordu.
      - tepe ekipmanlarını (`EK` tablosu: `siren`, `taksi`, `dolmus`) gerçek boyuna ölçekler; tekerlek ve far aramaz, doku 512 px
-     - dört tekerleği gövdeden ayırır: aks yeri her yarının en alt köşelerinden (model hafif eğik gelebilir), yarıçap betikteki `YARICAP` tablosundan gelir. Yeni model gelince yarıçaplar yandan halkalarla bakılıp yeniden girilir.
+     - dört tekerleği gövdeden ayırır: aks yeri her yarının en alt köşelerinden (model hafif eğik gelebilir), yarıçap betikteki `YARICAP` tablosundan gelir. Yeni model gelince yarıçaplar yandan halkalarla bakılıp yeniden girilir. Oyun bu kesilen mesh'i çizmez, yalnız yerini ve yarıçapını kullanır (aşağıda **Tekerlekler**).
    - Çıktı:
      - `assets/araclar/<ad>.json`: köşeler base64 Int16; normaller oyunda hesaplanır.
      - `assets/araclar/<ad>.json` içinde `teker`: dört tekerlek, her biri kendi merkezine göre.
@@ -54,7 +54,16 @@ Her araba üç açıdan çizildi (ön, yan, arka); en altta tepe ekipmanları:
      - Tavan, ortasından değil iki yan şeridinden ölçülür; yoksa Egeya'nın anteni tavan sayılıyor ve lamba antenin ucunda kalıyordu.
      - **Siren:** dokudaki kırmızı ve mavi camlar gölgelendiricide ayrı ayrı yanar. `sync3` eskisi gibi `ud.lb[0|1].material.emissiveIntensity` yazar; iki sahte nesne bu değeri gölgelendiriciye taşır. Her polis aracının kendi malzemesi var, yoksa hepsi aynı anda yanıp söner.
      - **Taksi ve dolmuş lambası:** dokusu kendi ışığıyla hafifçe parlar (`emissiveMap`).
-   - **Tekerlekler** ayrı parçadır ve boyanmaz (jantlar beyaz kalır). Araç yol aldıkça dönerler (`userData.tick`); öndekiler direksiyonla kırılır. Ölçek ayrı bir grupta durur, dönen mesh'te değil; yoksa eşit olmayan ölçekte tekerlek dönerken yalpalar.
+   - **Tekerlekler** koddan kurulur (`tekerGeo`), Meshy'nin tekerleği kullanılmaz. O mesh gövdeden silindirle kesildiği için yuvarlak değildi (dış halkasında boşluklar, merkezi 1-5 cm kaçık), dokusu da onlarca küçük UV parçasıydı; dönerken yalpalıyordu.
+     - **Lastik:** yuvarlatılmış omuzlu bir halka (`LatheGeometry`, 48 dilim). Dokusu tarayıcıda çizilir: yanaklar, 40 diş ve orta oluk; dişler dönüşü gösterir.
+     - **Jant:** lastiğin iç çapına (yarıçapın %66'sı) tam oturan bir disk, arkasında koyu jant çanağı. Yüzü `assets/araclar/jant.jpg`'den dairesel UV ile kaplanır.
+     - **Ölçü:** yarıçap Blender'ın `r` değerinin `TEKER_K` katı. Blender yarıçapları gerçek lastikten %5-26 küçük kalmıştı; lastiğin dış halkası gövdede durup yeni tekerleğin arkasında ikinci bir lastik gibi görünüyordu. Katsayılar yandan, tekerleği gizleyip r×1,0/1,1/1,2/1,3 halkalarıyla bakılarak seçildi. Alt nokta yerde kalır, merkez yükselir. O silindirin içinde kalan eski lastik üçgenleri yüklenirken gövdeden silinir.
+     - Tekerlek ölçeksiz, metre cinsinden kurulur: aracın eşit olmayan ölçeği tekerleğe geçmez. Sol tekerlekler y'de 180° döner, jant yüzü dışarı bakar; dönüş yönü buna göre çevrilir.
+     - Araç yol aldıkça dönerler (`userData.tick`); öndekiler direksiyonla kırılır.
+   - **Jant atlası** (`assets/araclar/jant.jpg`, 1152 px, 3×3): Higgsfield `gpt_image_2_6`, `quality: max`, `2k`, saydam zemin, 7 kredi. Komut: 3×3 ızgarada dokuz jant yüzü, tam karşıdan, lastiksiz, yazısız; sırayla 70'ler krom kapaklı siyah çelik jant, 90'lar yarıklı plastik kapak, 60'lar tam krom kapak, delikli gümüş çelik jant, 70'ler spor çelik jant, modern 5 kollu alaşım, iki renkli elektrikli araç jantı, modern plastik minibüs kapağı, 8 bijonlu ticari jant.
+     - `tools/araclar/jant_kes.ps1 <sayfa.png> assets/araclar/jant.jpg`: her hücrede opak bölgeden (alfa ≥ 160) jantı bulur, hücreyi tam dolduracak biçimde keser. Higgsfield jantları dikeyde ~%4 uzun çizdi; en ve boy ayrı ölçeklenir, elips tam daireye döner.
+     - `araclar.js` `JANT` tablosu modeli hücreye bağlar: `murat` 0, `sahin`/`kartal` 1, `anadol` 2, `toros` 3, `stc` 4, `egea`/`polis` 5, `tokk` 6, `doblu` 7, `tranzit`/`otobus` 8.
+   - **UV haritaları:** Meshy'nin otomatik UV'si parçalı (özellikle tekerlek ve alt kasa), ama gövde panelleri büyük parçalarda ve oyunda dikiş görünmüyor. En kötü bölge tekerlekti; o artık koddan kurulduğu için gövdeler yeniden üretilmedi. Meshy yeniden üretse de aynı tür otomatik UV verir.
    - **Yükseklik:** uzunlukla orantılıdır; `MODELS[mk].H` verilmişse ona basılır. Meshy otobüsün kesitini ~1,25 kat büyük çıkardı (4,15 m), `H:3.3` bunu düzeltir.
    - **Bilinen kusur:** boş plakalar da beyaz olduğu için aracın rengini alır.
    - **2D görünüm** prosedürel kalır; `body` alanı oradaki biçimi belirler.
