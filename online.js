@@ -119,7 +119,7 @@ addEventListener('keydown',e=>{if(e.target&&e.target.id==='netname'){e.stopPropa
 // Ad, seviye, itibar ve görünüş profiller tablosundan okunur. Bir oyuncu, profili bulunup kendi kanalından
 // konum gelince görünür; sahte varlık anahtarı kimseyi şehre sokamaz. Oyuncular arasında çarpışma yok.
 const OTHERS=new Map(),MP3=new Map();
-const MP={ch:null,me:null,chat:null,subs:new Map(),joined:false,synced:false,last:null,lastT:0,log:[],lastChat:0,open:false,uiT:0};
+const MP={ch:null,me:null,chat:null,subs:new Map(),takip:null,wp:null,joined:false,synced:false,last:null,lastT:0,log:[],lastChat:0,open:false,uiT:0};
 const MPMAX=40,UUID=/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
 const LOOKS=[[220,40,40],[40,90,190],[30,140,80],[230,150,30],[140,60,170],[30,160,170],[235,235,230],[40,40,44],[200,90,140],[120,80,50]];
 const HAIRS=[[30,22,16],[20,20,20],[90,60,30],[180,180,170],[200,40,60],[230,200,120]];
@@ -253,6 +253,38 @@ HOOK.overlay.push(is3d=>{if(!OTHERS.size||MODE==='title')return;g.save();g.font=
 HOOK.mini.push((P2,s)=>{for(const o of OTHERS.values()){if(!o.vis)continue;const[x,y]=P2(o.x,o.y);
  mg2.fillStyle='#7fd4ff';mg2.strokeStyle='#0d1418';mg2.lineWidth=2;mg2.beginPath();mg2.arc(clamp(x,5,s-5),clamp(y,5,s-5),4,0,TAU);mg2.fill();mg2.stroke();}});
 
+// ---- büyük harita: konumu bilinen bütün çevrimiçi oyuncular. Tıklayınca onu takip eden mor rota açılır.
+// Takip, hedef her karede oyuncunun konumuna kaydırılarak yapılır (GPS 12 m kayınca rotayı yeniler).
+// Biter: yanına varınca (20 m), oyuncu çıkınca, başka hedef seçilince ya da hedef kaldırılınca.
+const mpBilinen=o=>o.told&&o.seen&&!o.fresh;
+HOOK.big.push((tp,sc)=>{const now=performance.now(),dar=W<700;g.save();g.textAlign='center';g.font='bold 12px "Trebuchet MS",sans-serif';
+ for(const o of OTHERS.values()){if(!mpBilinen(o))continue;const[x,y]=tp(o.x,o.y),eski=now-o.seen>7000,tak=MP.takip===o.id;
+  g.globalAlpha=eski?0.55:1; // 7 sn'dir konum gelmeyen: son bilinen yerinde, soluk
+  if(tak){g.strokeStyle='#c58cff';g.lineWidth=3;g.beginPath();g.arc(x,y,12+Math.sin(T*6)*2,0,TAU);g.stroke();}
+  g.fillStyle='#7fd4ff';g.strokeStyle='#0d1418';g.lineWidth=2.5;g.beginPath();g.arc(x,y,7,0,TAU);g.fill();g.stroke();
+  if(o.car){g.fillStyle='#0d1418';g.fillRect(x-3,y-2,6,4);}
+  g.globalAlpha=eski?0.8:1;const t=o.n+(dar?'':'  ·  Sv.'+o.l)+(o.z?'  ⚔':''),w=g.measureText(t).width+14;
+  g.fillStyle=tak?'rgba(60,30,90,.92)':'rgba(10,14,18,.85)';g.fillRect(x-w/2,y-30,w,18);g.fillStyle=kcol(o.k);g.fillRect(x-w/2,y-30,3,18);
+  g.fillStyle='#fff';g.fillText(t,x+1,y-17);}
+ g.restore();});
+HOOK.bigClick.push((sx,sy,a)=>{let en=null,ed=1e9;const r=isTouch?24:16;
+ for(const o of OTHERS.values()){if(!mpBilinen(o))continue;const dx=a.ox+o.x*a.sc-sx,dy=a.oy+o.y*a.sc-sy,d=Math.hypot(dx,dy);
+  if((d<r||(Math.abs(dx)<60&&dy>12&&dy<32))&&d<ed){ed=d;en=o;}} // nokta ya da üstündeki ad etiketi
+ if(!en)return false;
+ if(MP.takip===en.id){mpTakipBitir();toast('📍 '+en.n+' takibi bırakıldı.');}else mpTakip(en);
+ return true;});
+function mpTakip(o){MP.takip=o.id;MP.wp=state.wp=[o.x,o.y];state.wpName=o.n;gps.tx=null;gps.t=0;
+ toast('📍 '+o.n+' işaretlendi: mor rota onu takip ediyor.','good');tone([660,880],0.12,'triangle',0.05);}
+function mpTakipBitir(){if(MP.wp&&state.wp===MP.wp){state.wp=null;gps.tx=null;}MP.takip=null;MP.wp=null;}
+HOOK.tick.push(()=>{if(!MP.takip)return;
+ if(state.wp!==MP.wp){MP.takip=null;MP.wp=null;return;} // başka hedef seçildi ya da hedef kaldırıldı
+ const o=OTHERS.get(MP.takip);
+ if(!o||!o.told){const n=o?o.n:null;mpTakipBitir();if(netOn())toast('📍 '+(n||'Takip ettiğin oyuncu')+' şehirden ayrıldı, takip bitti.');return;}
+ const px=player.car?player.car.x:player.x,py=player.car?player.car.y:player.y;
+ if(Math.hypot(o.x-px,o.y-py)<20){mpTakipBitir();toast('📍 '+o.n+' yanında.','good');return;}
+ MP.wp[0]=o.x;MP.wp[1]=o.y;state.wpName=o.n;});
+ACTS.mpGit=b=>{const o=OTHERS.get(b.dataset.id);closeScreen();if(o&&mpBilinen(o)&&MODE==='world')mpTakip(o);};
+
 // ---- sohbet
 (function(){const st=document.createElement('style');st.textContent=`
 #chat{position:fixed;left:14px;bottom:118px;width:min(380px,calc(100% - 28px));z-index:4;font:600 14px/1.4 "Trebuchet MS",sans-serif;pointer-events:none}
@@ -300,10 +332,10 @@ HOOK.tabs.push(['online','ÇEVRİMİÇİ']);
 HOOK.tab.online=()=>{const row=(a,b)=>`<div class="row"><span>${a}</span><span>${b}</span></div>`;
  if(!netOn())return '<p>Diğer oyuncuları görmek ve sohbet etmek için başlık ekranından <b>Google ile giriş yap</b>.</p>'+(NET.google===false?'<div class="sub">Google ile giriş henüz açılmadı.</div>':'');
  const zoneOf=(x,y)=>{let b=null,bd=1e9;for(const d of DISTRICTS){const dd=Math.hypot(d.x-x,d.y-y);if(dd<bd){bd=dd;b=d;}}return b?b.n:'';};
- let h=`<div class="sub">${MP.joined?'Şehirde '+(mpCount()+1)+' oyuncu var.':'Sunucuya bağlanılıyor…'} Sohbet: <kbd>O</kbd>. Birine gitmek için İŞARETLE'ye bas.</div>`;
+ let h=`<div class="sub">${MP.joined?'Şehirde '+(mpCount()+1)+' oyuncu var.':'Sunucuya bağlanılıyor…'} Sohbet: <kbd>O</kbd>. Birinin yanına gitmek için YANINA GİT'e bas ya da haritada (<kbd>M</kbd>) üstüne tıkla; rota onu takip eder.</div>`;
  h+=row(`<b style="color:#7fd4ff">${esc(NET.prof.name)}</b> (sen) · Sv.${myLvl()}`,esc(zoneOf(player.x,player.y)));
  for(const o of OTHERS.values()){if(!o.told)continue;const d=Math.round(Math.hypot(o.x-player.x,o.y-player.y));
-  h+=`<div class="row"><span><b style="color:${kcol(o.k)}">${esc(o.n)}</b> · Sv.${o.l}${o.z?' · ⚔ kavgada':''}<br><small style="color:#aab">${o.vis?esc(zoneOf(o.x,o.y))+' · '+d+' m':'konumu bekleniyor'}</small></span>${o.vis?`<button class="btn dark" data-act="wp" data-x="${o.x|0}" data-y="${o.y|0}">📍 İŞARETLE</button>`:''}</div>`;}
+  h+=`<div class="row"><span><b style="color:${kcol(o.k)}">${esc(o.n)}</b> · Sv.${o.l}${o.z?' · ⚔ kavgada':''}<br><small style="color:#aab">${mpBilinen(o)?esc(zoneOf(o.x,o.y))+' · '+d+' m':'konumu bekleniyor'}</small></span>${mpBilinen(o)?`<button class="btn dark" data-act="mpGit" data-id="${esc(o.id)}">📍 ${MP.takip===o.id?'TAKİPTE':'YANINA GİT'}</button>`:''}</div>`;}
  if(!mpCount())h+='<p>Şu an şehirde senden başka kimse yok. Arkadaşına oyunun adresini gönder: <b>karauguz.github.io/tarihi-yarimada</b></p>';
  return h;};
 
