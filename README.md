@@ -99,8 +99,10 @@ Dokunmatik ekranlarda ekran düğmeleri otomatik çıkar.
 | `online.js` | Çevrimiçi kısım: Google ile giriş, bulut kaydı, oyuncular, sohbet, oyuncu pazarı, boss canı (Supabase) |
 | `arayuz.js` | Arayüz kiti "gece dolmuşu": yüzen HUD, nazar halkalı mini harita, kamyon yazısı başlıklar, İŞ TAMAM / ENSELENDİN afişleri, sahneli başlık ekranı (bkz. `docs/arayuz-kiti.md`) |
 | `levhalar.js` | Trafik levhaları, yön panoları, zebra ve dur çizgileri: yol grafiğinden yerleşim, 2D simge, 3D model |
+| `araclar.js` | Türk sokak arabalarının 3D modelleri: ihtiyaç anında yükleme, boya maskesiyle renklendirme, far/stop, tepe lambası ve taksi/dolmuş tabelası (bkz. `docs/araclar.md`) |
 | `assets/ui/` | Arayüz görselleri: logo, kapak, yükleme sahneleri, simgeler (Higgsfield · GPT Image 2.6, Nano Banana 2.1) |
 | `assets/levhalar.json` | Levha ve direk modelleri — `tools/blender/levhalar.py` ile Blender'da üretilir |
+| `assets/araclar/` | Araç modelleri (`<ad>.json`) ve dokuları (`<ad>.jpg`): Higgsfield referans karesi → Meshy image-to-3D → `tools/blender/araclar.py` |
 | `supabase/migrations/*.sql` | Sunucu şeması: tablolar, satır güvenliği, oyuncular arası işlemler |
 | `data.js` | Harita verisi (`window.MAPDATA`) — `tools/build_map.py` ile üretilir |
 | `tools/build_map.py` | OSM ham verisini `data.js`'e çeviren betik |
@@ -121,6 +123,16 @@ blender -b -P tools/blender/levhalar.py -- assets/levhalar.json
 ```
 
 Yeni levha türü eklemenin adımları `.claude/skills/levha-blender/SKILL.md` içinde.
+
+### Araç modellerini yeniden üretmek
+
+Meshy'nin verdiği GLB'ler bir klasörde `<ad>.glb` adıyla dururken:
+
+```bash
+blender -b -P tools/blender/araclar.py -- <glb klasörü> assets/araclar
+```
+
+Yeni araç eklemenin adımları `.claude/skills/arac-modeli/SKILL.md`, model listesi ve kaynakları `docs/araclar.md` içinde.
 
 ## Birlikte geliştirme
 

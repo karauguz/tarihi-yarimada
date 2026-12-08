@@ -1,0 +1,70 @@
+'use strict';
+// =============================================================== Türk sokak arabaları (3D)
+// Referans kareler Higgsfield'da (gpt_image_2_6) beyaz boyalı, logosuz çizildi; Meshy image-to-3D ile mesh'e çevrildi;
+// tools/blender/araclar.py üçgen sayısını düşürüp assets/araclar/<ad>.json (base64 Int16) ve <ad>.jpg olarak yazdı.
+// Her model, trafikte ilk kez gerektiğinde yüklenir.
+// Boya rengi: dokudaki beyaz gövde boyası tarayıcıda bir maskeye çıkarılır, gölgelendiricide aracın rengiyle çarpılır.
+// MODELS[mk].mesh hangi modelin kullanılacağını söyler; model yüklenmemişse index.html'deki kutu araba çizilir.
+(()=>{
+const U='assets/';
+const MOD={},YUK={},GEO={},DOKU={},MAT={};
+// model, dokusu ve boya maskesi hazır olunca devreye girer (yoksa ilk karelerde siyah görünür)
+function yukle(ad){if(YUK[ad])return;YUK[ad]=1;
+ Promise.all([fetch(U+'araclar/'+ad+'.json').then(r=>r.json()),doku(ad)]).then(([j,D])=>{MOD[ad]=j;DOKU[ad]=D;yenile(ad);})
+  .catch(e=>console.warn('araç modeli yüklenemedi: '+ad,e));}
+
+function b64(s,T){const b=atob(s),u=new Uint8Array(b.length);for(let i=0;i<b.length;i++)u[i]=b.charCodeAt(i);return new T(u.buffer);}
+
+function geo(ad){if(GEO[ad])return GEO[ad];const m=MOD[ad];
+ const p=b64(m.p,Int16Array),uv=b64(m.uv,Int16Array),ix=b64(m.i,Uint16Array);
+ const pf=new Float32Array(p.length);for(let i=0;i<p.length;i++)pf[i]=p[i]/1000;
+ const uf=new Float32Array(uv.length);for(let i=0;i<uv.length;i++)uf[i]=uv[i]/32767;
+ const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.BufferAttribute(pf,3));g.setAttribute('uv',new THREE.BufferAttribute(uf,2));
+ g.setIndex(new THREE.BufferAttribute(ix,1));g.computeVertexNormals();g.computeBoundingSphere();return GEO[ad]=g;}
+
+// doku + boya maskesi: parlak ve doygunluğu düşük pikseller (beyaz gövde boyası) = 1
+function doku(ad){return new Promise((tamam,hata)=>{
+ const map=new THREE.Texture(),maske=new THREE.Texture(),img=new Image();
+ img.onerror=hata;img.onload=()=>{const W=img.width,H=img.height,cv=document.createElement('canvas');cv.width=W;cv.height=H;const x=cv.getContext('2d');x.drawImage(img,0,0);
+  const d=x.getImageData(0,0,W,H),a=d.data;
+  for(let i=0;i<a.length;i+=4){const r=a[i],g=a[i+1],b=a[i+2],mx=Math.max(r,g,b),mn=Math.min(r,g,b),v=mx/255,s=mx?(mx-mn)/mx:0;
+   const k=Math.min(1,Math.max(0,(v-0.76)/0.12))*Math.min(1,Math.max(0,(0.16-s)/0.08)),m=(k*255)|0;a[i]=a[i+1]=a[i+2]=m;a[i+3]=255;}
+  const cm=document.createElement('canvas');cm.width=W;cm.height=H;cm.getContext('2d').putImageData(d,0,0);
+  map.image=img;map.needsUpdate=true;maske.image=cm;maske.needsUpdate=true;map.anisotropy=maske.anisotropy=4;tamam({map,maske});};
+ img.src=U+'araclar/'+ad+'.jpg';});}
+
+function malzeme(ad,col){const k=ad+':'+col.join(',');if(MAT[k])return MAT[k];
+ const D=DOKU[ad],boya=new THREE.Color(col[0]/255,col[1]/255,col[2]/255);
+ const mt=new THREE.MeshLambertMaterial({map:D.map});
+ mt.onBeforeCompile=sh=>{sh.uniforms.maskeMap={value:D.maske};sh.uniforms.boya={value:boya};
+  sh.fragmentShader=sh.fragmentShader.replace('#include <common>','#include <common>\nuniform sampler2D maskeMap;\nuniform vec3 boya;')
+   .replace('#include <map_fragment>','#ifdef USE_MAP\n vec4 tx=texture2D(map,vUv);float mk=texture2D(maskeMap,vUv).r;\n diffuseColor.rgb*=tx.rgb*mix(vec3(1.0),boya,mk);\n#endif');};
+ mt.customProgramCacheKey=()=>'arac-boya';
+ return MAT[k]=mt;}
+
+// index.html carMesh bunu çağırır; model hazır değilse null döner ve kutu araba çizilir
+function kur(c){const m=c.m;if(!m.mesh)return null;const A=MOD[m.mesh];if(!A){yukle(m.mesh);return null;}
+ const grp=new THREE.Group(),G=R3.G,L=c.L,Wd=c.Wd,sx=L/A.boy[0],sz=Wd/A.boy[2],sy=sx;
+ const tail=new THREE.MeshLambertMaterial({color:0x7a1010,emissive:0xff2010,emissiveIntensity:0.2}),head=new THREE.MeshLambertMaterial({color:0xfff6d8,emissive:0xfff2c0,emissiveIntensity:0.3});
+ grp.userData={tail,head,wheels:[]};
+ const add=(geo,mat,x,y,z,a,b,d,shadow=true)=>{const o=new THREE.Mesh(geo,mat);o.position.set(x,y,z);o.scale.set(a,b,d);o.castShadow=shadow;grp.add(o);return o;};
+ const govde=new THREE.Mesh(geo(m.mesh),malzeme(m.mesh,c.col));govde.scale.set(sx,sy,sz);govde.castShadow=true;govde.receiveShadow=true;grp.add(govde);
+ // farlar ve stoplar: Blender'ın ışınla bulduğu gövde yüzeyine ince parlak plakalar. Gündüz dokudaki lambalar yeter;
+ // plakalar yalnız yanınca görünür. sync3 her karede emissiveIntensity yazar, burada o değere göre gizlenip açılırlar.
+ const on=A.on,ar=A.arka,hl=[],tl=[];
+ for(const s of[1,-1]){hl.push(add(G.box,head,on[0]*sx-0.03,on[1]*sy,s*on[2]*sz,0.05,0.1,0.22,false));tl.push(add(G.box,tail,ar[0]*sx+0.03,ar[1]*sy,s*ar[2]*sz,0.05,0.1,0.22,false));}
+ const yak=(mt,ls,esik)=>{let v=mt.emissiveIntensity;Object.defineProperty(mt,'emissiveIntensity',{get:()=>v,set:x=>{v=x;for(const l of ls)l.visible=x>esik;}});mt.emissiveIntensity=v;};
+ yak(head,hl,0.5);yak(tail,tl,0.3);
+ const cx=A.cati[0]*sx,cy=A.cati[1]*sy;
+ if(c.type==='police'){add(G.box,mat3([24,24,26]),cx,cy+0.04,0,0.3,0.1,1.15);
+  grp.userData.lb=[add(G.box,new THREE.MeshLambertMaterial({color:0x661111,emissive:0xff2222,emissiveIntensity:0}),cx,cy+0.13,0.32,0.26,0.1,0.42,false),
+   add(G.box,new THREE.MeshLambertMaterial({color:0x111a55,emissive:0x2266ff,emissiveIntensity:0}),cx,cy+0.13,-0.32,0.26,0.1,0.42,false)];}
+ if(c.type==='taxi'){add(G.box,mat3([30,30,30]),cx,cy+0.08,0,0.34,0.2,0.9);add(G.box,mat3([250,240,200],{emissive:0xffe080,emissiveIntensity:0.4}),cx,cy+0.12,0,0.36,0.13,0.92,false);}
+ if(c.type==='dolmus')add(G.box,mat3([250,250,250]),L/2-1.3,cy+0.1,0,0.3,0.2,1.1);
+ return grp;}
+
+// model yüklenince o modelin kutu arabalarını kaldır; sync3 bir sonraki karede yenilerini kurar
+function yenile(ad){if(typeof R3==='undefined'||!R3.dyn)return;for(const[c,o]of[...R3.dyn])if(c&&c.m&&c.m.mesh===ad){R3.scene.remove(o);R3.dyn.delete(c);}}
+
+window.ARAC={kur,yukle,modeller:MOD};
+})();
