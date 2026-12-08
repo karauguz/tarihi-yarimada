@@ -90,7 +90,8 @@ body.fight #tbC,body.fight #tbM,body.fight #tbN,body.fight #tbZi,body.fight #tbZ
 #tbP{right:16px;top:246px;width:42px;height:42px;font-size:10px}
 #tbC{right:16px;top:294px;width:42px;height:42px;font-size:9px}
 #tbR{right:16px;top:344px;width:42px;height:42px;font-size:9px}
-#radio{position:fixed;bottom:14px;left:50%;transform:translateX(-50%);z-index:3;display:none;background:rgba(10,14,18,.78);color:#ffd84a;font:700 13px "Trebuchet MS",sans-serif;padding:5px 14px;border-radius:14px;pointer-events:none;white-space:nowrap}
+#radio{position:fixed;bottom:14px;left:50%;transform:translateX(-50%);z-index:3;display:none;background:rgba(10,14,18,.78);color:#ffd84a;font:700 13px "Trebuchet MS",sans-serif;padding:5px 14px;border-radius:14px;cursor:pointer;white-space:nowrap}
+#radio:hover{background:rgba(40,46,52,.92)}
 body.touch #radio{bottom:auto;top:8px}
 body.touch #card{left:12px;top:150px;bottom:auto;max-width:calc(100% - 170px)}
 body.touch #zone{top:auto;bottom:22px;font-size:24px}
@@ -149,7 +150,7 @@ body.cine #dlg.on{opacity:1;transform:translate(-50%,0);pointer-events:auto}
 <div id="help">
 <h3>TARİHİ YARIMADA</h3>
 <kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> / oklar: yürü · sür &nbsp;<kbd>Shift</kbd> koş<br>
-<kbd>E</kbd> araca bin / in · <b style="color:#ffd84a">!</b> işaretli kişiyle konuş &nbsp;<kbd>Space</kbd> el freni &nbsp;<kbd>Q</kbd> korna &nbsp;<kbd>R</kbd> radyo<br>
+<kbd>E</kbd> araca bin / in · <b style="color:#ffd84a">!</b> işaretli kişiyle konuş &nbsp;<kbd>Space</kbd> el freni &nbsp;<kbd>Q</kbd> korna &nbsp;<kbd>R</kbd>/<kbd>Y</kbd> radyo<br>
 <kbd>F</kbd> yakındaki adamla kavga et &nbsp;<kbd>Esc</kbd> menü<br>
 <span style="color:#ff5c8a">★ pembe yıldızlı kişiler hikâyeyi ilerletir: yanına git, <kbd>E</kbd> ile konuş.</span><br>
 <kbd>T</kbd> iş al: taksi · polis aracı · otobüs · Kurye Merkezi<br>
@@ -500,7 +501,7 @@ addEventListener('keydown',e=>{keys[e.code]=true;audio();
  if(MODE==='fight'){fightKey(e.code);return;}
  if(MODE!=='world'||fightIntro)return;
  {if(e.code==='KeyE'||e.code==='Enter')toggleCar();if(e.code==='KeyF')tryFight();if(e.code==='KeyM')setBigMap(!bigMap);if(e.code==='KeyN')skipHour();
-  if(e.code==='KeyQ')horn();if(e.code==='KeyR'&&MODE==='world')radioNext();if(e.code==='KeyC')toggleCam();if(e.code==='KeyT')tKey();
+  if(e.code==='KeyQ')horn();if((e.code==='KeyR'||e.code==='KeyY')&&MODE==='world'){e.preventDefault();radioNext();}if(e.code==='KeyC')toggleCam();if(e.code==='KeyT')tKey();
   if(e.code==='KeyH'){helpOn=!helpOn;helpT=1e9;}if(e.code==='Equal'||e.code==='NumpadAdd'){if(bigMap)bmZoom(1.35);else zoomMul=clamp(zoomMul*0.85,0.5,5);}if(e.code==='Minus'||e.code==='NumpadSubtract'){if(bigMap)bmZoom(1/1.35);else zoomMul=clamp(zoomMul/0.85,0.5,5);}}
  if(['ArrowUp','ArrowDown','ArrowLeft','ArrowRight','Space'].includes(e.code))e.preventDefault();});
 addEventListener('keyup',e=>{keys[e.code]=false;if(e.code==='KeyQ')HORN.held=false;});
@@ -1143,7 +1144,7 @@ $('joyzone').addEventListener('pointermove',e=>{if(e.pointerId!==joy.id)return;l
 const joyEnd=e=>{if(e.pointerId!==joy.id)return;joy.id=null;joy.x=joy.y=0;joyBase.style.display='none';};
 $('joyzone').addEventListener('pointerup',joyEnd);$('joyzone').addEventListener('pointercancel',joyEnd);
 const tap=(id,fn)=>$(id).addEventListener('pointerdown',e=>{e.preventDefault();e.stopPropagation();audio();fn();});
-tap('tbE',()=>MODE==='fight'?fightPress('punch'):toggleCar());tap('tbM',()=>setBigMap(!bigMap));tap('tbC',toggleCam);tap('tbR',radioNext);tap('tbQ',()=>MODE==='fight'?fightPress('kick'):horn());tap('tbT',()=>MODE==='fight'?fightPress('dodge'):tKey());tap('tbN',skipHour);tap('tbF',tryFight);tap('tbP',toggleMenu);
+tap('tbE',()=>MODE==='fight'?fightPress('punch'):toggleCar());tap('tbM',()=>setBigMap(!bigMap));tap('tbC',toggleCam);tap('tbR',radioNext);$('radio').addEventListener('click',()=>{audio();if(MODE==='world')radioNext();});tap('tbQ',()=>MODE==='fight'?fightPress('kick'):horn());tap('tbT',()=>MODE==='fight'?fightPress('dodge'):tKey());tap('tbN',skipHour);tap('tbF',tryFight);tap('tbP',toggleMenu);
 tap('tbZi',()=>{if(bigMap)bmZoom(1.4);else zoomMul=clamp(zoomMul*0.8,0.5,5);});tap('tbZo',()=>{if(bigMap)bmZoom(1/1.4);else zoomMul=clamp(zoomMul/0.8,0.5,5);});
 const hbB=$('tbHB');hbB.addEventListener('pointerdown',e=>{e.preventDefault();hbTouch=true;hbB.classList.add('on');try{hbB.setPointerCapture(e.pointerId);}catch(_){}});
 for(const ev of['pointerup','pointercancel'])hbB.addEventListener(ev,()=>{hbTouch=false;hbB.classList.remove('on');});
@@ -1284,7 +1285,7 @@ function engineSound(){const a=AC;if(!a)return;const c=player.car;
  ENG.o.frequency.setTargetAtTime(f,t,0.05);ENG.o2.frequency.setTargetAtTime(f*0.5,t,0.05);ENG.gn.gain.setTargetAtTime(0.018+rpm*0.025+c.thr*0.012,t,0.08);}
 function sirenSound(){const a=AC;if(!a)return;
  if(!SIR){const o=a.createOscillator(),gn=a.createGain();o.type='triangle';gn.gain.value=0;o.connect(gn);gn.connect(a.destination);o.start();SIR={o,gn};}
- const t=a.currentTime,on=sirenOn&&MODE==='world';SIR.gn.gain.setTargetAtTime(on?0.022:0,t,0.12);if(on)SIR.o.frequency.setTargetAtTime(((T*1.6)|0)%2?960:720,t,0.03);}
+ const song=CHASE.on&&CHASE.ok&&CHASE.el&&!CHASE.el.paused&&!(player.car&&player.car.siren);const t=a.currentTime,on=sirenOn&&MODE==='world'&&!song;SIR.gn.gain.setTargetAtTime(on?0.022:0,t,0.12);if(on)SIR.o.frequency.setTargetAtTime(((T*1.6)|0)%2?960:720,t,0.03);}
 
 // =============================================================== ekranlar (başlık, menü, sonuç)
 const scrEl=document.getElementById('screen'),fadeEl=document.getElementById('fade');
@@ -1293,7 +1294,7 @@ function showScreen(html,onClose){if(MODE!=='screen')screenPrev=MODE==='title'?'
 function closeScreen(){scrEl.classList.remove('on');scrEl.innerHTML='';delete scrEl.dataset.menu;MODE=screenPrev;const f=screenOnClose;screenOnClose=null;if(f)f();}
 const CTRL=`<div class="row"><span>Yürü / sür</span><span>W A S D · oklar · (dokunmatik: sol yarıda sürükle)</span></div>
 <div class="row"><span>Koş</span><span>Shift</span></div><div class="row"><span>Araca bin / in</span><span>E · BİN</span></div>
-<div class="row"><span>El freni · korna</span><span>Space · Q</span></div><div class="row"><span>Radyo (araçta, istasyon değiştir)</span><span>R · RADYO</span></div><div class="row"><span>Kavga başlat</span><span>F · KAVGA</span></div>
+<div class="row"><span>El freni · korna</span><span>Space · Q</span></div><div class="row"><span>Radyo (araçta, istasyon değiştir)</span><span>R · Y · RADYO yazısına tıkla</span></div><div class="row"><span>Kavga başlat</span><span>F · KAVGA</span></div>
 <div class="row"><span>İş al (taksi / polis aracı / otobüs / kurye)</span><span>T · GÖREV</span></div><div class="row"><span>İnsanlarla konuş (sarı ! işaretli · hikâye için pembe ★)</span><span>E · KONUŞ</span></div><div class="row"><span>Konuşmada ilerle · atla</span><span>E · Enter · Space · dokun / Esc</span></div><div class="row"><span>Polis aracında siren</span><span>Q · KORNA</span></div><div class="row"><span>Harita: tıkla = hedef koy / kaldır, tekerlek = yakınlaştır, sürükle = kaydır</span><span>M · HARİTA</span></div><div class="row"><span>Görünüm: 3D üçüncü şahıs / 2D takip / 2D üstten</span><span>C · KAMERA</span></div><div class="row"><span>3D'de kamerayı çevir</span><span>fareyle sürükle · ekranın sağında parmakla sürükle</span></div><div class="row"><span>Saat +1</span><span>N</span></div>
 <div class="row"><span>Menü / duraklat</span><span>Esc · P · MENÜ</span></div>
 <div class="row"><span><b>Dövüşte</b> hareket</span><span>A / D · ← → · joystick</span></div>
@@ -2537,7 +2538,7 @@ function radioSet(i){audio();if(!AC)return;rBus();RADIO.st=i;RADIO.mel={n:0,left
 function radioNext(){if(!player.car){toast('📻 Radyo sadece araçta çalar');return;}radioSet(RADIO.st+1>=STATIONS.length?-1:RADIO.st+1);}
 setInterval(()=>{const a=AC;if(!a||!RADIO.bus)return;const play=RADIO.st>=0&&player.car&&player.hidden&&MODE!=='title'&&!CHASE.on;
  RADIO.bus.gain.setTargetAtTime(play?0.42:0,a.currentTime,0.15);
- const el=$('radio');if(el){const show=RADIO.st>=0&&!!player.car;el.style.display=show?'block':'none';if(show)el.textContent='📻 '+STATIONS[RADIO.st].n+'  ·  R: istasyon';}
+ const el=$('radio');if(el){const show=RADIO.st>=0&&!!player.car;el.style.display=show?'block':'none';if(show)el.textContent='📻 '+STATIONS[RADIO.st].n+'  ·  R / Y ya da tıkla: istasyon';}
  if(!play){RADIO.nextT=a.currentTime+0.1;return;}
  const S=STATIONS[RADIO.st],sd=60/S.bpm/4;
  while(RADIO.nextT<a.currentTime+0.18){const s=RADIO.step,sw=(s%2===1)?sd*(S.swing?S.swing*2-1:0):0;try{S.play(s,RADIO.bar,RADIO.nextT+sw,sd);}catch(e){}
@@ -2552,7 +2553,7 @@ setInterval(()=>{if(!CHASE.ok)return;const want=Math.floor(wanted)>=1&&MODE!=='t
  if(!want&&!CHASE.on&&!CHASE.el)return;const a=chaseAudio();
  if(want&&!CHASE.on){CHASE.on=true;if(a.paused){if(CHASE.vol<0.02)a.currentTime=0;const pr=a.play();if(pr&&pr.catch)pr.catch(()=>{CHASE.on=false;});}}
  if(!want)CHASE.on=false;
- const inMenu=MODE==='screen'&&!!scrEl.dataset.menu,tgt=CHASE.on&&!inMenu?0.6:0,rate=CHASE.on?0.12:0.022; // hızlı gir, ~2,5 sn'de kısıl
+ const inMenu=MODE==='screen'&&!!scrEl.dataset.menu,tgt=CHASE.on&&!inMenu?0.9:0,rate=CHASE.on?0.12:0.022; // hızlı gir, ~2,5 sn'de kısıl
  CHASE.vol+=clamp(tgt-CHASE.vol,-rate,rate);a.volume=clamp(CHASE.vol,0,1);
  if(!CHASE.on&&CHASE.vol<=0.001&&!a.paused)a.pause();},100);
 

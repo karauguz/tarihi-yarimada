@@ -22,7 +22,7 @@ Konuşmalarda <kbd>E</kbd> / <kbd>Enter</kbd> / <kbd>Space</kbd> ya da dokunma i
 
 ## Kovalamaca müziği
 
-Polis peşine düştüğünde (en az 1 yıldız) `CHASE_SONG` sabitindeki ses dosyası baştan çalar, polis izini kaybedince kısılarak durur. Dosya `index.html` ile aynı klasörde olmalı; yoksa oyun sessiz devam eder. Telifli müzik dosyalarını depoya eklemeyin.
+Polis peşine düştüğünde (en az 1 yıldız) `CHASE_SONG` sabitindeki ses dosyası baştan çalar; şarkı çalarken polis sirenleri susar. Polis izini kaybedince şarkı kısılarak durur. Dosya `index.html` ile aynı klasörde olmalı; yoksa oyun sessiz devam eder. Telifli müzik dosyalarını depoya eklemeyin.
 
 ## Kontroller
 
@@ -32,7 +32,7 @@ Polis peşine düştüğünde (en az 1 yıldız) `CHASE_SONG` sabitindeki ses do
 | E / Enter | araca bin / in, işaretli kişiyle konuş |
 | Space | el freni |
 | Q | korna (polis aracında siren) |
-| R | radyo istasyonu (araçtayken) |
+| R / Y | radyo istasyonu (araçtayken; alttaki radyo yazısına tıklamak da olur) |
 | M | büyük harita + adres arama |
 | C | kamera: 3D → dönen 2D → klasik 2D |
 | F | kavga |
