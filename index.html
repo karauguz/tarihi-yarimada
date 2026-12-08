@@ -166,7 +166,7 @@ body.touch #ytchase{bottom:auto;top:150px;left:12px;width:204px}body.touch .yt-f
 <h3>TARİHİ YARIMADA</h3>
 <kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> / oklar: yürü · sür &nbsp;<kbd>Shift</kbd> koş<br>
 <kbd>E</kbd> araca bin / in · <b style="color:#ffd84a">!</b> işaretli kişiyle konuş &nbsp;<kbd>Space</kbd> el freni &nbsp;<kbd>Q</kbd> korna &nbsp;<kbd>R</kbd>/<kbd>Y</kbd> radyo<br>
-<kbd>F</kbd> yakındaki adamla kavga et &nbsp;<kbd>O</kbd> sohbet &nbsp;<kbd>Esc</kbd> menü<br>
+<kbd>F</kbd> yakındaki adamla kavga et &nbsp;<kbd>O</kbd> sohbet &nbsp;<kbd>Esc</kbd> menü<br><kbd>I</kbd> karakter &amp; eşyalar &nbsp;<kbd>G</kbd> yiyecekle can doldur<br><span style="color:#ff8c1e">⚠ Riskli semtlerde çeteler saldırır; geceleri daha sert. Yen, deneyim ve eşya topla.</span><br>
 <span style="color:#ff5c8a">★ pembe yıldızlı kişiler hikâyeyi ilerletir: yanına git, <kbd>E</kbd> ile konuş.</span><br>
 <kbd>T</kbd> iş al: taksi · polis aracı · otobüs · Kurye Merkezi<br>
 <kbd>M</kbd> harita: tıkla → hedef + rota &nbsp;<kbd>C</kbd> görünüm: 3D / 2D · fareyle sürükle: kamerayı çevir<br><kbd>N</kbd> saati 1 saat ileri al<br>
@@ -190,7 +190,9 @@ body.touch #ytchase{bottom:auto;top:150px;left:12px;width:204px}body.touch .yt-f
 'use strict';
 // =============================================================== temel
 // Eklenti kancaları: online.js / mmo.js gibi ayrı dosyalar oyuna buradan bağlanır.
-const HOOK={tick:[],dyn:[],overlay:[],sync3:[],mini:[],key:[],tabs:[],tab:{}};
+const HOOK={tick:[],dyn:[],overlay:[],sync3:[],mini:[],key:[],tabs:[],tab:{},stat:[],crime:[],fight:[],disc:[]};
+// Karakter etkileri (mmo.js seviye, stat ve eşyalara göre günceller): can, dövüş hasarı, dayanıklılık yenilenmesi, yürüyüş, araç ivmesi/azami hız, polis baskısı.
+const PERK={hp:100,dmg:1,st:1,walk:1,acc:1,vmax:1,cop:1};
 function hook(k,...a){const L=HOOK[k];for(let i=0;i<L.length;i++)L[i](...a);}
 const cv=document.getElementById('c');let g=cv.getContext('2d');
 let W=0,H=0,DPR=1;
@@ -451,7 +453,7 @@ function pushCircle(x,y,r){let px=0,py=0;cstamp++;
 const SAVEKEY='tarihiyarimada_v2';
 const state={money:250,disc:{},motos:{},min:8*60+30,cars:[],arena:0,st:{},wp:null,chase:true,view:'3d',story:{ch:0}};
 let MODE='loading',wanted=0,wantT=0,bustT=0,crimeCool=0,copSpawnT=0,sirenOn=false,GARAGE=[0,0];
-function stat(k){state.st[k]=(state.st[k]||0)+1;}
+function stat(k){state.st[k]=(state.st[k]||0)+1;hook('stat',k);}
 try{const s=JSON.parse(localStorage.getItem(SAVEKEY)||'null');if(s)Object.assign(state,s);}catch(e){}
 function save(){if(typeof NOSAVE!=='undefined'&&NOSAVE)return;state._t=Date.now();try{localStorage.setItem(SAVEKEY,JSON.stringify(state));}catch(e){}if(window.netDirty)netDirty();}
 let AC=null;
@@ -575,11 +577,11 @@ let shake=0;
 // Gerçekçi ivme: hız arttıkça motor gücü azalır (1-(v/vmax)²), frenle ayrı yavaşlama, rüzgâr+yuvarlanma direnci
 function carPhys(c,dt,acc,steer,hb){
  const m=c.m,fx=Math.cos(c.a),fy=Math.sin(c.a),moto=m.type==='moto';let fw=c.vx*fx+c.vy*fy,lt=-c.vx*fy+c.vy*fx;
- const dmg=c.hp<30?0.6:c.hp<50?0.85:1,vmax=m.vmax*dmg;
+ const dmg=c.hp<30?0.6:c.hp<50?0.85:1,vmax=m.vmax*dmg*(c===player.car?PERK.vmax:1);
  if(c.wreck||c.hp<=0){acc=0;steer=0;}
  c.thr=Math.max(0,acc);c.hb=!!hb;const sup=m.body==='super'||m.body==='coupe';
  if(acc>=0)c.revT=0;
- if(acc>0){c.bp=0;if(fw<-0.3)fw+=Math.min(-fw,10*dt);else{const r=Math.max(0,fw)/vmax;fw+=m.acc*acc*dmg*Math.max(0,1-r*r)*dt;}}
+ if(acc>0){c.bp=0;if(fw<-0.3)fw+=Math.min(-fw,10*dt);else{const r=Math.max(0,fw)/vmax;fw+=m.acc*acc*dmg*(c===player.car?PERK.acc:1)*Math.max(0,1-r*r)*dt;}}
  else if(acc<0){if(fw>0.3){c.bp=Math.min(1,(c.bp||0)+dt*3.2);const bmax=moto?8.5:m.body==='bus'?6.5:sup?12:m.body==='sport'?10.5:9.5;fw-=Math.min(fw,bmax*(0.3+0.7*c.bp)*dt);c.revT=0;}
   else{c.bp=0;c.revT=(c.revT||0)+dt;if(c.revT<0.35)fw*=Math.max(0,1-dt*10);else fw=Math.max(-Math.min(8,m.vmax*0.2),fw-m.acc*0.5*dt);}}
  else{c.bp=0;const dec=(0.5+Math.abs(fw)*0.035)*dt;fw-=Math.sign(fw)*Math.min(Math.abs(fw),dec);}
@@ -1042,7 +1044,7 @@ const zoneEl=document.getElementById('zone'),cardEl=document.getElementById('car
 const hClock=document.getElementById('hClock'),hMoney=document.getElementById('hMoney'),hDisc=document.getElementById('hDisc'),hHp=document.getElementById('hHp'),hStars=document.getElementById('hStars');
 let curZone='',zoneT=0,uiT=0,curLM=null,saveT=10,START=[0,0];
 function update(dt){
- T+=dt;shake=Math.max(0,shake-dt*2.5);hornT=Math.max(0,hornT-dt);state.min+=dt;crimeCool=Math.max(0,crimeCool-dt);player.knock=Math.max(0,(player.knock||0)-dt);if(player.hp<100)player.hp=Math.min(100,player.hp+dt*1.5);
+ T+=dt;shake=Math.max(0,shake-dt*2.5);hornT=Math.max(0,hornT-dt);state.min+=dt;crimeCool=Math.max(0,crimeCool-dt);player.knock=Math.max(0,(player.knock||0)-dt);if(player.hp<PERK.hp)player.hp=Math.min(PERK.hp,player.hp+dt*1.5);
  const day=((state.min%1440)+1440)%1440,hr=day/60;DARK=hr<5||hr>=20.5?1:hr<7?1-(hr-5)/2:hr>18.5?(hr-18.5)/2:0;
  updateAnim(dt);
  const up=keys.KeyW||keys.ArrowUp,dn=keys.KeyS||keys.ArrowDown,lf=keys.KeyA||keys.ArrowLeft,rt=keys.KeyD||keys.ArrowRight;
@@ -1054,7 +1056,7 @@ function update(dt){
  else if(player.car){const c=player.car;c.vx*=0.9;c.vy*=0.9;player.x=c.x;player.y=c.y;}
  else if(!player.anim&&!(player.knock>0)){let mx=(rt?1:0)-(lf?1:0),my=(dn?1:0)-(up?1:0);let l=Math.hypot(mx,my),run=keys.ShiftLeft||keys.ShiftRight;
   if(jOn){mx=joy.x;my=joy.y;l=jm;run=jm>0.9;}
-  if(l){const kk=jOn?Math.min(1,jm*1.4):1;mx/=l;my/=l;[mx,my]=camRel(mx,my);const sp=(run?8.5:4.2)*kk;player.a=Math.atan2(my,mx);player.step+=sp*dt;
+  if(l){const kk=jOn?Math.min(1,jm*1.4):1;mx/=l;my/=l;[mx,my]=camRel(mx,my);const sp=(run?8.5:4.2)*kk*PERK.walk;player.a=Math.atan2(my,mx);player.step+=sp*dt;
    const nx=player.x+mx*sp*dt,ny=player.y+my*sp*dt;if(walk(nx,player.y))player.x=nx;if(walk(player.x,ny))player.y=ny;}
   const q=pushCircle(player.x,player.y,0.4);player.x+=q[0];player.y+=q[1];
   for(const c of cars){const dx=player.x-c.x,dy=player.y-c.y;if(Math.abs(dx)>c.L||Math.abs(dy)>c.L)continue;const fx=Math.cos(c.a),fy=Math.sin(c.a),lx=dx*fx+dy*fy,ly=-dx*fy+dy*fx,hl=c.L/2+0.4,hw=c.Wd/2+0.4;
@@ -1084,7 +1086,7 @@ function update(dt){
   const q=at(f.P,f.s);f.x=q[0];f.y=q[1];const ta=Math.atan2(q[3]*f.dir,q[2]*f.dir);f.a+=angDiff(ta,f.a)*Math.min(1,dt*0.8);}
  for(const s of ships){s.s+=s.v*dt;if(s.s>s.P.len)s.s=0;const q=at(s.P,s.s);s.x=q[0];s.y=q[1];s.a=Math.atan2(q[3],q[2]);}
  // keşif
- for(const l of LANDMARKS){if(state.disc[l.n])continue;if(Math.hypot(l.x-player.x,l.y-player.y)<l.r*0.75){state.disc[l.n]=1;const n=Object.keys(state.disc).length;money(100,'Keşif: '+l.n+' ('+n+'/'+LANDMARKS.length+')');
+ for(const l of LANDMARKS){if(state.disc[l.n])continue;if(Math.hypot(l.x-player.x,l.y-player.y)<l.r*0.75){state.disc[l.n]=1;hook('disc',l.n);const n=Object.keys(state.disc).length;money(100,'Keşif: '+l.n+' ('+n+'/'+LANDMARKS.length+')');
   if(n===LANDMARKS.length)money(2000,'TEBRİKLER! Tarihi Yarımada\'nın tüm simgelerini keşfettin!');}}
  // kamera
  const c=player.car,sp=c?Math.hypot(c.vx,c.vy):0;
@@ -1107,7 +1109,7 @@ function update(dt){
   if(!lmB)for(const l of NAMED){if(!l.r)continue;const d=Math.hypot(l.x-player.x,l.y-player.y)/l.r;if(d<1&&d<lmD){lmD=d;lmB=l;}}
   if(lmB!==curLM){curLM=lmB;if(lmB){cardEl.querySelector('b').textContent=lmB.n;cardEl.querySelector('span').textContent=lmB.d;cardEl.style.opacity=1;}else cardEl.style.opacity=0;}
   hClock.innerHTML='🕘 <b>'+clockStr()+'</b>';hMoney.innerHTML='₺ <b>'+state.money.toLocaleString('tr-TR')+'</b>';hDisc.innerHTML='Keşif <b>'+Object.keys(state.disc).length+'/'+LANDMARKS.length+'</b>';
-  hHp.style.display=player.hp<99.5?'':'none';hHp.innerHTML='❤ <b>'+Math.round(player.hp)+'</b>';
+  hHp.style.display=player.hp<PERK.hp-0.5?'':'none';hHp.innerHTML='❤ <b>'+Math.round(player.hp)+'</b>';
   const ws=Math.floor(wanted);hStars.style.display=ws?'':'none';hStars.innerHTML='<b>'+'★'.repeat(ws)+'</b>'+'☆'.repeat(5-ws);hStars.style.background=ws&&sirenOn&&((T*4)|0)%2?'rgba(140,20,20,.85)':'';
   let st='';
   if(c){const nm=c.m.n.toLocaleUpperCase('tr-TR');const hp=Math.round(c.hp);
@@ -1219,7 +1221,7 @@ function findPath(x0,y0,x1,y1,gpsMode){const s=nearNode(x0,y0),t=nearNode(x1,y1)
 function clearLine(x0,y0,x1,y1){const d=Math.hypot(x1-x0,y1-y0),n=Math.ceil(d/3);for(let k=1;k<n;k++){const x=x0+(x1-x0)*k/n,y=y0+(y1-y0)*k/n;if(!walk(x,y))return false;const q=pushCircle(x,y,0.6);if(q[0]||q[1])return false;}return true;}
 const mkCop=()=>({path:null,pi:0,rep:0,stuck:0,rev:0,los:false,losT:0,out:false});
 function copsNear(x,y,r){for(const c of cars)if(c.type==='police'&&!c.wreck&&c!==player.car&&Math.hypot(c.x-x,c.y-y)<r)return true;for(const p of peds)if(p.cop&&!p.down&&Math.hypot(p.x-x,p.y-y)<r)return true;return false;}
-function crime(lvl,msg,witness){if(MODE!=='world')return;if(mission.kind==='polis'&&player.car&&player.car.type==='police')return;if(witness&&!copsNear(player.x,player.y,140))return;
+function crime(lvl,msg,witness){if(MODE!=='world')return;if(mission.kind==='polis'&&player.car&&player.car.type==='police')return;hook('crime',lvl,msg);if(witness&&!copsNear(player.x,player.y,140))return;
  const b=Math.floor(wanted);wanted=Math.min(5,wanted+lvl);wantT=0;
  if(Math.floor(wanted)>b){toast('🚨 '+msg+'  '+'★'.repeat(Math.floor(wanted)),'bad');tone([660,880],0.25,'square',0.05);}
  for(const c of cars)if(c.type==='police'&&c.ai&&!c.wreck&&Math.hypot(c.x-player.x,c.y-player.y)<260){c.ai=null;c.cop=mkCop();c.siren=true;}}
@@ -1274,8 +1276,8 @@ function updateWanted(dt){
  for(const p of peds)if(p.cop&&Math.hypot(p.x-player.x,p.y-player.y)<30)seen=true;
  const W_=Math.floor(wanted);
  if(W_>0){
-  if(seen)wantT=0;else{wantT+=dt;if(wantT>16){wantT=0;wanted=W_-1;toast(wanted>=1?'Polis izini kaybetmek üzere: '+'★'.repeat(Math.floor(wanted)):'✅ Polis izini kaybetti.','good');}}
-  const want=[0,2,3,4,6,7][W_];if(chasing<want&&copSpawnT<=0){spawnCop();copSpawnT=3.5-W_*0.4;}
+  if(seen)wantT=0;else{wantT+=dt;if(wantT>16/PERK.cop){wantT=0;wanted=W_-1;toast(wanted>=1?'Polis izini kaybetmek üzere: '+'★'.repeat(Math.floor(wanted)):'✅ Polis izini kaybetti.','good');}}
+  const want=[0,2,3,4,6,7][W_];if(chasing<want&&copSpawnT<=0){spawnCop();copSpawnT=(3.5-W_*0.4)*PERK.cop;}
   let near=false;
   if(!player.car&&!player.hidden){for(const p of peds)if(p.cop&&!p.down&&Math.hypot(p.x-player.x,p.y-player.y)<1.3)near=true;}
   else if(player.car&&Math.hypot(player.car.vx,player.car.vy)<1.2){for(const c of cars)if(c.cop&&!c.wreck&&Math.hypot(c.x-player.car.x,c.y-player.car.y)<7&&Math.hypot(c.vx,c.vy)<2.5)near=true;}
@@ -1316,7 +1318,7 @@ const CTRL=`<div class="row"><span>Yürü / sür</span><span>W A S D · oklar ·
 <div class="row"><span>Koş</span><span>Shift</span></div><div class="row"><span>Araca bin / in</span><span>E · BİN</span></div>
 <div class="row"><span>El freni · korna</span><span>Space · Q</span></div><div class="row"><span>Radyo (araçta, istasyon değiştir)</span><span>R · Y · RADYO yazısına tıkla</span></div><div class="row"><span>Kavga başlat</span><span>F · KAVGA</span></div>
 <div class="row"><span>İş al (taksi / polis aracı / otobüs / kurye)</span><span>T · GÖREV</span></div><div class="row"><span>İnsanlarla konuş (sarı ! işaretli · hikâye için pembe ★)</span><span>E · KONUŞ</span></div><div class="row"><span>Konuşmada ilerle · atla</span><span>E · Enter · Space · dokun / Esc</span></div><div class="row"><span>Polis aracında siren</span><span>Q · KORNA</span></div><div class="row"><span>Harita: tıkla = hedef koy / kaldır, tekerlek = yakınlaştır, sürükle = kaydır</span><span>M · HARİTA</span></div><div class="row"><span>Görünüm: 3D üçüncü şahıs / 2D takip / 2D üstten</span><span>C · KAMERA</span></div><div class="row"><span>3D'de kamerayı çevir</span><span>fareyle sürükle · ekranın sağında parmakla sürükle</span></div><div class="row"><span>Saat +1</span><span>N</span></div>
-<div class="row"><span>Sohbet (Google ile giriş yapınca)</span><span>O · SOHBET</span></div><div class="row"><span>Menü / duraklat</span><span>Esc · P · MENÜ</span></div>
+<div class="row"><span>Karakter: seviye, stat puanı, eşyalar, itibar</span><span>I · SV çipine tıkla</span></div><div class="row"><span>Çantadaki yiyecekle can doldur</span><span>G</span></div><div class="row"><span>Sohbet (Google ile giriş yapınca)</span><span>O · SOHBET</span></div><div class="row"><span>Menü / duraklat</span><span>Esc · P · MENÜ</span></div>
 <div class="row"><span><b>Dövüşte</b> hareket</span><span>A / D · ← → · joystick</span></div>
 <div class="row"><span>Yumruk (3'lü seri = aparkat)</span><span>J · Z · YUMRUK</span></div><div class="row"><span>Tekme</span><span>K · X · TEKME</span></div>
 <div class="row"><span>Blok (basılı tut)</span><span>L · Shift · S · BLOK</span></div><div class="row"><span>Geri kaç</span><span>Space · KAÇ</span></div>`;
@@ -1376,7 +1378,7 @@ const ACTS={
  col:b=>{const cvs=b.closest('.card').querySelector('canvas');cvs.dataset.c=b.dataset.c;b.parentNode.querySelectorAll('i').forEach(i=>i.classList.toggle('sel',i===b));carPreview(cvs);},
  buy:b=>{const k=b.dataset.k,m=MODELS[k],ci=+b.closest('.card').querySelector('canvas').dataset.c||0;if(state.money<m.price)return;
   money(-m.price,m.n+' senin!');state.cars.push({mk:k,c:ci});const c=spawnOwnedCar(state.cars.length-1,[PLACES.galeri.x+6,PLACES.galeri.y+4]);c.a=R(0,TAU);save();tone([523,659,784,1046],0.4,'triangle',0.06);openGaleri();},
- arenaFight:b=>{const i=+b.dataset.i,A=OPP[i];if(state.money<A.fee)return;money(-A.fee,'Giriş ücreti: '+A.n);closeScreen();player.hp=100;startFight({arena:i});},
+ arenaFight:b=>{const i=+b.dataset.i,A=OPP[i];if(state.money<A.fee)return;money(-A.fee,'Giriş ücreti: '+A.n);closeScreen();player.hp=PERK.hp;startFight({arena:i});},
 };
 scrEl.addEventListener('click',e=>{const b=e.target.closest('[data-act]');if(!b||b.disabled)return;audio();const f=ACTS[b.dataset.act];if(f)f(b);});
 let NOSAVE=false;
@@ -1421,16 +1423,17 @@ function startFight(o){if(MODE!=='world'||fightIntro||player.car||player.anim)re
 function tryFight(){if(MODE!=='world'||player.car||player.anim||fightIntro)return;let best=null,bd=2.6;
  for(const p of peds){if(p.down>0||p.quest||p.story)continue;const d=Math.hypot(p.x-player.x,p.y-player.y);if(d<bd){bd=d;best=p;}}
  if(!best){toast('Yakında kavga edecek kimse yok. Birine yaklaş (2-3 m).');return;}
- if(best.q){}else if(best.cop)crime(2,'Polise saldırdın!');else crime(1,'Sokak kavgası çıkardın!',true);
+ if(best.q||best.gang){}else if(best.cop)crime(2,'Polise saldırdın!');else crime(1,'Sokak kavgası çıkardın!',true);
  startFight({ped:best});}
 function enterFight(){const o=fightIntro.o,p=o.ped;fightIntro=null;let op;
  if(o.arena!=null){const A=OPP[o.arena];op={name:A.n,lvl:A.lvl,col:A.col,pants:A.pants,skin:A.skin,hair:A.hair,mus:A.mus,kick:A.kick,guard:A.guard};}
  else if(p.cop)op={name:'Polis Memuru',lvl:3,col:[30,50,110],pants:[25,35,70],hair:[25,35,80],guard:1};
+ else if(p.gang)op={name:p.gang.n,lvl:p.gang.lvl,col:p.col,hair:p.hair,pants:[30,30,34],mus:p.gang.boss?1:0,kick:p.gang.kick,guard:p.gang.boss?1:0};
  else if(p.kaba)op={name:'Kabadayı '+pick(['Şükrü','Ramiz','Nuri','Cemil','Hüsnü','Rıfat']),lvl:3,col:p.col,mus:1,hair:p.hair,pants:[30,30,34]};
  else op={name:pick(['Sokak Serserisi','Huysuz Hamal','Sarhoş Dayı','Kavgacı Esnaf','Kapkaççı','Laf Atan Genç']),lvl:1+(rnd()<0.35?1:0),col:p.col,hair:p.hair,skin:pick([[228,186,150],[214,170,130],[200,150,110],[235,200,170]])};
  if(o.named)op.name=o.named;if(o.lvl)op.lvl=o.lvl;const L=op.lvl;
  fight={t:0,arena:o.arena,ped:p,fx:[],shake:0,slow:1,over:0,result:null,place:o.arena!=null?'arena':'street',night:DARK,seed:(rnd()*1e6)|0,intro:1.7,camX:4.5,zoom:1,cheer:0,
-  me:mkFighter({x:3.4,face:1,hp:o.arena!=null?100:Math.max(40,player.hp),hpMax:100,name:'SEN',col:PLAYERLOOK.col.slice(),pants:[40,50,80],skin:[226,184,146],hair:[30,22,16]}),
+  me:mkFighter({x:3.4,face:1,hp:o.arena!=null?PERK.hp:Math.max(40,player.hp),hpMax:PERK.hp,dmgMul:PERK.dmg,stMul:PERK.st,name:'SEN',col:PLAYERLOOK.col.slice(),pants:[40,50,80],skin:[226,184,146],hair:[30,22,16]}),
   en:mkFighter({x:5.6,face:-1,hp:80+L*14,hpMax:80+L*14,name:op.name,lvl:L,col:op.col,pants:op.pants,skin:op.skin,hair:op.hair,mus:op.mus,kick:op.kick,guard:op.guard,dmgMul:0.8+L*0.09,ai:1})};
  MODE='fight';document.body.classList.add('fight');setTouchLabels();fq.length=0;tone([220,330],0.2,'square',0.05);}
 function fightKey(code){const a={KeyJ:'punch',KeyZ:'punch',KeyK:'kick',KeyX:'kick',KeyI:'kick',Space:'dodge'}[code];if(a)fq.push(a);}
@@ -1459,7 +1462,7 @@ function stepFighter(f,o,inp,dt,F){
  if(f.state==='ko'){f.fall=Math.min(1,f.fall+dt*2.2);f.x+=f.vx*dt;f.vx*=Math.pow(0.02,dt);return;}
  if(F.over&&f.state!=='ko'){f.state='win';f.t+=dt;return;}
  if(f.state==='idle'||f.state==='walk'||f.state==='block')f.face=o.x>f.x?1:-1;
- f.st=Math.min(100,f.st+dt*(f.state==='block'?8:f.state==='atk'?0:20));
+ f.st=Math.min(100,f.st+dt*(f.state==='block'?8:f.state==='atk'?0:20)*(f.stMul||1));
  f.x+=f.vx*dt;f.vx*=Math.pow(0.004,dt);
  switch(f.state){
   case'hit':f.hitT-=dt;if(f.hitT<=0)f.state='idle';break;
@@ -1493,7 +1496,7 @@ function applyHit(a,b,D,F){
  if(b.hp<=0){b.state='ko';b.fall=0;b.vx=a.face*5;b.atk=null;return;}
  if(D.down||b.dmgWin>30){b.state='down';b.t=1.4;b.fall=0;b.dmgWin=0;b.vx=a.face*4;b.atk=null;F.fx.push({k:'txt',s:'YERE SERİLDİ!',x:b.x,y:2.2,t:0,max:0.9,c:'#fff'});}
  else{b.state='hit';b.hitT=0.22+D.kb*0.12;b.atk=null;}}
-function fightAI(f,o,dt){const L=f.lvl,d=Math.abs(o.x-f.x),dir=Math.sign(o.x-f.x)||1;
+function fightAI(f,o,dt){const L=Math.min(f.lvl,6),d=Math.abs(o.x-f.x),dir=Math.sign(o.x-f.x)||1;
  if(o.state==='atk'&&o.atk&&o.atk.t<o.atk.def.w&&d<o.atk.def.range+0.35){if(!f.react){f.react=1;const r=rnd();
    if(r<0.06+L*0.08+f.guard)f.bT=0.45;else if(r<0.08+L*0.1+f.guard&&f.st>20)return{dodge:1};}}
  else if(o.state!=='atk')f.react=0;
@@ -1518,9 +1521,9 @@ function fightResult(){const F=fight,win=F.result==='win';let h,reward=0;
  h+=`<div class="sub">Verdiğin hasar: ${Math.round(F.en.hpMax-F.en.hp)} · Aldığın hasar: ${Math.round(F.me.hpMax-F.me.hp)}</div><button class="btn" data-act="close">DEVAM</button>`;
  F.reward=reward;showScreen(h,exitFight);}
 function exitFight(){const F=fight;fight=null;document.body.classList.remove('fight');MODE='world';setTouchLabels();fadeEl.style.opacity=0;
- const win=F.result==='win';stat(win?'fw':'fl');
+ const win=F.result==='win';stat(win?'fw':'fl');hook('fight',F,win);
  if(F.reward)money(F.reward,F.arena!=null?'Dövüş kulübü ödülü':'Kavgayı kazandın');
- if(F.arena!=null){player.hp=100;save();PLACES.arena.inside=true;openArena();return;}
+ if(F.arena!=null){player.hp=PERK.hp;save();PLACES.arena.inside=true;openArena();return;}
  player.hp=win?Math.max(25,F.me.hp):30;const p=F.ped;
  if(mission.kind==='hikaye'&&mission.sq&&p&&p===mission.sq.foe){storyFight(win);save();return;}
  if(mission.kind==='npc'&&mission.q&&p&&p===mission.q.foe){if(win)p.down=10;questFight(win);save();return;}
@@ -2674,6 +2677,7 @@ function init(){
  requestAnimationFrame(loop);}
 setTimeout(()=>{try{init();}catch(e){document.getElementById('loading').innerHTML='Hata<small>'+e.message+'</small>';console.error(e);}},40);
 </script>
+<script src="mmo.js" charset="utf-8"></script>
 <script src="online.js" charset="utf-8"></script>
 </body>
 </html>
