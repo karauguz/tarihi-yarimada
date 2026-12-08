@@ -77,7 +77,7 @@ Bu sistemler `mmo.js`'dedir ve çevrimdışı da çalışır; ilerleme kayda (`s
 | E / Enter | araca bin / in, işaretli kişiyle konuş |
 | Space | el freni (direksiyon kırıkken drift) |
 | Q | korna (polis aracında siren) |
-| R / Y | radyo istasyonu (araçtayken; alttaki radyo yazısına tıklamak da olur) |
+| R / Y | radyo istasyonu (araçtayken; alttaki radyo yazısına tıklamak da olur); silah eldeyken R şarjör doldurur |
 | M | büyük harita + adres arama |
 | C | kamera: 3D → dönen 2D → klasik 2D |
 | F | kavga |
@@ -85,13 +85,25 @@ Bu sistemler `mmo.js`'dedir ve çevrimdışı da çalışır; ilerleme kayda (`s
 | I | karakter: seviye, stat puanı, eşyalar, itibar |
 | G | çantadaki yiyecekle can doldur |
 | O | sohbet (Google ile giriş yapınca) |
-| Fare sürükle | 3D'de kamerayı çevir |
+| Fare sürükle | 3D'de kamerayı çevir (silah eldeyken sağ tıkla sürükle) |
+| 1 / 2 | tabancayı / M16'yı çek; aynı tuşa yeniden basınca kaldırır |
+| Sol tık | ateş (M16 basılı tutunca tarar); nişangah fareyi izler, insanın üstüne gelince kırmızıya döner |
+| E (çocuk bıçak çekince) | istediği parayı ver |
 
-Dokunmatik ekranlarda ekran düğmeleri otomatik çıkar.
+Dokunmatik ekranlarda ekran düğmeleri otomatik çıkar. Silah alınca **SİLAH** (çek / kaldır) ve **ATEŞ** düğmeleri belirir; dokunmatikte nişangah bakılan yöndeki en yakın kişiye kendiliğinden kilitlenir.
 
 **Sürüş hissi** (`index.html` `carPhys`): araçlar oyun için gerçeğinden çevik. Egeya 0-100'ü 4,1 sn'de yapar, 100 km/s'ten 1,6 sn ve 23 m'de durur. Direksiyon 0,1 sn'de %66 kırılır; Egeya 36 km/s'te ~5 m, 72 km/s'te ~13 m yarıçapla döner. Yavaşta (4,5 m/s altı) dönüş hızı azalır, araç olduğu yerde dönmez. El freni direksiyon düzken aracı sert durdurur (70 km/s'ten ~1,9 sn); direksiyon kırıkken az yavaşlatır, arka tutuşunu kaybeder ve araç ~25-30° yan kayarak döner (drift). Bırakınca araç 0,2 sn'de toparlanır. Yokuşlar fiziğe girer: yerçekiminin yola paralel bileşeni yukarıda yavaşlatır, aşağıda hızlandırır; gazsız araç yokuştan kayar, el freni ya da dururken basılı fren onu tutar. Gövde yolun eğimine (öne-arkaya ve yana) yumuşakça oturur, virajda hafifçe dışa yatar. Galerideki 0-100 süresi aynı fizikle hesaplanır.
 
 **Trafik ve yayalar:** sireni açık polis aracı (oyuncunun ya da kovalayan polislerin) yaklaşınca öndeki araçlar sağa çekilip durur, karşıdan gelenler yavaşlar; siren geçince yola dönerler. Yayalar bir yere gider gibi yürür: kaldırımdan 80-300 m'lik yolculuğa çıkar, kavşakta çoğunlukla düz devam eder, varınca biraz durur. Araç yolu olmayan meydan ve parklarda 25-70 m ötedeki bir noktaya yürürler. Kaza, yere düşen biri ya da patlama bir olaydır: 50 m içindeki yayalar (en çok 14 kişi) koşar adım gelip etrafına halka olur, olay bitince dağılır.
+
+**Silahlar** (`silahlar.js`): tabanca (12'lik şarjör, 40 hasar) ve M16 (30'luk, otomatik, 30 hasar). Silah dükkânda satılmaz, sokaktan alınır:
+- **Polisi ezersen** (≈32 km/s üstü) ölür ve yere tabancası düşer; sarı halkalı silahın üstünden geçince alınır. 4 yıldız ve üstünde peşine düşen polislerin bir kısmı M16 taşır, onlardan M16 düşer.
+- **Silahlı kabadayılar:** kabadayıların bir kısmında tabanca var; kızınca ateş eder, vurulunca silahı düşer.
+- **Polis ateş eder:** 2 yıldız ve üstünde polis 30 m'den (M16'yla 40 m) vurur; koşan ya da araçtaki oyuncuyu daha zor tutturur. Mermiler duvardan ve arabadan geçmez.
+- **Suç:** tanık varken ateş etmek 1 yıldız (25 sn'de bir), polise ateş en az 2, polis öldürmek +2, sivil öldürmek +1 yıldız. Kalabalık silah sesinden kaçar, ceset başında toplanır.
+- **Vurulursan** can düşer, ekran kızarır. Can biterse Cerrahpaşa'da uyanırsın: ₺60 + paranın %10'u hastane parası, aranma sıfırlanır. **Enselenirsen** silahlara el konur.
+
+**Suça sürüklenen çocuk:** ara sıra (geceleri ve riskli semtlerde daha sık) eşofmanlı bir çocuk yanına gelip bıçak çeker ve para ister. Ekranda istediği tutar ve geri sayım çıkar: <kbd>E</kbd> ile verirsen gider; 7 saniye beklersen bıçaklar (18 can) ve istediğinin 1,5 katını alıp kaçar; silah çekersen ya da <kbd>F</kbd>'ye basarsan korkup kaçar. Çocuk vurulamaz, öldürülemez: mermi içinden geçer, araba yalnız yere düşürür. Bu bilinçli bir tasarım kararı.
 
 ## Dosyalar
 
@@ -105,6 +117,7 @@ Dokunmatik ekranlarda ekran düğmeleri otomatik çıkar.
 | `levhalar.js` | Trafik levhaları, yön panoları, zebra ve dur çizgileri: yol grafiğinden yerleşim, 2D simge, 3D model |
 | `araclar.js` | Türk sokak arabalarının 3D modelleri: ihtiyaç anında yükleme, boya maskesiyle renklendirme, dönen ve kırılan tekerlekler, far/stop, tepe lambası ve taksi/dolmuş tabelası (bkz. `docs/araclar.md`) |
 | `karakterler.js` | Oyuncu ve yayaların iskeletli 3D modelleri: dokuz Türk sokak tipi (kara çarşaflı dahil), yola göre ilerleyen yürüme/koşu, bekleme, klip geçişleri, beyaz giysiye renk (bkz. `docs/karakterler.md`) |
+| `silahlar.js` | Tabanca ve M16: nişangah, isabet (duvar ve araç engeli), mermi izi, ağız alevi, kan; düşen silahlar, polis ve kabadayı ateşi, yaralanma ve hastane; elde silah tutan kollar (iki kemikli IK); suça sürüklenen çocuk |
 | `dovus.js` | Dövüş ekranının görselleri: karakter tiplerinin salon dövüş oyunu tarzında 2D sprite'ları (12 kare), gerçekçi İstanbul sahneleri, HUD'da yüz portresi; yüklenmeyen görselin yerine eski çizim (bkz. `docs/dovus.md`) |
 | `assets/ui/` | Arayüz görselleri: logo, kapak, yükleme sahneleri, simgeler (Higgsfield · GPT Image 2.6, Nano Banana 2.1) |
 | `assets/levhalar.json` | Levha ve direk modelleri — `tools/blender/levhalar.py` ile Blender'da üretilir |
