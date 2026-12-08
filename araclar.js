@@ -9,7 +9,7 @@
 const U='assets/';
 const MOD={},YUK={},GEO={},DOKU={},MAT={};
 // model, dokusu ve boya maskesi hazır olunca devreye girer (yoksa ilk karelerde siyah görünür)
-function yukle(ad){if(YUK[ad])return;YUK[ad]=1;
+function yukle(ad){if(YUK[ad])return;YUK[ad]=1;jantDoku(); // jant atlası ilk modelle birlikte gelsin: sonradan yüklenirse jantlar ilk karelerde siyah
  Promise.all([fetch(U+'araclar/'+ad+'.json').then(r=>r.json()),doku(ad)]).then(([j,D])=>{MOD[ad]=j;DOKU[ad]=D;yenile(ad);})
   .catch(e=>console.warn('araç modeli yüklenemedi: '+ad,e));}
 
