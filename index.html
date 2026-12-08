@@ -190,7 +190,7 @@ body.touch #ytchase{bottom:auto;top:150px;left:12px;width:204px}body.touch .yt-f
 'use strict';
 // =============================================================== temel
 // Eklenti kancaları: online.js / mmo.js gibi ayrı dosyalar oyuna buradan bağlanır.
-const HOOK={tick:[],dyn:[],overlay:[],sync3:[],mini:[],key:[],tabs:[],tab:{},stat:[],crime:[],fight:[],disc:[]};
+const HOOK={tick:[],dyn:[],overlay:[],sync3:[],mini:[],key:[],tabs:[],tab:{},stat:[],crime:[],fight:[],disc:[],money:[]};
 // Karakter etkileri (mmo.js seviye, stat ve eşyalara göre günceller): can, dövüş hasarı, dayanıklılık yenilenmesi, yürüyüş, araç ivmesi/azami hız, polis baskısı.
 const PERK={hp:100,dmg:1,st:1,walk:1,acc:1,vmax:1,cop:1};
 function hook(k,...a){const L=HOOK[k];for(let i=0;i<L.length;i++)L[i](...a);}
@@ -464,7 +464,7 @@ function noise(dur,vol=0.3){const a=audio();if(!a)return;const n=(a.sampleRate*d
  const s=a.createBufferSource(),gn=a.createGain(),f=a.createBiquadFilter();f.type='lowpass';f.frequency.value=700;gn.gain.value=vol;s.buffer=b;s.connect(f);f.connect(gn);gn.connect(a.destination);s.start();}
 const toastsEl=document.getElementById('toasts');
 function toast(msg,cls=''){const d=document.createElement('div');d.className='toast '+cls;d.textContent=msg;toastsEl.appendChild(d);setTimeout(()=>d.remove(),4200);while(toastsEl.children.length>3)toastsEl.firstChild.remove();}
-function money(v,why){state.money=Math.max(0,Math.round(state.money+v));if(why)toast((v>=0?'+₺':'−₺')+Math.abs(Math.round(v))+' · '+why,v>=0?'good':'bad');if(v>0)tone([880,1320],0.18,'triangle',0.06);save();}
+function money(v,why){state.money=Math.max(0,Math.round(state.money+v));hook('money',v);if(why)toast((v>=0?'+₺':'−₺')+Math.abs(Math.round(v))+' · '+why,v>=0?'good':'bad');if(v>0)tone([880,1320],0.18,'triangle',0.06);save();}
 
 // =============================================================== simge yerler (keşif)
 const DISC=[

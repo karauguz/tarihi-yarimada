@@ -51,6 +51,12 @@ Oyun yayında: <https://karauguz.github.io/tarihi-yarimada/>
 - **Tehlikeli semtler:** Sultanahmet, Eminönü, Sirkeci, Beyazıt, Süleymaniye, Cankurtaran güvenlidir. Kumkapı, Laleli, Galata gibi semtler düşük; Fener, Balat, Fatih, Samatya orta; Kasımpaşa, Yedikule, Topkapı, Edirnekapı yüksek risklidir. Gece riskli semtler bir kademe sertleşir. Her semtin çetesi var (ör. "Balat Kartalları"); yaklaşınca saldırırlar. Yenilen üye para, deneyim ve eşya bırakır.
 - **İtibar:** masumlara saldırmak, araç gasbetmek, yaya ezmek, polise el kaldırmak itibarı düşürür; işler ve çete temizliği yükseltir. Kötü şöhrette polis daha çabuk gelir ve izini geç kaybeder, çarşı pahalılaşır; "azılı" olunca halk kaçar. Suç işlemedikçe kötü şöhret yavaşça unutulur.
 
+## Kapalıçarşı, dünya bossu ve günlük görevler
+
+- **Kapalıçarşı** (haritada 🛍 ÇARŞI): yaya olarak halkaya girince açılır. **Esnaf** sekmesinde çay, simit, lokum ve her saat değişen dört eşya satılır. Fiyatlar saatten saate dalgalanır: bir saat kuyumcular coşkulu, terziler durgun olabilir. **Sat** sekmesinde çantandaki eşyayı esnafa hemen satarsın. Google ile girdiysen aynı sekmeden **pazara koyarsın**; **Oyuncu Pazarı**'nda diğer oyuncuların ilanlarını alırsın. Senin ilanın satılınca para kendiliğinden gelir.
+- **Dünya bossu, Demir Yumruk Sadi:** her yarım saatin ilk 10 dakikasında (xx:00–xx:10, xx:30–xx:40) Karaköy Meydanı'nda belirir. 5 dakika önce uyarı gelir; üst ortadaki çubuğa tıklayınca yol gösterilir. Çevrimiçiyken bütün oyuncular aynı 6000 canlık havuzu eritir; yere serildiğinde hasar veren herkes katkısı kadar para (hasarın 1,5 katı, en çok ₺3000), deneyim ve nadir/efsane eşya alır. Çevrimdışıyken 1500 canlık havuzu tek başına eritirsin.
+- **Günlük görevler** (menüde GÜNLÜK): her gün herkes için aynı üç görev (ör. "orta riskli semtte 3 çete üyesi yen", "4 taksi seferi tamamla", "bossa 300 hasar ver"). Her biri para ve deneyim verir; üçü birden bitince nadir ya da efsane eşya.
+
 Bu sistemler `mmo.js`'dedir ve çevrimdışı da çalışır; ilerleme kayda (`state.rpg`) yazılır.
 
 ## Kontroller
@@ -78,8 +84,8 @@ Dokunmatik ekranlarda ekran düğmeleri otomatik çıkar.
 | Dosya | İçerik |
 |---|---|
 | `index.html` | Oyunun kendisi (HTML + CSS + JS) |
-| `mmo.js` | Seviye, stat, eşya, tehlikeli semtler, çeteler, itibar |
-| `online.js` | Çevrimiçi kısım: Google ile giriş, bulut kaydı (Supabase) |
+| `mmo.js` | Seviye, stat, eşya, tehlikeli semtler, çeteler, itibar, Kapalıçarşı, dünya bossu, günlük görevler |
+| `online.js` | Çevrimiçi kısım: Google ile giriş, bulut kaydı, oyuncular, sohbet, oyuncu pazarı, boss canı (Supabase) |
 | `supabase/migrations/*.sql` | Sunucu şeması: tablolar, satır güvenliği, oyuncular arası işlemler |
 | `data.js` | Harita verisi (`window.MAPDATA`) — `tools/build_map.py` ile üretilir |
 | `tools/build_map.py` | OSM ham verisini `data.js`'e çeviren betik |
