@@ -1111,8 +1111,8 @@ function update(dt){
   let lmB=null,lmD=1e9;for(const l of LANDMARKS){const d=Math.hypot(l.x-player.x,l.y-player.y)/l.r;if(d<1&&d<lmD){lmD=d;lmB=l;}}
   if(!lmB)for(const l of NAMED){if(!l.r)continue;const d=Math.hypot(l.x-player.x,l.y-player.y)/l.r;if(d<1&&d<lmD){lmD=d;lmB=l;}}
   if(lmB!==curLM){curLM=lmB;if(lmB){cardEl.querySelector('b').textContent=lmB.n;cardEl.querySelector('span').textContent=lmB.d;cardEl.style.opacity=1;}else cardEl.style.opacity=0;}
-  hClock.innerHTML='🕘 <b>'+clockStr()+'</b>';hMoney.innerHTML='₺ <b>'+state.money.toLocaleString('tr-TR')+'</b>';hDisc.innerHTML='Keşif <b>'+Object.keys(state.disc).length+'/'+LANDMARKS.length+'</b>';
-  hHp.style.display=player.hp<PERK.hp-0.5?'':'none';hHp.innerHTML='❤ <b>'+Math.round(player.hp)+'</b>';
+  hClock.innerHTML='<b>'+clockStr()+'</b>';hMoney.innerHTML='<i>₺</i><b>'+state.money.toLocaleString('tr-TR')+'</b>';hDisc.innerHTML='Keşif <b>'+Object.keys(state.disc).length+'/'+LANDMARKS.length+'</b>';
+  hHp.style.display=player.hp<PERK.hp-0.5?'':'none';hHp.innerHTML='<b>'+Math.round(player.hp)+'</b>';
   const ws=Math.floor(wanted);hStars.style.display=ws?'':'none';hStars.innerHTML='<b>'+'★'.repeat(ws)+'</b>'+'☆'.repeat(5-ws);hStars.style.background=ws&&sirenOn&&((T*4)|0)%2?'rgba(140,20,20,.85)':'';
   let st='';
   if(c){const nm=c.m.n.toLocaleUpperCase('tr-TR');const hp=Math.round(c.hp);
@@ -1327,7 +1327,7 @@ const CTRL=`<div class="row"><span>Yürü / sür</span><span>W A S D · oklar ·
 <div class="row"><span>Blok (basılı tut)</span><span>L · Shift · S · BLOK</span></div><div class="row"><span>Geri kaç</span><span>Space · KAÇ</span></div>`;
 function hasSave(){return Object.keys(state.disc).length||Object.keys(state.motos).length||state.cars.length||state.money!==250||state.arena||(state.story&&state.story.ch);}
 function showTitle(){MODE='title';scrEl.innerHTML=`<div class="panel" style="text-align:center;max-width:560px">
-<img class="logo" src="assets/ui/logo.png" width="640" height="425" alt="Tarihi Yarımada">
+<img class="logo" src="assets/ui/logo.png" width="720" height="447" alt="Tarihi Yarımada">
 <div class="sub" style="margin:12px 0 14px">İstanbul'un gerçek sokaklarında serbest dolaşım.<br>Sür, keşfet, taksicilik ve kuryelik yap, kavga et, polisten kaç.</div>
 <button class="btn" data-act="play" style="font-size:22px;padding:12px 36px">${hasSave()?'DEVAM ET':'OYNA'}</button><br>
 <button class="btn dark" data-act="controls">KONTROLLER</button>${hasSave()?'<button class="btn dark" data-act="reset">YENİ OYUN</button>':''}
@@ -2566,7 +2566,7 @@ function radioSet(i){audio();if(!AC)return;rBus();RADIO.st=i;RADIO.mel={n:0,left
 function radioNext(){if(!player.car){toast('📻 Radyo sadece araçta çalar');return;}radioSet(RADIO.st+1>=STATIONS.length?-1:RADIO.st+1);}
 setInterval(()=>{const a=AC;if(!a||!RADIO.bus)return;const play=RADIO.st>=0&&player.car&&player.hidden&&MODE!=='title'&&!CHASE.on;
  RADIO.bus.gain.setTargetAtTime(play?0.42:0,a.currentTime,0.15);
- const el=$('radio');if(el){const show=RADIO.st>=0&&!!player.car;el.style.display=show?'block':'none';if(show)el.textContent='📻 '+STATIONS[RADIO.st].n+'  ·  R / Y ya da tıkla: istasyon';}
+ const el=$('radio');if(el){const show=RADIO.st>=0&&!!player.car;el.style.display=show?'block':'none';if(show)el.innerHTML='<b>'+STATIONS[RADIO.st].n+'</b><small>R / Y ya da tıkla: istasyon</small>';}
  if(!play){RADIO.nextT=a.currentTime+0.1;return;}
  const S=STATIONS[RADIO.st],sd=60/S.bpm/4;
  while(RADIO.nextT<a.currentTime+0.18){const s=RADIO.step,sw=(s%2===1)?sd*(S.swing?S.swing*2-1:0):0;try{S.play(s,RADIO.bar,RADIO.nextT+sw,sd);}catch(e){}

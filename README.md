@@ -95,9 +95,9 @@ Dokunmatik ekranlarda ekran düğmeleri otomatik çıkar.
 | `mmo.js` | Seviye, stat, eşya, tehlikeli semtler, çeteler, itibar, Kapalıçarşı, dünya bossu, günlük görevler, semt hâkimiyeti |
 | `mobil.js` | Telefon düzeni: sağ altta duruma göre beliren düğmeler, üstte simge çubuğu, sırayla tek bildirim, ilk seferde joystick ipucu, tam ekran + yatay |
 | `online.js` | Çevrimiçi kısım: Google ile giriş, bulut kaydı, oyuncular, sohbet, oyuncu pazarı, boss canı (Supabase) |
-| `arayuz.js` | Arayüz kiti "emaye plaka": paneller, HUD çipleri, simgeler, başlık ekranı, pusula halkası (bkz. `docs/arayuz-kiti.md`) |
+| `arayuz.js` | Arayüz kiti "gece dolmuşu": yüzen HUD, nazar halkalı mini harita, kamyon yazısı başlıklar, İŞ TAMAM / ENSELENDİN afişleri, sahneli başlık ekranı (bkz. `docs/arayuz-kiti.md`) |
 | `levhalar.js` | Trafik levhaları, yön panoları, zebra ve dur çizgileri: yol grafiğinden yerleşim, 2D simge, 3D model |
-| `assets/ui/` | Arayüz görselleri (Higgsfield · GPT Image 2.6) |
+| `assets/ui/` | Arayüz görselleri: logo, kapak, yükleme sahneleri, simgeler (Higgsfield · GPT Image 2.6, Nano Banana 2.1) |
 | `assets/levhalar.json` | Levha ve direk modelleri — `tools/blender/levhalar.py` ile Blender'da üretilir |
 | `supabase/migrations/*.sql` | Sunucu şeması: tablolar, satır güvenliği, oyuncular arası işlemler |
 | `data.js` | Harita verisi (`window.MAPDATA`) — `tools/build_map.py` ile üretilir |

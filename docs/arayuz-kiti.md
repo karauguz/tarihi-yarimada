@@ -1,60 +1,86 @@
-# Arayüz kiti: "emaye plaka"
+# Arayüz kiti: "gece dolmuşu"
 
-Arayüzün bütün parçaları İstanbul'un lacivert emaye sokak tabelalarından türetildi: koyu lacivert zemin, içte ince kemik beyazı bir çizgi, köşelerde perçin. Paneller, HUD çipleri, sokak adı, diyalog ve haritadaki trafik levhaları aynı aileden geliyor.
+Suç-macera oyunlarının dili ile İstanbul sokak kültürünün karışımı:
 
-Kod `arayuz.js` içinde. Dosya `index.html`, `mmo.js`, `online.js` ve `mobil.js`'den sonra yüklenir ve yalnızca görünüşe dokunur. Oyun mantığı değişmedi.
+- **Oyun tarafı:** kutusuz, konturlu yüzen HUD; çizgi roman tadında yükleme sahneleri; ekranı kaplayan büyük "görev bitti" afişleri.
+- **İstanbul tarafı:** kamyon ve dolmuş arkası krom harfler, taksi sarısı, nazar boncuğu mavisi, büfe neonu, Yeşilçam afişinin dramı.
+
+Kod `arayuz.js` içinde. Dosya `index.html`, `mmo.js`, `online.js` ve `mobil.js`'den sonra yüklenir ve yalnızca görünüşe dokunur. Oyunun üç fonksiyonu yalnızca sarmalanır, davranışları değişmez: `money`, `endMission`, `busted`.
 
 ## Renkler
 
 | Belirteç | Değer | Nerede |
 |---|---|---|
-| `--lac` | `#142a4c` | plaka zemini, çipler, paneller |
-| `--lac2` | `#0e1f3a` | koyu ton (diyalogdaki yüz çerçevesi) |
-| `--kemik` | `#f2ecdf` | yazı ve plaka içi çizgisi |
-| `--sari` | `#ffd84a` | vurgu: para, yıldız, seçili sekme |
-| `--turkuaz` | `#22a39b` | olumlu bildirim, klavye odak halkası |
-| `--nar` | `#d2402f` | olumsuz bildirim, dokunmatik FREN |
-| `--pirinc` | `#c9a24a` | tanımlı, henüz kullanılmıyor (pusulanın pirinç tonu) |
+| `--asfalt` | `#0d0e12` | koyu zemin, yazı konturu |
+| `--cam` | `rgba(13,14,18,.86)` | paneller, bildirim ve yer kartı kutuları |
+| `--taksi` | `#ffc61a` | ana vurgu: başlık etiketi, birincil düğme, semt adı, yıldızlar |
+| `--turuncu` | `#ff8a00` | krom afiş yazısının alt tonu |
+| `--nazar` | `#1f4fe0` | başlık ve semt adındaki kaydırılmış gölge, mini harita halkası |
+| `--nazar2` | `#7cc8ff` | halkanın açık bandı, odak halkası, radyo |
+| `--neon` | `#ff3b3b` | can, olumsuz bildirim, İŞ YATTI ve ENSELENDİN, FREN |
+| `--para` | `#6fdc8c` | para, olumlu bildirim, kazanılan ödeme |
+| `--ak` | `#f5f1e8` | yazı |
+| `--soluk` | `#a9adb8` | ikincil yazı |
 
 ## Yazı
 
-- **Big Shoulders Display** (700–900): tabela grotesk'i, dar ve ağır. Başlıklar, çipler ve sokak adı bu yazıyla dizilir.
-- **Barlow** (500–700): gövde metni, düğmeler, diyalog.
+- **Bungee** (Google Fonts): sokak tabelası için çizilmiş blok harf. Başlıklar, düğmeler, semt adı ve afişler bununla yazılır. Türkçe karakterleri destekler.
+- **Barlow Condensed** (500–800, italik 700–800): dar ve okunaklı. HUD rakamları, sokak adı, bildirimler ve gövde metni bununla yazılır.
 
-İki yazı da Türkçe karakterleri destekler ve Google Fonts'tan `display=swap` ile yüklenir.
+## Düzen
+
+Masaüstü:
+
+- **Sağ üst:** saat, para (yeşil), can, yıldızlar, keşif. Kutusuz, siyah konturlu yazılar.
+- **Sol alt:** mini harita. Çevresinde nazar boncuğu halkası var; halka haritayla birlikte döner, üstündeki sarı **K** kuzeyi gösterir.
+- **Haritanın sağı:** sokak adı, semt ve yakındaki yerin kartı.
+- **Sağ alt:** yeni bir semte girince eğik kamyon harfiyle semt adı, altında araç ve hız.
+- **Üst orta:** boss şeridi, görev yazısı ve bildirimler.
+- **Sol üst:** kontroller kutusu.
+
+Dokunmatikte konumlar `mobil.js`'deki gibi kalır; yalnızca görünüş değişir, nazar halkası sağ üstte durur.
+
+**Büyük afişler:**
+
+- Ödemeli bir görev bitince **İŞ TAMAM** çıkar, altında kazanç ve işin adı yazar.
+- Görev başarısız olunca **İŞ YATTI** çıkar, altında sebebi yazar.
+- Polis yakalayınca **ENSELENDİN** çıkar ve dünya 2,8 saniye griye döner.
+- Başka bir yerden çağırmak için: `AFIS(baslik, alt, not, tur)`.
+
+**Başlık ekranı:** Menü solda (dikey ekranda altta) durur. Arkada kapak ve beş yükleme sahnesi 7 saniyede bir, yavaş yakınlaşarak değişir. Yükleme ekranında rastgele bir sahne gösterilir.
 
 ## Görseller (`assets/ui/`)
 
-| Dosya | Boyut | Kullanım |
-|---|---|---|
-| `logo.png` | 640×425, saydam | başlık ekranı logosu |
-| `kapak.jpg` | 1920×1086 | başlık ekranı arka planı (`#screen.kapak`) |
-| `plaka.png` | 256×256, saydam | 9 dilimli panel çerçevesi (`border-image: … 30 fill / 22px`) |
-| `cini.jpg` | 512×512, döşenebilir | İznik çini deseni (şeridin kaynağı; arayüzde henüz doğrudan kullanılmıyor) |
-| `cini_serit.jpg` | 320×48 | panel başlığı ve bölüm kartı çizgisindeki çini şerit |
-| `simgeler.png` | 512×512, 4×4 | HUD simgeleri, CSS maskesiyle `currentColor` renginde |
-| `turistik.png` | 768×510, 4×2 | kahverengi turistik yön levhası piktogramları |
-| `pusula.png` | 384×384, saydam | mini harita çevresindeki pirinç pusula halkası |
+| Dosya | Boyut | Model | Kullanım |
+|---|---|---|---|
+| `logo.png` | 720×447, saydam | GPT Image 2.6 | krom kamyon yazısı logo, ilk İ'nin noktası nazar boncuğu |
+| `kapak.jpg` | 1920×1086 | GPT Image 2.6 | başlık ekranının ana sahnesi: taksici, kurye, polis ve çaylı kız, arkada Galata |
+| `yukleme1.jpg` | 1600×893 | Nano Banana 2.1 | dört karakter Galata Köprüsü'nde, gün batımı |
+| `yukleme2.jpg` | 1600×893 | Nano Banana 2.1 | taksici, çay, dikiz aynasında nazar, simit arabası |
+| `yukleme3.jpg` | 1600×893 | Nano Banana 2.1 | Balat yokuşunda kurye ile polis kovalamacası |
+| `yukleme4.jpg` | 1600×893 | Nano Banana 2.1 | vapurda martılara simit atan kız |
+| `yukleme5.jpg` | 1600×893 | Nano Banana 2.1 | ara sokakta kavga, çaycı tepsisiyle seyirci |
+| `simgeler.png` | 512×512, 4×4 | GPT Image 2.6 | HUD ve dokunmatik düğme simgeleri, CSS maskesiyle |
+| `turistik.png` | 768×510, 4×2 | GPT Image 2.6 | kahverengi turistik yön levhası piktogramları |
 
 `simgeler.png` sırası soldan sağa ve yukarıdan aşağıya şöyle: menü, harita, sohbet, radyo, kamera, saat, araba, yumruk, koşu, direksiyon, lira, kalp, yıldız, çanta, garaj, görev. Yeni bir simgeyi kullanmak için `arayuz.js` içindeki `sim('#seçici','ad',px)` yardımcısını çağırmak yeter.
 
-`turistik.png` sırası da aynı yönde: cami, bazilika, kule, saray kapısı, çarşı, vapur, müze, dikilitaş. Hangi yerin hangi piktogramı aldığı `levhalar.js` içindeki `TURISTIK` tablosunda tanımlı.
-
 ## Nasıl üretildi
 
-Bütün görseller Higgsfield'da **GPT Image 2.6** ile üretildi. Ayarlar: `quality: max`, `resolution: 2k`, logo, panel, simge ve pusula için `background: transparent`. Toplam 9 görsel üretildi; logo ve kapak ikişer varyantla. Görsel başına 7 kredi, toplam 63 kredi harcandı. Ham çıktılar yeniden boyutlandırılıp kırpıldı. Panel çerçevesi dış sınırına kadar kırpıldı, simge sayfası 512 piksele indirildi.
+**Sahneler:** Nano Banana 2.1 (2k, `thinking_level: high`), görsel başına 2 kredi. Higgsfield çizim karakterler için bu modeli öneriyor. Ortak üslup komutu (İngilizce):
 
-Komutların özeti:
+> bold illustrated crime-adventure video game loading-screen art, thick confident black ink outlines, flat cel-shaded color blocks with hard-edged shadows, subtle halftone dot texture, saturated neon palette (taxi yellow, evil-eye cobalt blue, neon red, deep navy), touch of 1970s Turkish hand-painted cinema poster drama. No text, no letters, no logos, no watermark.
 
-- **Logo:** Lacivert emaye sokak plakası üzerinde, iki satır halinde, kemik beyazı ağır dar grotesk ile "TARİHİ YARIMADA". İçte ince çizgi, köşelerde dört krom perçin, alt kenarda İznik lale bordürü. Önden ortografik, saydam zemin.
-- **Kapak:** Haliç'ten alacakaranlıkta Tarihi Yarımada silueti: Süleymaniye, Yeni Cami, Galata Köprüsü, kırmızı tramvay, sarı taksiler, vapur. Cel-shaded oyun illüstrasyonu, logo için üst ortada boş gökyüzü, yazısız.
-- **Panel:** 9 dilim için düz lacivert emaye dikdörtgen. İçte %5 içeride kemik beyazı çizgi, köşelerde perçin, ortası sade.
-- **Çini:** Kenarlardan kesintisiz devam eden, döşenebilir 16. yüzyıl İznik karosu (kobalt, turkuaz, domates kırmızısı).
-- **Simgeler:** 4×4 ızgarada 16 HUD piktogramı. Kemik beyazı düz glifler, kalın eşit çizgi, Avrupa trafik levhası piktogram dili.
-- **Turistik:** Kahverengi levhalar için 4×2 ızgarada 8 beyaz siluet.
-- **Pusula:** Pirinç dış halka, lacivert emaye iç halka, üzerinde K D G B harfleri ve kırmızı kuzey işareti. Ortası saydam.
+Her sahnede karakterler sağ yarıya konur, sol taraf sade bırakılır; menü ve yazılar oraya oturur.
 
-Yeni bir görsel üretirken aynı dili koru: lacivert emaye, kemik beyazı, İznik renkleri, önden ortografik görünüm, saydam zemin. Adımlar `.claude/skills/arayuz-gorseli/SKILL.md` içinde.
+**Kapak ve logo:** GPT Image 2.6 (max, 2k), görsel başına 7 kredi.
+
+- Kapak aynı komutla, Nano Banana sürümüyle karşılaştırmak için üretildi; daha zengin çıktığı için bu seçildi.
+- Logo komutunun özeti: "TARİHİ YARIMADA", Türk kamyon ve dolmuş yazısı. Eğik kalın harfler, kromdan taksi sarısına geçen dolgu, neon kırmızı iç çizgi, kalın siyah dış çizgi, kobalt mavi 3B gölge. İlk İ'nin noktası küçük bir nazar boncuğu. Saydam zemin.
+
+Bu turda 8 görsel üretildi, 31 kredi harcandı: 5 sahne × 2, 3 görsel × 7. Çini, emaye plaka ve pusula görselleri kaldırıldı.
+
+Yeni bir görsel üretirken aynı dili koru. Adımlar `.claude/skills/arayuz-gorseli/SKILL.md` içinde.
 
 ## Trafik levhaları
 
