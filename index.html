@@ -389,7 +389,7 @@ const MODELS={
  bugi:{n:'Bugatta Şiron',L:4.54,W:2.04,acc:12.5,vmax:116,hp:100,body:'super',wing:1,two:[16,20,38],price:150000,cols:[[20,60,150],[180,20,30],[200,200,205],[230,120,10]],d:'W16, 1500 beygir, 420 km/s. Tarihi Yarımada\'ya fazla bile.'},
  taxi:{n:'Taksi (Egeya)',L:4.53,W:1.79,acc:4.0,vmax:50,hp:105,body:'sedan',mesh:'egea',type:'taxi',fix:[244,200,36]},
  dolmus:{n:'Dolmuş (Fort Tranzit)',L:5.9,W:2.0,acc:2.7,vmax:36,hp:135,body:'minibus',mesh:'tranzit',type:'dolmus',fix:[245,200,40]},
- bus:{n:'İETT Otobüsü',L:12,W:2.55,acc:1.6,vmax:20,hp:220,body:'bus',type:'bus',fix:[52,150,190]},
+ bus:{n:'İETT Otobüsü',L:12,W:2.55,acc:1.6,vmax:20,hp:220,body:'bus',mesh:'otobus',boya:0,H:3.3,type:'bus',fix:[246,196,0]},
  police:{n:'Polis (Egeya)',L:4.53,W:1.79,acc:5.6,vmax:56,hp:150,body:'sedan',mesh:'polis',type:'police',fix:[240,242,246]},
  spor:{n:'Kırmızı Spor Motor',L:2.1,W:0.8,acc:7.5,vmax:52,hp:70,body:'moto',type:'moto',fix:[210,30,30]},
  skuter:{n:'Sarı Skuter',L:1.8,W:0.72,acc:4.2,vmax:27,hp:60,body:'scooter',type:'moto',fix:[245,200,40]},
@@ -406,7 +406,7 @@ const AISPD=[16,14,12,11,8,6],EW=[6,5,4,3,1.6,1];
 function spawnAI(near,minD,maxD){
  for(let k=0;k<30;k++){const ei=(rnd()*EDGES.length)|0,m=EMID[ei],d=Math.hypot(m[0]-near.x,m[1]-near.y);if(d<minD||d>maxD)continue;
   const e=EDGES[ei];if(e.P.len<12)continue;const dir=e.o===0?(rnd()<0.5?1:-1):e.o;
-  let mk=rnd()<0.06&&e.c<=2?'bus':pickModel();if(mk==='dolmus'&&e.c>3)mk='egea';const c=mkCar(0,0,0,mk);c.ai={e:ei,s:R(4,e.P.len-4),dir,v:0,max:AISPD[e.c]*R(0.8,1.05),stuck:0,ghost:0};placeAI(c,1);
+  let mk=rnd()<0.08&&e.c<=2?'bus':pickModel();if(mk==='dolmus'&&e.c>3)mk='egea';const c=mkCar(0,0,0,mk);c.ai={e:ei,s:R(4,e.P.len-4),dir,v:0,max:AISPD[e.c]*R(0.8,1.05),stuck:0,ghost:0};placeAI(c,1);
   if(cars.some(o=>Math.hypot(o.x-c.x,o.y-c.y)<c.L+3))continue;cars.push(c);return c;}}
 function placeAI(c,snap){const ai=c.ai,e=EDGES[ai.e],q=at(e.P,ai.s),dx=q[2]*ai.dir,dy=q[3]*ai.dir;
  c.x=q[0]-dy*e.lane;c.y=q[1]+dx*e.lane;const ta=Math.atan2(dy,dx);if(snap)c.a=ta;c.ta=ta;}

@@ -4,24 +4,42 @@ Trafikteki arabalar Türkiye yollarının tanıdık yüzleri. İlk bakışta tan
 
 ![Referans kareler](araclar-referans.jpg)
 
+Her araba üç açıdan çizildi (ön, yan, arka); en altta tepe ekipmanları:
+
+![Ön, yan ve arka kareler](araclar-uc-aci.jpg)
+
 ## Hat
 
 1. **Referans kare (Higgsfield).**
    - Model ve ayarlar: `gpt_image_2_6`, `quality: max`, `resolution: 2k`, `aspect_ratio: 3:2`. Görsel başına 7 kredi.
-   - Çekim: önden üç çeyrek açı (sol ön), saf beyaz stüdyo zemini, tek araç.
+   - Çekim: her araba için üç kare, saf beyaz stüdyo zemini, tek araç:
+     - önden üç çeyrek (sol ön),
+     - tam yan profil (burun sağa, kamera tekerlek hizasında),
+     - arkadan üç çeyrek (sağ arka).
+   - Yan ve arka kare, ön kare `image_references` olarak verilerek çizilir; böylece aynı araba olur.
+   - **Neden üç kare:** Meshy'ye yalnız ön kare verilince arabanın arkasını tahmin ediyor; arkalar uydurma ve kötü dokulu çıktı.
    - **Boya her zaman beyaz.** Oyun rengi sonradan maskeyle verir; beyaz gövde, maskenin temiz çıkması için şart.
    - Komutun sonuna mutlaka "all badges and logos removed, blank license plates, no text" eklenir.
    - Polis aracında yazı istenir: "POLİS" yazısı ve mavi şerit.
-2. **3D (Meshy).**
-   - Higgsfield'daki `meshy_v7_image_to_3d` modeliyle üretildi: `should_texture: true`, `target_polycount: 8000`, `symmetry_mode: on`, `topology: triangle`. Model başına 38 kredi.
-   - Doğrudan Meshy MCP'si de aynı işi görür, ama giriş ister.
+   - **İETT otobüsü istisnadır:** renkleri dokuda kalır (`boya:0`), boyanmaz. İstanbul'un bugünkü sarı otobüsü çizildi: sarı gövde, beyaz tavan, arka yanlarda sarı-beyaz dama deseni, turuncu hat tabelası. Önden ve arkadan iki kare üretildi; arka kare ön kare referans verilerek çizildi.
+2. **3D (Meshy, doğrudan Meshy MCP'si).**
+   - Higgsfield yalnız referans kare içindir; 3D model Meshy'nin kendisinde üretilir.
+   - Kareler `create_upload` ile yüklenir, sonra:
+     - arabalar `multi_image_to_3d` (ön, yan, arka; ön önce): `ai_model: latest` (Meshy işi meshy-7.1 olarak raporladı), `enable_pbr: false`, `should_remesh: true`, `target_polycount: 20000`, `topology: triangle`. Model başına 30 Meshy kredisi.
+       - Kareler Higgsfield'ın herkese açık CDN adresleriyle `image_urls` olarak verilir; ayrıca yüklemeye gerek kalmaz.
+     - otobüs `multi_image_to_3d` (ön + arka kare, ön önce): `ai_model: latest`, `target_polycount: 30000`. 30 kredi.
+     - tepe ekipmanları `image_to_3d`: `ai_model: meshy-7.1`, `texture_model: meshy-7`, 3000–4000 üçgen. 30 kredi.
+   - Meshy aynı anda en çok 10 işi kuyruğa alır; fazlası sıradakiler bitince gönderilir.
+   - İlk sürüm Higgsfield'daki `meshy_v7_image_to_3d` ile 8000 üçgen üretilmişti; Meshy 7.1 ile şekiller, farlar ve jantlar belirgin biçimde daha net.
+   - **Tepe ekipmanları:** polis sireni (kırmızı-mavi LED bar), taksi lambası ("TAKSİ", sarı) ve dolmuş tabelası ("DOLMUŞ", dama şeritli) ayrı modellerdir. Eskiden prosedürel kutuydular.
 3. **Blender.**
    - Komut: `tools/blender/araclar.py`. Model başına şunları yapar:
-     - tek mesh'e birleştirir; üçgen sayısını **düşürmez** (Meshy ~8000 üçgen verir)
+     - tek mesh'e birleştirir; üçgen sayısını **düşürmez** (Meshy'de 20 bine yeniden örülmüş gelir)
      - oyun eksenine çevirir (+x ön, y yukarı)
-     - uzunluğu 4,5 m'ye ölçekler
-     - far, stop ve tavan noktalarını ışınla bulur
-     - dört tekerleği gövdeden ayırır: aks yeri yere değen köşelerden, yarıçap betikteki `YARICAP` tablosundan gelir
+     - uzunluğu 4,5 m'ye ölçekler (otobüs `UZUN` tablosuyla 12 m'de kalır; tekerlek eşikleri metre cinsinden)
+     - far, stop ve tavan noktalarını ışınla bulur. Yükseklik tavanın iki yan şeridinden (|z| 0,12–0,42 m) ölçülür; tavandaki anten en yüksek nokta sayılınca farlar fazla yukarıda kalıyordu.
+     - tepe ekipmanlarını (`EK` tablosu: `siren`, `taksi`, `dolmus`) gerçek boyuna ölçekler; tekerlek ve far aramaz, doku 512 px
+     - dört tekerleği gövdeden ayırır: aks yeri her yarının en alt köşelerinden (model hafif eğik gelebilir), yarıçap betikteki `YARICAP` tablosundan gelir. Yeni model gelince yarıçaplar yandan halkalarla bakılıp yeniden girilir.
    - Çıktı:
      - `assets/araclar/<ad>.json`: köşeler base64 Int16; normaller oyunda hesaplanır.
      - `assets/araclar/<ad>.json` içinde `teker`: dört tekerlek, her biri kendi merkezine göre.
@@ -32,8 +50,12 @@ Trafikteki arabalar Türkiye yollarının tanıdık yüzleri. İlk bakışta tan
    - `MODELS[mk].mesh` alanı modeli seçer. Model ilk gerektiğinde yüklenir; o ana kadar eski kutu araba görünür.
    - **Boya maskesi:** dokudaki parlak ve doygunluğu düşük pikseller boya sayılır. Maske 2 px genişletilir, yoksa doku parçalarının kenarı gövdede beyaz çizgi olarak kalır. Gölgelendirici bu pikselleri aracın rengiyle çarpar.
    - **Far ve stop plakaları:** yalnız yanınca (gece, frende) görünür.
-   - **Eklemeler:** polisin tepe lambası, taksi ve dolmuş tabelası prosedürel olarak eklenir.
-   - **Tekerlekler** ayrı parçadır ve boyanmaz (jantlar beyaz kalır). Araç yol aldıkça dönerler (`userData.tick`); öndekiler direksiyonla kırılır.
+   - **Tepe ekipmanları:** `type` `police`, `taxi` ya da `dolmus` olan araç, ekipmanının modeli de yüklenene kadar kutu araba olarak kalır. Ekipman uzun kenarı enine gelecek biçimde tavanın ortasına (`catiX()`), dolmuşta tavanın önüne oturur.
+     - Tavan, ortasından değil iki yan şeridinden ölçülür; yoksa Egeya'nın anteni tavan sayılıyor ve lamba antenin ucunda kalıyordu.
+     - **Siren:** dokudaki kırmızı ve mavi camlar gölgelendiricide ayrı ayrı yanar. `sync3` eskisi gibi `ud.lb[0|1].material.emissiveIntensity` yazar; iki sahte nesne bu değeri gölgelendiriciye taşır. Her polis aracının kendi malzemesi var, yoksa hepsi aynı anda yanıp söner.
+     - **Taksi ve dolmuş lambası:** dokusu kendi ışığıyla hafifçe parlar (`emissiveMap`).
+   - **Tekerlekler** ayrı parçadır ve boyanmaz (jantlar beyaz kalır). Araç yol aldıkça dönerler (`userData.tick`); öndekiler direksiyonla kırılır. Ölçek ayrı bir grupta durur, dönen mesh'te değil; yoksa eşit olmayan ölçekte tekerlek dönerken yalpalar.
+   - **Yükseklik:** uzunlukla orantılıdır; `MODELS[mk].H` verilmişse ona basılır. Meshy otobüsün kesitini ~1,25 kat büyük çıkardı (4,15 m), `H:3.3` bunu düzeltir.
    - **Bilinen kusur:** boş plakalar da beyaz olduğu için aracın rengini alır.
    - **2D görünüm** prosedürel kalır; `body` alanı oradaki biçimi belirler.
 
@@ -53,8 +75,20 @@ Anahtarlar (`MODELS` içindeki `mk`) eski kayıtlar ve çevrimiçi oyuncular boz
 | `egea`, `taxi` | Fiyat Egeya, Taksi | `egea` | günümüzün en yaygın sedanı | b6f338a5 | e8aa22eb |
 | `doblu` | Fiyat Doblu | `doblu` | esnafın hafif ticarisi | 92c8192e | 4693b88d |
 | `dolmus` | Dolmuş (Fort Tranzit) | `tranzit` | yüksek tavanlı minibüs | e6581390 | 266cf413 |
-| `police` | Polis (Egeya) | `polis` | polis renklerinde sedan | 91defc48 | a275116d |
+| `police` | Polis (Egeya) | `polis` | polis renklerinde sedan | 91defc48 | 01a2571c-3e04 |
+| `bus` | İETT Otobüsü | `otobus` | İstanbul'un sarı belediye otobüsü | 3e058393, 8d5c7096 | 01a2571c-44c4 |
 
-Trafikte yalnız bu araçlar dolaşır. Yabancı süper arabalar (`porsa`, `ferro`, `lambo`, `bugi`) prosedürel kutu modelleriyle galeride ve sokak yarışlarında kalır. İETT otobüsü ve motorlar da prosedüreldir.
+Meshy işleri:
+- 3. sürüm (ön + yan + arka, şu an oyunda): şahin `01a2572e-a0c2`, kartal `01a2572e-b55d`, murat `01a2572e-c92c`, toros `01a2572e-dc14`, anadol `01a2572e-f0a2`, stc `01a2572f-06bc`, tokk `01a2572f-1ba8`, egea `01a2572f-308e`, doblu `01a2572f-43fb`, tranzit `01a2572f-5905`, polis `01a2572f-d101`.
+- Tepe ekipmanları: siren `01a2572f-e79b`, taksi `01a2572f-f563`, dolmuş `01a25730-0656`.
+- 2. sürüm (yalnız ön kare): şahin `01a2571b-3814`, kartal `-4140`, murat `-4c11`, toros `-5632`, anadol `-5f08`, stc `-6b26`, tokk `-a23f`, egea `-ac82`, doblu `-b701`, tranzit `-c177`.
+- Tablodaki Meshy sütunu ilk (Higgsfield) sürümün işleridir.
 
-Harcanan kredi: 11 × 7 (referans) + 11 × 38 (3D) = 495.
+Higgsfield işleri (3. sürüm, kısa): arka kareler şahin `6a666e2a`, kartal `5de052b6`, murat `129737ed`, toros `2ef20868`, anadol `4b07b0a7`, stc `7cfe9f1b`, tokk `80aa9067`, egea `286cf640`, doblu `1c1e46ac`, tranzit `66616398`, polis `4c28c22e`; yan kareler şahin `131ec103`, kartal `dcb4b269`, murat `d68693b5`, toros `2d5e0b52`, anadol `8f632eec`, stc `5f6216bc`, tokk `62c873de`, egea `dee93f2b`, doblu `c3a3bde8`, tranzit `1e351db1`, polis `ededb8e0`; ekipmanlar siren `70c9f950`, taksi `6a6a26d7`, dolmuş `11570f51`.
+
+Trafikte yalnız bu araçlar dolaşır. Yabancı süper arabalar (`porsa`, `ferro`, `lambo`, `bugi`) prosedürel kutu modelleriyle galeride ve sokak yarışlarında kalır. Motorlar da prosedüreldir.
+
+Harcanan kredi:
+- 1. sürüm: 11 × 7 (referans) + 11 × 38 (3D, Higgsfield) = 495 Higgsfield kredisi.
+- 2. sürüm: otobüs için 4 × 7 = 28 Higgsfield kredisi (ilk iki kare beyaz-turkuazdı, gerçek İETT'ye benzemediği için sarıyla yenilendi) + 12 × 30 = 360 Meshy kredisi.
+- 3. sürüm: 22 yan ve arka kare + 3 ekipman karesi = 25 × 7 = 175 Higgsfield kredisi; 11 araba + 3 ekipman = 14 × 30 = 420 Meshy kredisi.

@@ -19,16 +19,18 @@ description: İstanbulmaca oyununa (depo: tarihi-yarimada) yeni bir araç modeli
   - Aracı tarif et: dönemi, gövde biçimi, far ve ızgara ayrıntıları.
   - Ardından şunu ekle: "three-quarter front-left studio shot, pure white seamless background, glossy WHITE paint, all badges and logos removed, blank license plates, no text".
 - **Neden beyaz:** Boya oyunda maskeyle veriliyor. Beyaz dışındaki gövde boyanamaz.
-- **Kontrol:** Kareyi indir ve ızgarada bak. Logo ya da yazı kalmışsa yalnız o kareyi yeniden üret.
+- **Yan ve arka kare de üret.** Ön kareyi `image_references` olarak verip aynı arabayı "pure SIDE PROFILE view, nose pointing to the right" ve "REAR three-quarter right view" olarak çizdir. Yalnız ön kare verilirse Meshy arkayı tahmin ediyor ve arka uydurma çıkıyor.
+- **Kontrol:** Kareleri indir; ön, yan ve arkayı ızgarada yan yana koyup bak. Logo ya da yazı kalmışsa, ya da açılar aynı araba gibi durmuyorsa yalnız o kareyi yeniden üret.
 
-## 2. 3D (Meshy)
+## 2. 3D (doğrudan Meshy)
 
-- **Model:** Higgsfield'da `generate_3d` ile `meshy_v7_image_to_3d`.
-  - `medias:[{role:'image_references', value:<referans job_id>}]`
-  - `should_texture: true`, `target_polycount: 8000`, `symmetry_mode: 'on'`, `topology: 'triangle'`
-  - Model başına 38 kredi. Önce `get_cost: true` ile maliyeti gör.
-- **Doğrudan Meshy MCP'si** de aynı işi görür, ama giriş ister (`/mcp`).
-- **İndirme:** GLB'yi `<model adı>.glb` adıyla bir klasöre indir.
+- **3D'yi Higgsfield'da üretme.** Higgsfield yalnız referans kare için; model Meshy MCP'sinde üretilir. Giriş yoksa kullanıcı `/mcp` → meshy → Authenticate ile girer.
+- **Önce `get_balance`.** Kullanıcı model seçmediyse seçenekleri kredileriyle birlikte sor.
+- **Yükleme:** `create_upload` (purpose image, png, tam bayt boyutu) → `curl -X PUT -T <dosya> -H "Content-Type: image/png" -H "If-None-Match: *" <upload_url>`.
+- **Araba:** `multi_image_to_3d` ile ön, yan, arka (ön önce), `ai_model: latest`, `enable_pbr: false`, `should_remesh: true`, `target_polycount: 20000`, `topology: triangle` (30 kredi). Higgsfield'ın CDN adresleri `image_urls` olarak verilebilir.
+- **Tek kareli nesne** (tepe ekipmanı gibi): `image_to_3d` ile `ai_model: meshy-7.1`, `texture_model: meshy-7`, düşük üçgen (3000–4000).
+- Aynı anda en çok 10 iş kuyruğa girer. Her çağrıya yeni bir UUID `request_id` ver.
+- **İndirme:** `get_task` ile bitince `download_model` (glb) → `<model adı>.glb`.
 
 ## 3. Blender
 
@@ -38,7 +40,9 @@ description: İstanbulmaca oyununa (depo: tarihi-yarimada) yeni bir araç modeli
 
 - Klasördeki her GLB için `assets/araclar/<ad>.json` ve `<ad>.jpg` yazılır.
 - Varsayılan: üçgen azaltma yok, doku 1024 px. İsteğe bağlı: `-- <glb> <çıktı> [üçgen] [doku px]`. Üçgen azaltma UV'leri bozar ve dokuyu lekeye çevirir; gerekmedikçe kullanma.
-- **Tekerlek:** betik dört tekerleği gövdeden ayırır. Yeni modelin yarıçapını `YARICAP` tablosuna gir: yandan bakıp tekerleğin üstüne halka çizerek seç. Tablo boşsa betik tahmin eder, ama bazı modellerde tutmadı.
+- **Tekerlek:** betik dört tekerleği gövdeden ayırır. Yeni modelin yarıçapını `YARICAP` tablosuna gir: yandan bakıp tekerleğin üstüne halka çizerek seç (r, r×1,1, r×0,9 halkalarını yan yana koymak işe yarıyor). Tablo boşsa betik tahmin eder, ama bazı modellerde tutmadı. Model yeniden üretilince yarıçaplar değişir; tabloyu yeniden kontrol et.
+- **Uzun araç:** otobüs gibi araçlar `UZUN` tablosuyla gerçek boyunda aktarılır. Meshy kesiti yanlış oranda verirse `MODELS[mk].H` ile oyunda yüksekliği düzelt.
+- **Renkleri dokuda kalacak araç** (İETT otobüsü gibi): `MODELS[mk].boya:0`.
 - **Ters bakan model:** Model geri geri gidiyorsa `YON` tablosuna `'<ad>': 1` ekle.
 - **Far ya da stop yanlış yükseklikte:** `ISIK` tablosuna oran gir.
 - **Tek büyük dosya yapma:** Hepsini tek JSON'da toplama, model başına dosya kullan.
@@ -52,7 +56,7 @@ description: İstanbulmaca oyununa (depo: tarihi-yarimada) yeni bir araç modeli
   - `body` yalnız 2D çizimi ve model yüklenene kadarki kutu arabayı belirler.
 - **`TRAFFIC`:** Trafikte görünecekse ağırlığını gir.
 - **`SHOPLIST`:** Galeride satılacaksa buraya ekle.
-- **`type`:** `taxi`, `dolmus` ya da `police` ise `araclar.js` tavana tabela ya da tepe lambası ekler.
+- **`type`:** `taxi`, `dolmus` ya da `police` ise `araclar.js` tavana taksi lambası, dolmuş tabelası ya da siren modelini (`assets/araclar/taksi|dolmus|siren`) ekler. Bunlar Blender betiğinin `EK` tablosuyla aktarılır.
 
 ## 5. Doğrula
 
