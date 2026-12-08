@@ -1,6 +1,8 @@
-# Tarihi Yarımada
+# İstanbulmaca
 
 İstanbul'un Tarihi Yarımada'sında (Eminönü, Sultanahmet, Fatih, Balat, Galata…) geçen, gerçek sokak haritası üzerinde serbest dolaşımlı bir tarayıcı oyunu. Three.js ile 3D, ayrıca 2D kuşbakışı görünümü var.
+
+Oyunun eski çalışma adı "Tarihi Yarımada"ydı; depo ve yayın adresi bu adla (`tarihi-yarimada`) duruyor.
 
 ## Oynamak
 
@@ -93,7 +95,16 @@ Dokunmatik ekranlarda ekran düğmeleri otomatik çıkar.
 |---|---|
 | `index.html` | Oyunun kendisi (HTML + CSS + JS) |
 | `mmo.js` | Seviye, stat, eşya, tehlikeli semtler, çeteler, itibar, Kapalıçarşı, dünya bossu, günlük görevler, semt hâkimiyeti |
+| `mobil.js` | Telefon düzeni: sağ altta duruma göre beliren düğmeler, üstte simge çubuğu, sırayla tek bildirim, ilk seferde joystick ipucu, tam ekran + yatay |
 | `online.js` | Çevrimiçi kısım: Google ile giriş, bulut kaydı, oyuncular, sohbet, oyuncu pazarı, boss canı (Supabase) |
+| `arayuz.js` | Arayüz kiti "gece dolmuşu": yüzen HUD, nazar halkalı mini harita, kamyon yazısı başlıklar, İŞ TAMAM / ENSELENDİN afişleri, sahneli başlık ekranı (bkz. `docs/arayuz-kiti.md`) |
+| `levhalar.js` | Trafik levhaları, yön panoları, zebra ve dur çizgileri: yol grafiğinden yerleşim, 2D simge, 3D model |
+| `araclar.js` | Türk sokak arabalarının 3D modelleri: ihtiyaç anında yükleme, boya maskesiyle renklendirme, dönen ve kırılan tekerlekler, far/stop, tepe lambası ve taksi/dolmuş tabelası (bkz. `docs/araclar.md`) |
+| `karakterler.js` | Oyuncu ve yayaların iskeletli 3D modelleri: dokuz Türk sokak tipi (kara çarşaflı dahil), yola göre ilerleyen yürüme/koşu, bekleme, klip geçişleri, beyaz giysiye renk (bkz. `docs/karakterler.md`) |
+| `assets/ui/` | Arayüz görselleri: logo, kapak, yükleme sahneleri, simgeler (Higgsfield · GPT Image 2.6, Nano Banana 2.1) |
+| `assets/levhalar.json` | Levha ve direk modelleri — `tools/blender/levhalar.py` ile Blender'da üretilir |
+| `assets/araclar/` | Araç modelleri (`<ad>.json`) ve dokuları (`<ad>.jpg`): Higgsfield referans karesi → Meshy (doğrudan) image-to-3D → `tools/blender/araclar.py`; İETT otobüsü dahil |
+| `assets/karakterler/` | Karakter modelleri (`<ad>.json`: mesh, deri ağırlıkları, kemikler, klipler) ve dokuları: Higgsfield'da üç açıdan T duruşu → Meshy multi-image + rig → `tools/blender/karakterler.py` |
 | `supabase/migrations/*.sql` | Sunucu şeması: tablolar, satır güvenliği, oyuncular arası işlemler |
 | `data.js` | Harita verisi (`window.MAPDATA`) — `tools/build_map.py` ile üretilir |
 | `tools/build_map.py` | OSM ham verisini `data.js`'e çeviren betik |
@@ -104,6 +115,36 @@ Dokunmatik ekranlarda ekran düğmeleri otomatik çıkar.
 1. `osm_raw/q_main.txt` ve `osm_raw/q_coast.txt` sorgularını <https://overpass-turbo.eu> (veya Overpass API) ile çalıştırıp sonuçları `osm_raw/main.json` ve `osm_raw/coast.json` olarak kaydet. (Bu dosyalar büyük olduğu için depoda tutulmuyor.)
 2. `pip install shapely`
 3. `python -I tools/build_map.py osm_raw data.js`
+
+### Levha modellerini yeniden üretmek
+
+Blender 3.3+ ile arayüzsüz:
+
+```bash
+blender -b -P tools/blender/levhalar.py -- assets/levhalar.json
+```
+
+Yeni levha türü eklemenin adımları `.claude/skills/levha-blender/SKILL.md` içinde.
+
+### Araç modellerini yeniden üretmek
+
+Meshy'nin verdiği GLB'ler bir klasörde `<ad>.glb` adıyla dururken:
+
+```bash
+blender -b -P tools/blender/araclar.py -- <glb klasörü> assets/araclar
+```
+
+Yeni araç eklemenin adımları `.claude/skills/arac-modeli/SKILL.md`, model listesi ve kaynakları `docs/araclar.md` içinde.
+
+### Karakter modellerini yeniden üretmek
+
+Meshy'den indirilen `<ad>_yuru.glb`, `<ad>_kos.glb`, `<ad>_dur.glb` bir klasörde dururken:
+
+```bash
+blender -b -P tools/blender/karakterler.py -- <glb klasörü> assets/karakterler
+```
+
+Yeni tip eklemenin adımları `.claude/skills/karakter-modeli/SKILL.md`, tipler ve kaynakları `docs/karakterler.md` içinde.
 
 ## Birlikte geliştirme
 

@@ -2,8 +2,8 @@
 <html lang="tr">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
-<title>Tarihi Yarımada</title>
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<title>İstanbulmaca</title>
 <style>
 html,body{margin:0;height:100%;background:#0d1418;overflow:hidden;font-family:"Trebuchet MS",Verdana,sans-serif;color:#f4efe4;user-select:none;-webkit-user-select:none}
 #c{display:block;position:fixed;inset:0}
@@ -163,7 +163,7 @@ body.touch #ytchase{bottom:auto;top:150px;left:12px;width:204px}body.touch .yt-f
 <div id="status"></div>
 <div id="osm">Harita verisi © OpenStreetMap katkıcıları</div>
 <div id="help">
-<h3>TARİHİ YARIMADA</h3>
+<h3>İSTANBULMACA</h3>
 <kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> / oklar: yürü · sür &nbsp;<kbd>Shift</kbd> koş<br>
 <kbd>E</kbd> araca bin / in · <b style="color:#ffd84a">!</b> işaretli kişiyle konuş &nbsp;<kbd>Space</kbd> el freni &nbsp;<kbd>Q</kbd> korna &nbsp;<kbd>R</kbd>/<kbd>Y</kbd> radyo<br>
 <kbd>F</kbd> yakındaki adamla kavga et &nbsp;<kbd>O</kbd> sohbet &nbsp;<kbd>Esc</kbd> menü<br><kbd>I</kbd> karakter &amp; eşyalar &nbsp;<kbd>G</kbd> yiyecekle can doldur<br><span style="color:#ff8c1e">⚠ Riskli semtlerde çeteler saldırır; geceleri daha sert. Yen, deneyim ve eşya topla.</span><br>
@@ -373,28 +373,31 @@ let tram=null,TRAM=null;
 // acc: m/s² ivme, vmax: m/s azami hız, hp: dayanıklılık (100 = standart)
 const COMMON=CARCOL;
 const MODELS={
- egea:{n:'Fiyat Egeya',L:4.53,W:1.79,acc:4.0,vmax:50,hp:100,body:'sedan',price:9500,d:'Ülkenin en çok satan sedanı. Ekonomik, parçası her yerde.'},
- megan:{n:'Renol Megan',L:4.36,W:1.81,acc:4.5,vmax:53,hp:100,body:'sedan',price:11500,d:'Konforlu, yol tutuşu iyi. Hafta sonu Kumkapı\'ya ideal.'},
- klio:{n:'Renol Kliyo',L:4.05,W:1.73,acc:4.1,vmax:48,hp:88,body:'hatch',price:7500,d:'Küçük hatchback; dar sokaklarda park derdi yok.'},
- korola:{n:'Toyoda Korolla',L:4.63,W:1.78,acc:4.2,vmax:52,hp:108,body:'sedan',price:12500,d:'Bozulmaz, yıkılmaz. Taksicilerin gizli aşkı.'},
- pasat:{n:'Folksvagen Pasat',L:4.77,W:1.83,acc:5.2,vmax:58,hp:115,body:'sedan',price:17500,d:'Makam aracı havası. Güçlü ve ağır.'},
- dogan:{n:'Tofaş Doğancık',L:4.25,W:1.66,acc:2.7,vmax:41,hp:82,body:'box',price:3200,cols:[[226,214,180],[200,40,36],[60,90,150],[230,230,220],[90,110,70],[150,90,50]],d:'Efsane kutu. Yavaş ama tamiri kolay; gönüllerin şampiyonu.'},
- doblu:{n:'Fiyat Doblu',L:4.4,W:1.83,acc:3.3,vmax:44,hp:118,body:'van',price:8800,d:'Esnafın vazgeçilmezi. Yüksek tavan, sağlam kasa.'},
- m3:{n:'BMV M-Üç',L:4.7,W:1.9,acc:7.4,vmax:70,hp:105,body:'sport',price:45000,cols:[[20,60,160],[230,230,230],[20,20,20],[200,30,30]],d:'Spor sedan. Vatan Caddesi\'nde dikkat çeker; polis de fark eder.'},
+ // mesh: assets/araclar/<ad>.json 3D modeli (araclar.js). Anahtarlar eski kayıtlar bozulmasın diye korunur.
+ egea:{n:'Fiyat Egeya',L:4.53,W:1.79,acc:4.0,vmax:50,hp:100,body:'sedan',mesh:'egea',price:9500,d:'Ülkenin en çok satan sedanı. Ekonomik, parçası her yerde.'},
+ dogan:{n:'Tufaş Şahinci',L:4.34,W:1.66,acc:2.7,vmax:41,hp:82,body:'box',mesh:'sahin',price:3200,cols:[[236,236,232],[200,40,36],[60,90,150],[226,214,180],[90,110,70],[150,90,50]],d:'Efsane kutu. Yavaş ama tamiri kolay; gönüllerin şampiyonu.'},
+ korola:{n:'Tufaş Kartalcık',L:4.36,W:1.66,acc:2.8,vmax:42,hp:100,body:'box',mesh:'kartal',price:4600,cols:[[236,236,232],[150,30,36],[40,70,120],[200,190,160],[60,60,64]],d:'Kutunun station hâli. Bagajına bir düğün sığar, tavan barına bir kanepe.'},
+ klio:{n:'Murad 124',L:4.07,W:1.61,acc:2.6,vmax:40,hp:90,body:'box',mesh:'murat',price:3600,cols:[[236,236,232],[226,214,180],[170,40,36],[60,110,140],[110,130,80]],d:'Dört yuvarlak farlı emektar. Sanayide tamirini bilmeyen yok.'},
+ megan:{n:'Renol 12 Torus',L:4.35,W:1.64,acc:3.2,vmax:45,hp:95,body:'sedan',mesh:'toros',price:5200,cols:[[236,236,232],[200,120,40],[40,80,150],[150,152,156],[110,30,40]],d:'Yetmişlerin aile sedanı. Arka koltuk geniş, yol tutuşu fena değil.'},
+ anatol:{n:'Anatol A1',L:4.1,W:1.6,acc:2.4,vmax:38,hp:85,body:'sedan',mesh:'anadol',price:5800,cols:[[236,236,232],[150,190,200],[200,60,50],[226,214,180],[90,120,90]],d:'İlk yerli otomobillerden. Fiberglas gövde, küçük kuyruk yüzgeçleri.'},
+ pasat:{n:'Tokk T-10',L:4.6,W:1.89,acc:6.2,vmax:52,hp:115,body:'hatch',mesh:'tokk',price:24000,cols:[[236,236,232],[40,90,140],[200,60,40],[60,60,64],[150,152,156]],d:'Yerli elektrikli SUV. Sessiz kalkış, ani tork; şarjı Sirkeci\'de dolar.'},
+ doblu:{n:'Fiyat Doblu',L:4.4,W:1.83,acc:3.3,vmax:44,hp:118,body:'van',mesh:'doblu',price:8800,d:'Esnafın vazgeçilmezi. Yüksek tavan, sağlam kasa.'},
+ m3:{n:'Anatol STC-61',L:4.2,W:1.65,acc:6.6,vmax:62,hp:95,body:'sport',mesh:'stc',price:32000,cols:[[230,120,20],[200,30,30],[236,236,232],[30,30,34],[20,90,60]],d:'Yerli spor kupa, fiberglas gövde. Koleksiyoncular peşinde; polis de.'},
  porsa:{n:'Porşa 9-Bir-Bir Turbo',L:4.53,W:1.9,acc:9.2,vmax:89,hp:100,body:'coupe',price:55000,cols:[[190,190,196],[30,30,34],[20,70,150],[230,120,20],[200,20,30]],d:'Arkadan motorlu efsane. Virajda yola yapışır, 320 km/s.'},
  ferro:{n:'Ferrara Rosso F8',L:4.61,W:1.98,acc:9.7,vmax:88,hp:100,body:'super',price:62000,cols:[[200,16,24],[250,200,20],[20,20,22],[235,235,235]],d:'İtalyan kırmızısı, V8 çığlığı. 0-100 üç buçuk saniye.'},
  lambo:{n:'Lambordana Toro',L:4.52,W:1.93,acc:10.6,vmax:91,hp:100,body:'super',wing:1,price:85000,cols:[[120,200,20],[250,140,10],[250,210,0],[40,40,44]],d:'Keskin hatlı V10 canavar. Geçtiği yerde herkes dönüp bakar.'},
  bugi:{n:'Bugatta Şiron',L:4.54,W:2.04,acc:12.5,vmax:116,hp:100,body:'super',wing:1,two:[16,20,38],price:150000,cols:[[20,60,150],[180,20,30],[200,200,205],[230,120,10]],d:'W16, 1500 beygir, 420 km/s. Tarihi Yarımada\'ya fazla bile.'},
- taxi:{n:'Taksi (Egeya)',L:4.53,W:1.79,acc:4.0,vmax:50,hp:105,body:'sedan',type:'taxi',fix:[244,200,36]},
- dolmus:{n:'Dolmuş (Fort Tranzit)',L:5.9,W:2.0,acc:2.7,vmax:36,hp:135,body:'minibus',type:'dolmus',fix:[245,200,40]},
- bus:{n:'İETT Otobüsü',L:12,W:2.55,acc:1.6,vmax:20,hp:220,body:'bus',type:'bus',fix:[52,150,190]},
- police:{n:'Polis (Pasat)',L:4.77,W:1.83,acc:5.6,vmax:56,hp:150,body:'sedan',type:'police',fix:[240,242,246]},
+ taxi:{n:'Taksi (Egeya)',L:4.53,W:1.79,acc:4.0,vmax:50,hp:105,body:'sedan',mesh:'egea',type:'taxi',fix:[244,200,36]},
+ dolmus:{n:'Dolmuş (Fort Tranzit)',L:5.9,W:2.0,acc:2.7,vmax:36,hp:135,body:'minibus',mesh:'tranzit',type:'dolmus',fix:[245,200,40]},
+ bus:{n:'İETT Otobüsü',L:12,W:2.55,acc:1.6,vmax:20,hp:220,body:'bus',mesh:'otobus',boya:0,H:3.3,type:'bus',fix:[246,196,0]},
+ police:{n:'Polis (Egeya)',L:4.53,W:1.79,acc:5.6,vmax:56,hp:150,body:'sedan',mesh:'polis',type:'police',fix:[240,242,246]},
  spor:{n:'Kırmızı Spor Motor',L:2.1,W:0.8,acc:7.5,vmax:52,hp:70,body:'moto',type:'moto',fix:[210,30,30]},
  skuter:{n:'Sarı Skuter',L:1.8,W:0.72,acc:4.2,vmax:27,hp:60,body:'scooter',type:'moto',fix:[245,200,40]},
  kruvazor:{n:'Siyah Kruvazör',L:2.4,W:0.9,acc:5.8,vmax:45,hp:95,body:'moto',type:'moto',fix:[30,30,34]},
  kurye:{n:'Kurye Motoru',L:2.0,W:0.78,acc:4.8,vmax:34,hp:65,body:'moto',type:'moto',fix:[40,150,70]},
 };
-const TRAFFIC=[['egea',20],['megan',12],['klio',11],['korola',9],['pasat',7],['dogan',10],['doblu',7],['m3',1.5],['porsa',2.5],['ferro',2.5],['lambo',2],['bugi',1.2],['taxi',17],['dolmus',4],['police',3]];
+// trafikte yalnız Türkiye yollarının arabaları; yabancı süper arabalar galeride ve sokak yarışlarında kalır
+const TRAFFIC=[['egea',18],['dogan',14],['klio',9],['megan',9],['korola',8],['anatol',3],['pasat',6],['doblu',8],['m3',1.2],['taxi',17],['dolmus',4],['police',3]];
 function pickModel(parked){const ok=t=>!parked||(t[0]!=='police'&&t[0]!=='dolmus');let tot=0;for(const t of TRAFFIC)if(ok(t))tot+=t[1];let r=rnd()*tot;for(const t of TRAFFIC){if(!ok(t))continue;r-=t[1];if(r<=0)return t[0];}return'egea';}
 function mkCar(x,y,a,mk){if(!MODELS[mk])mk=mk==='moto'?'spor':pickModel(mk==='parked');const m=MODELS[mk];
  return{x,y,a,vx:0,vy:0,L:m.L,Wd:m.W,col:(m.fix||pick(m.cols||COMMON)).slice(),type:m.type||'car',mk,m,ai:null,hp:100,dents:[],door:0,steer:0,brk:0,burn:0,wreck:false,keep:false,thr:0,siren:false};}
@@ -403,7 +406,7 @@ const AISPD=[16,14,12,11,8,6],EW=[6,5,4,3,1.6,1];
 function spawnAI(near,minD,maxD){
  for(let k=0;k<30;k++){const ei=(rnd()*EDGES.length)|0,m=EMID[ei],d=Math.hypot(m[0]-near.x,m[1]-near.y);if(d<minD||d>maxD)continue;
   const e=EDGES[ei];if(e.P.len<12)continue;const dir=e.o===0?(rnd()<0.5?1:-1):e.o;
-  let mk=rnd()<0.06&&e.c<=2?'bus':pickModel();if(mk==='dolmus'&&e.c>3)mk='egea';const c=mkCar(0,0,0,mk);c.ai={e:ei,s:R(4,e.P.len-4),dir,v:0,max:AISPD[e.c]*R(0.8,1.05),stuck:0,ghost:0};placeAI(c,1);
+  let mk=rnd()<0.08&&e.c<=2?'bus':pickModel();if(mk==='dolmus'&&e.c>3)mk='egea';const c=mkCar(0,0,0,mk);c.ai={e:ei,s:R(4,e.P.len-4),dir,v:0,max:AISPD[e.c]*R(0.8,1.05),stuck:0,ghost:0};placeAI(c,1);
   if(cars.some(o=>Math.hypot(o.x-c.x,o.y-c.y)<c.L+3))continue;cars.push(c);return c;}}
 function placeAI(c,snap){const ai=c.ai,e=EDGES[ai.e],q=at(e.P,ai.s),dx=q[2]*ai.dir,dy=q[3]*ai.dir;
  c.x=q[0]-dy*e.lane;c.y=q[1]+dx*e.lane;const ta=Math.atan2(dy,dx);if(snap)c.a=ta;c.ta=ta;}
@@ -528,7 +531,7 @@ addEventListener('keyup',e=>{keys[e.code]=false;if(e.code==='KeyQ')HORN.held=fal
 addEventListener('blur',()=>{for(const k in keys)keys[k]=false;});
 addEventListener('wheel',e=>{if(bigMap&&MODE==='world'){bmZoom(e.deltaY>0?1/1.2:1.2,e.clientX,e.clientY);return;}zoomMul=clamp(zoomMul*(e.deltaY>0?1.1:0.9),0.5,5);},{passive:true});
 function toggleCam(){const order=R3?['3d','2dc','2d']:['2dc','2d'];const i=order.indexOf(state.view);state.view=order[(i+1)%order.length];state.chase=state.view==='2dc';save();
- toast({'3d':'🎥 3D üçüncü şahıs kamera (fareyle sürükle: çevir)','2dc':'🎥 2D: arkadan takip','2d':'🎥 2D: üstten'}[state.view]);}
+ toast({'3d':'🎥 3D üçüncü şahıs kamera ('+(isTouch?'ekranın sağında sürükle: etrafa bak':'fareyle sürükle: çevir')+')','2dc':'🎥 2D: arkadan takip','2d':'🎥 2D: üstten, kuzey yukarıda'}[state.view]);}
 function skipHour(){state.min+=60;toast('Saat ileri alındı: '+clockStr());}
 let hornT=0;
 function horn(){if(MODE!=='world')return;if(hornT>0)return;hornT=0.5;if(player.car&&player.car.type==='police'){player.car.siren=!player.car.siren;toast(player.car.siren?'🚨 Siren açık':'Siren kapalı');return;}hornSound();const hx=player.x,hy=player.y;
@@ -825,7 +828,7 @@ function drawCar(c){
  else{
   const B=BODY[m.body]||BODY.sedan,cl=L*B[0],co=L*B[1],rz=B[2],pol=c.type==='police';bz=B[3];
   drawBox(mkBox(quadAt(c,0,0,L,Wd),bz,body,body));
-  // tamponlar: Doğancık'ta krom
+  // tamponlar: kutu arabalarda krom
   g.strokeStyle=m.body==='box'?'#d2d6d9':'rgba(30,30,30,0.8)';g.lineWidth=0.13;seg3(c,[L/2,Wd/2-0.1],[L/2,-Wd/2+0.1],0.4);seg3(c,[-L/2,Wd/2-0.1],[-L/2,-Wd/2+0.1],0.4);
   // kaput / bagaj çizgileri
   g.strokeStyle='rgba(0,0,0,0.3)';g.lineWidth=0.05;
@@ -1050,8 +1053,11 @@ function update(dt){
  const up=keys.KeyW||keys.ArrowUp,dn=keys.KeyS||keys.ArrowDown,lf=keys.KeyA||keys.ArrowLeft,rt=keys.KeyD||keys.ArrowRight;
  const jm=Math.hypot(joy.x,joy.y),jOn=joy.id!==null&&jm>0.18;
  if(player.car&&!player.anim){const c=player.car;let acc=(up?1:0)-(dn?1:0),steer=(rt?1:0)-(lf?1:0);
-  if(jOn){const ta=Math.atan2(joy.y,joy.x)+(V3()?cam3.yaw+cam3.uYaw+Math.PI/2:0),fd=Math.hypot(c.vx,c.vy)*(c.vx*Math.cos(c.a)+c.vy*Math.sin(c.a)>=0?1:-1);const d=angDiff(ta,c.a);
-   if(Math.abs(d)<2.2||fd>6){acc=Math.min(1,jm*1.3);steer=clamp(d*2.2,-1,1);}else{const d2=angDiff(ta,c.a+Math.PI);acc=-1;steer=clamp(-d2*2.2,-1,1);}}
+  // Joystick: ekran araçla dönüyorsa (3D, 2D takip) araca göre: yukarı/çapraz gaz, sağ-sol direksiyon, geri çek geri vites;
+  // serbest bakış (3D'de sağdan sürükleme) sürüşü etkilemez. 2D üstten: gitmek istediğin yöne it (ekran yönüne göre).
+  if(jOn){if(V3()||camB>0.5){acc=joy.y>0.45?-Math.min(1,joy.y*1.3):Math.min(1,jm*1.3);steer=clamp(joy.x*1.5,-1,1);}
+   else{const ta=Math.atan2(joy.y,joy.x)+VROT+Math.PI/2,fd=Math.hypot(c.vx,c.vy)*(c.vx*Math.cos(c.a)+c.vy*Math.sin(c.a)>=0?1:-1);const d=angDiff(ta,c.a);
+   if(Math.abs(d)<2.2||fd>6){acc=Math.min(1,jm*1.3);steer=clamp(d*2.2,-1,1);}else{const d2=angDiff(ta,c.a+Math.PI);acc=-1;steer=clamp(-d2*2.2,-1,1);}}}
   carPhys(c,dt,acc,steer,!!keys.Space||hbTouch);skidTick(c,dt);player.x=c.x;player.y=c.y;player.a=c.a;}
  else if(player.car){const c=player.car;c.vx*=0.9;c.vy*=0.9;player.x=c.x;player.y=c.y;}
  else if(!player.anim&&!(player.knock>0)){let mx=(rt?1:0)-(lf?1:0),my=(dn?1:0)-(up?1:0);let l=Math.hypot(mx,my),run=keys.ShiftLeft||keys.ShiftRight;
@@ -1108,8 +1114,8 @@ function update(dt){
   let lmB=null,lmD=1e9;for(const l of LANDMARKS){const d=Math.hypot(l.x-player.x,l.y-player.y)/l.r;if(d<1&&d<lmD){lmD=d;lmB=l;}}
   if(!lmB)for(const l of NAMED){if(!l.r)continue;const d=Math.hypot(l.x-player.x,l.y-player.y)/l.r;if(d<1&&d<lmD){lmD=d;lmB=l;}}
   if(lmB!==curLM){curLM=lmB;if(lmB){cardEl.querySelector('b').textContent=lmB.n;cardEl.querySelector('span').textContent=lmB.d;cardEl.style.opacity=1;}else cardEl.style.opacity=0;}
-  hClock.innerHTML='🕘 <b>'+clockStr()+'</b>';hMoney.innerHTML='₺ <b>'+state.money.toLocaleString('tr-TR')+'</b>';hDisc.innerHTML='Keşif <b>'+Object.keys(state.disc).length+'/'+LANDMARKS.length+'</b>';
-  hHp.style.display=player.hp<PERK.hp-0.5?'':'none';hHp.innerHTML='❤ <b>'+Math.round(player.hp)+'</b>';
+  hClock.innerHTML='<b>'+clockStr()+'</b>';hMoney.innerHTML='<i>₺</i><b>'+state.money.toLocaleString('tr-TR')+'</b>';hDisc.innerHTML='Keşif <b>'+Object.keys(state.disc).length+'/'+LANDMARKS.length+'</b>';
+  hHp.style.display=player.hp<PERK.hp-0.5?'':'none';hHp.innerHTML='<b>'+Math.round(player.hp)+'</b>';
   const ws=Math.floor(wanted);hStars.style.display=ws?'':'none';hStars.innerHTML='<b>'+'★'.repeat(ws)+'</b>'+'☆'.repeat(5-ws);hStars.style.background=ws&&sirenOn&&((T*4)|0)%2?'rgba(140,20,20,.85)':'';
   let st='';
   if(c){const nm=c.m.n.toLocaleUpperCase('tr-TR');const hp=Math.round(c.hp);
@@ -1155,7 +1161,7 @@ let isTouch=matchMedia('(pointer:coarse)').matches;
 const joy={id:null,ox:0,oy:0,x:0,y:0};
 const $=id=>document.getElementById(id),tbE=$('tbE'),joyBase=$('joybase'),joyKnob=$('joyknob');
 function enableTouch(){if(document.body.classList.contains('touch'))return;isTouch=true;document.body.classList.add('touch');
- helpEl.innerHTML='<h3>TARİHİ YARIMADA</h3>Ekranın <b>sol yarısında</b> parmağını sürükle: yürü / sür (arabayı gitmek istediğin yöne çevir). Sonuna kadar it: koş.<br><b>BİN/İN</b> · <b>FREN</b> el freni · <b>KORNA</b><br><b>GÖREV</b>: taksideyken müşteri al · <b>SAAT +1</b><br><span style="color:#41d0e8">Belirli saatlerde 3 motor çıkar; yetişirsen senin.</span><br><span style="color:#ffb04a">⚙ tamirhane · bej taşlı yollar trafiğe kapalı!</span>';}
+ helpEl.innerHTML='<h3>İSTANBULMACA</h3>Ekranın <b>sol yarısında</b> parmağını sürükle: yürü / sür (arabayı gitmek istediğin yöne çevir). Sonuna kadar it: koş.<br><b>BİN/İN</b> · <b>FREN</b> el freni · <b>KORNA</b><br><b>GÖREV</b>: taksideyken müşteri al · <b>SAAT +1</b><br><span style="color:#41d0e8">Belirli saatlerde 3 motor çıkar; yetişirsen senin.</span><br><span style="color:#ffb04a">⚙ tamirhane · bej taşlı yollar trafiğe kapalı!</span>';}
 if(isTouch)enableTouch();
 addEventListener('touchstart',()=>{enableTouch();audio();},{passive:true,once:true});
 const JR=55;
@@ -1324,7 +1330,7 @@ const CTRL=`<div class="row"><span>Yürü / sür</span><span>W A S D · oklar ·
 <div class="row"><span>Blok (basılı tut)</span><span>L · Shift · S · BLOK</span></div><div class="row"><span>Geri kaç</span><span>Space · KAÇ</span></div>`;
 function hasSave(){return Object.keys(state.disc).length||Object.keys(state.motos).length||state.cars.length||state.money!==250||state.arena||(state.story&&state.story.ch);}
 function showTitle(){MODE='title';scrEl.innerHTML=`<div class="panel" style="text-align:center;max-width:560px">
-<div style="font:900 56px Impact,sans-serif;letter-spacing:3px;color:#ffd84a;text-shadow:4px 4px 0 #000;line-height:.95">TARİHİ<br>YARIMADA</div>
+<img class="logo" src="assets/ui/logo.png" width="960" height="343" alt="İstanbulmaca">
 <div class="sub" style="margin:12px 0 14px">İstanbul'un gerçek sokaklarında serbest dolaşım.<br>Sür, keşfet, taksicilik ve kuryelik yap, kavga et, polisten kaç.</div>
 <button class="btn" data-act="play" style="font-size:22px;padding:12px 36px">${hasSave()?'DEVAM ET':'OYNA'}</button><br>
 <button class="btn dark" data-act="controls">KONTROLLER</button>${hasSave()?'<button class="btn dark" data-act="reset">YENİ OYUN</button>':''}
@@ -1384,7 +1390,7 @@ scrEl.addEventListener('click',e=>{const b=e.target.closest('[data-act]');if(!b|
 let NOSAVE=false;
 
 // =============================================================== oto galeri
-const SHOPLIST=['dogan','klio','doblu','egea','megan','korola','pasat','m3','porsa','ferro','lambo','bugi'];
+const SHOPLIST=['dogan','klio','korola','megan','anatol','doblu','egea','pasat','m3','porsa','ferro','lambo','bugi'];
 const sbar=(n,v)=>`<div style="font-size:11px;color:#aab">${n}</div><div class="bar"><i style="width:${Math.round(clamp(v,0.05,1)*100)}%"></i></div>`;
 function openGaleri(){let h=`<h2>🚗 OTO GALERİ · YENİKAPI</h2><div class="sub">Paran: <b style="color:#ffd84a">₺${state.money.toLocaleString('tr-TR')}</b> · Rengi seç, satın al. Aldığın araç galerinin önüne çekilir; sonra her açılışta Sultanahmet garajında olur.</div><div class="grid">`;
  for(const k of SHOPLIST){const m=MODELS[k],own=state.cars.filter(o=>o.mk===k).length;
@@ -1928,7 +1934,7 @@ const STORY=[
    {t:'meet',who:'hilmi',at:[41.01062,28.96985],ob:'Anahtarı Kapalıçarşı\'daki Hilmi Usta\'ya götür',lines:[
      ['sen','Dayı, Kont artık seni rahat bırakır. Sayfalar da anahtar da burada.'],
      ['hilmi','Sandık boş mu çıkar dersin? Bırak öyle kalsın. Hezarfen\'in sırrı gökte, bizim işimiz saat.'],
-     ['hilmi','Al, eski Doğancık\'ımın anahtarı. Garajda seni bekliyor. Bu şehir artık senin de şehrin, evlat.']]}]}];
+     ['hilmi','Al, eski Şahinci\'min anahtarı. Garajda seni bekliyor. Bu şehir artık senin de şehrin, evlat.']]}]}];
 
 const story={npc:{},spots:{}};
 if(!state.story||typeof state.story!=='object')state.story={ch:0};
@@ -2000,7 +2006,7 @@ function storyChapterDone(){const i=mission.sq.ch,ch=STORY[i];state.story.ch=i+1
  const nx=STORY[i+1];
  const h=ch.final
   ?`<div class="stEnd"><small>HEZARFEN'İN DEFTERİ</small><h2>SON</h2><p>Defter, sayfalar ve anahtar Hilmi Usta'da. Kont Ziya Galata'dan çekildi.</p>
-   <div class="row"><span>Bölüm ödülü</span><b style="color:#ffd84a">₺${ch.pay.toLocaleString('tr-TR')}</b></div><div class="row"><span>Hilmi Usta'nın hediyesi</span><b>Tofaş Doğancık · Sultanahmet garajında</b></div>
+   <div class="row"><span>Bölüm ödülü</span><b style="color:#ffd84a">₺${ch.pay.toLocaleString('tr-TR')}</b></div><div class="row"><span>Hilmi Usta'nın hediyesi</span><b>Tufaş Şahinci · Sultanahmet garajında</b></div>
    <div class="sub" style="margin-top:10px">Şehir hâlâ senin: motorlar, dövüş kulübü, taksi ve kurye işleri seni bekliyor.</div><button class="btn" data-act="close">ŞEHRE DÖN</button></div>`
   :`<div class="stEnd"><small>BÖLÜM ${i+1} / ${STORY.length} TAMAMLANDI</small><h2>${ch.n.toLocaleUpperCase('tr-TR')}</h2>
    <div class="row"><span>Ödül</span><b style="color:#ffd84a">₺${ch.pay.toLocaleString('tr-TR')}</b></div>
@@ -2083,7 +2089,7 @@ function drawStoryBig(ox,oy,sc){for(const k in story.npc){const p=story.npc[k];i
 function storyMenu(){const cur=state.story.ch;let h=`<div class="sub">Hezarfen'in Defteri · ${Math.min(cur,STORY.length)} / ${STORY.length} bölüm tamamlandı. Pembe ★ işaretli kişiyle konuşarak sıradaki bölümü başlat.</div>`;
  STORY.forEach((c,i)=>{const st=i<cur?'<span style="color:#4fd06a">✔ Tamamlandı</span>':i===cur?'<button class="btn" data-act="wpStory">📍 İŞARETLE</button>':'<span style="color:#7d8790">Kilitli</span>';
   h+=`<div class="row"><span><b>${i+1}. ${i<=cur?c.n:'? ? ?'}</b><br><small style="color:#aab">${i<=cur?CAST[c.who].n+' · '+c.zone+' · ₺'+c.pay:'Önceki bölümü bitir'}</small></span>${st}</div>`;});
- if(cur>=STORY.length)h+='<p>Hikâye tamamlandı. Hilmi Usta\'nın Doğancık\'ı Sultanahmet garajında.</p>';return h;}
+ if(cur>=STORY.length)h+='<p>Hikâye tamamlandı. Hilmi Usta\'nın Şahinci\'si Sultanahmet garajında.</p>';return h;}
 ACTS.wpStory=()=>{const ch=stCh();if(!ch)return;const p=story.npc[ch.who],[x,y]=stAlive(p)?[p.x,p.y]:stSpot(ch.at);state.wp=[x,y];state.wpName=CAST[ch.who].n;gps.tx=null;gps.t=0;closeScreen();toast('📍 '+CAST[ch.who].n+' işaretlendi — mor rotayı takip et.','good');};
 
 // ---- ara sahne / diyalog arayüzü
@@ -2258,7 +2264,8 @@ function tiles3(cx,cy,force){const RAD=760,need=[];
   if(--budget<=0||(!force&&performance.now()-t0>12))break;if(force&&d>300)break;}}
 
 // ---------------- araçlar
-function carMesh(c){const m=c.m,grp=new THREE.Group(),G=R3.G,col=c.col,L=c.L,Wd=c.Wd;
+function carMesh(c){if(c.m.mesh&&window.ARAC){const g=ARAC.kur(c);if(g)return g;}
+ const m=c.m,grp=new THREE.Group(),G=R3.G,col=c.col,L=c.L,Wd=c.Wd;
  const add=(geo,mat,x,y,z,sx,sy,sz,shadow=true)=>{const o=new THREE.Mesh(geo,mat);o.position.set(x,y,z);o.scale.set(sx,sy,sz);o.castShadow=shadow;grp.add(o);return o;};
  const glass=mat3([40,52,66],{}),dark=mat3([24,24,26]),bodyM=mat3(col),tire=mat3([22,22,22]);
  const tail=new THREE.MeshLambertMaterial({color:0x7a1010,emissive:0xff2010,emissiveIntensity:0.2}),head=new THREE.MeshLambertMaterial({color:0xfff6d8,emissive:0xfff2c0,emissiveIntensity:0.3});
@@ -2305,7 +2312,11 @@ function carMesh(c){const m=c.m,grp=new THREE.Group(),G=R3.G,col=c.col,L=c.L,Wd=
  const door=new THREE.Group();door.position.set(co+cl*0.42,0,-(Wd/2));const dp=new THREE.Mesh(G.box,bodyM);dp.scale.set(1.1,bz-cl0,0.08);dp.position.set(-0.55,cl0+(bz-cl0)/2,0);door.add(dp);
  const dg=new THREE.Mesh(G.box,glass);dg.scale.set(1.0,rz-bz-0.05,0.06);dg.position.set(-0.55,bz+(rz-bz)/2,0);door.add(dg);door.visible=false;grp.add(door);grp.userData.door=door;
  return grp;}
-function pedMesh(p,isPlayer){const G=R3.G,grp=new THREE.Group();
+function pedMesh(p,isPlayer){const G=R3.G;
+ // iskeletli model (karakterler.js) hazırsa onu kullan; değilse kutu insan
+ const k=window.KARAKTER&&KARAKTER.kur(p,isPlayer);
+ if(k){if(isPlayer){const ring=new THREE.Mesh(G.ring,new THREE.MeshBasicMaterial({color:0xffd84a,transparent:true,opacity:0.8}));ring.scale.set(0.7,1,0.7);ring.position.y=0.04;k.add(ring);}return k;}
+ const grp=new THREE.Group();
  const cm=mat3(p.col),pants=mat3(p.cop?[25,35,70]:[50,52,64]),skin=mat3([226,184,146]),hair=mat3(p.hair||[30,24,18]);
  const body=new THREE.Mesh(G.body,cm);body.position.y=1.12;body.castShadow=true;grp.add(body);
  const head=new THREE.Mesh(G.head,skin);head.position.y=1.66;head.castShadow=true;grp.add(head);const hr=new THREE.Mesh(G.head,hair);hr.scale.set(1.05,0.6,1.05);hr.position.set(-0.02,1.74,0);grp.add(hr);
@@ -2314,7 +2325,7 @@ function pedMesh(p,isPlayer){const G=R3.G,grp=new THREE.Group();
  if(p.cop){const cap=new THREE.Mesh(G.box,mat3([20,30,70]));cap.scale.set(0.36,0.08,0.36);cap.position.y=1.84;grp.add(cap);}
  if(isPlayer){const ring=new THREE.Mesh(G.ring,new THREE.MeshBasicMaterial({color:0xffd84a,transparent:true,opacity:0.8}));ring.scale.set(0.7,1,0.7);ring.position.y=0.04;grp.add(ring);}
  grp.userData={legs,arms};return grp;}
-function poseHuman(o,p){const ud=o.userData,s=Math.sin((p.step||0)*3.2)*0.55;ud.legs[0].rotation.z=s;ud.legs[1].rotation.z=-s;ud.arms[0].rotation.z=-s*0.8;ud.arms[1].rotation.z=s*0.8;
+function poseHuman(o,p){const ud=o.userData;if(ud.kr)KARAKTER.poz(o,p);else{const s=Math.sin((p.step||0)*3.2)*0.55;ud.legs[0].rotation.z=s;ud.legs[1].rotation.z=-s;ud.arms[0].rotation.z=-s*0.8;ud.arms[1].rotation.z=s*0.8;}
  const gy=hAt(p.x,p.y);o.position.set(p.x,gy,p.y);if(p.down>0){o.rotation.set(0,-p.a,Math.PI/2);o.position.y=gy+0.25;}else o.rotation.set(0,-p.a,0);}
 function labelSprite(txt,col,size=1){const c=document.createElement('canvas'),x=c.getContext('2d');x.font='bold 44px "Trebuchet MS",sans-serif';const w=Math.ceil(x.measureText(txt).width)+40;c.width=w;c.height=72;
  x.font='bold 44px "Trebuchet MS",sans-serif';x.fillStyle='rgba(10,14,18,0.78)';x.beginPath();x.roundRect?x.roundRect(0,4,w,64,14):x.rect(0,4,w,64);x.fill();x.strokeStyle=col;x.lineWidth=4;x.stroke();x.fillStyle='#fff';x.textAlign='center';x.textBaseline='middle';x.fillText(txt,w/2,38);
@@ -2328,7 +2339,7 @@ function beam(col){const grp=new THREE.Group(),G=R3.G;const b=new THREE.Mesh(G.b
 // ---------------- her karede dinamik nesneleri eşitle
 function sync3(){const sc=R3.scene,used=new Set(),G=R3.G,pc=player.car,px=pc?pc.x:player.x,py=pc?pc.y:player.y;
  for(const c of cars){if(Math.abs(c.x-px)>320||Math.abs(c.y-py)>320)continue;let o=R3.dyn.get(c);if(!o||o.userData.col!==c.col.join()){if(o)sc.remove(o);o=carMesh(c);o.userData.col=c.col.join();sc.add(o);R3.dyn.set(c,o);}
-  used.add(c);slopeSet(o,c.x,c.y,c.a,Math.max(1.4,c.L*0.8));if(c.dive)o.rotation.z+=c.dive;const ud=o.userData;
+  used.add(c);slopeSet(o,c.x,c.y,c.a,Math.max(1.4,c.L*0.8));if(c.dive)o.rotation.z+=c.dive;const ud=o.userData;if(ud.tick)ud.tick(c);
   for(const w of ud.wheels)w.rotation.y=-(c.steer||0)*0.45;ud.tail.emissiveIntensity=c.brk?1.4:(DARK>0.35?0.6:0.15);ud.head.emissiveIntensity=DARK>0.35?1.2:0.25;
   if(ud.lb){const on=((T*7)|0)%2;ud.lb[0].material.emissiveIntensity=c.siren&&on?2:0;ud.lb[1].material.emissiveIntensity=c.siren&&!on?2:0;}
   if(ud.door){ud.door.visible=c.door>0.01;ud.door.rotation.y=c.door*1.15;}
@@ -2563,7 +2574,7 @@ function radioSet(i){audio();if(!AC)return;rBus();RADIO.st=i;RADIO.mel={n:0,left
 function radioNext(){if(!player.car){toast('📻 Radyo sadece araçta çalar');return;}radioSet(RADIO.st+1>=STATIONS.length?-1:RADIO.st+1);}
 setInterval(()=>{const a=AC;if(!a||!RADIO.bus)return;const play=RADIO.st>=0&&player.car&&player.hidden&&MODE!=='title'&&!CHASE.on;
  RADIO.bus.gain.setTargetAtTime(play?0.42:0,a.currentTime,0.15);
- const el=$('radio');if(el){const show=RADIO.st>=0&&!!player.car;el.style.display=show?'block':'none';if(show)el.textContent='📻 '+STATIONS[RADIO.st].n+'  ·  R / Y ya da tıkla: istasyon';}
+ const el=$('radio');if(el){const show=RADIO.st>=0&&!!player.car;el.style.display=show?'block':'none';if(show)el.innerHTML='<b>'+STATIONS[RADIO.st].n+'</b><small>R / Y ya da tıkla: istasyon</small>';}
  if(!play){RADIO.nextT=a.currentTime+0.1;return;}
  const S=STATIONS[RADIO.st],sd=60/S.bpm/4;
  while(RADIO.nextT<a.currentTime+0.18){const s=RADIO.step,sw=(s%2===1)?sd*(S.swing?S.swing*2-1:0):0;try{S.play(s,RADIO.bar,RADIO.nextT+sw,sd);}catch(e){}
@@ -2679,5 +2690,10 @@ setTimeout(()=>{try{init();}catch(e){document.getElementById('loading').innerHTM
 </script>
 <script src="mmo.js" charset="utf-8"></script>
 <script src="online.js" charset="utf-8"></script>
+<script src="mobil.js" charset="utf-8"></script>
+<script src="arayuz.js" charset="utf-8"></script>
+<script src="levhalar.js" charset="utf-8"></script>
+<script src="araclar.js" charset="utf-8"></script>
+<script src="karakterler.js" charset="utf-8"></script>
 </body>
 </html>
