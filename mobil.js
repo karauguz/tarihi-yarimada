@@ -25,18 +25,29 @@ body.touch:not(.incar):not(.fight) #tbHB,body.touch:not(.incar):not(.fight) #tbQ
 body.touch:not(.yakin) #tbF,body.touch.incar #tbF{display:none}
 @media (prefers-reduced-motion:no-preference){body.touch.firsat:not(.fight) #tbE{animation:tbNabiz 1.6s ease-in-out infinite}}
 @keyframes tbNabiz{50%{box-shadow:0 0 0 8px rgba(255,216,74,.25)}}
+/* araçta: başparmağın altında FREN; İN yukarıda küçük (yanlışlıkla inilmesin), KORNA ve GÖREV yanlarda */
+body.touch.incar #tbHB{right:calc(20px + var(--sr));bottom:calc(24px + var(--sb));width:76px;height:76px;font-size:16px;border:3px solid var(--gold);background:var(--glass2)}
+body.touch.incar #tbHB.on{background:rgba(255,216,74,.9);color:#111}
+body.touch.incar #tbE{right:calc(34px + var(--sr));bottom:calc(127px + var(--sb));width:54px;height:54px;font-size:13px;border:2px solid var(--edge);background:var(--glass);color:#fff;animation:none}
+body.touch.incar #tbT{right:calc(96px + var(--sr));bottom:calc(100px + var(--sb))}
+body.touch.incar #tbQ{right:calc(116px + var(--sr));bottom:calc(18px + var(--sb));width:56px;height:56px}
 
 /* üst: mini harita, simge çubuğu, yakınlaştırma */
 body.touch #mini{width:112px;height:112px;top:calc(8px + var(--st));right:calc(8px + var(--sr))}
 #tbar,#ttray,#tzoom{position:fixed;z-index:5;display:flex;gap:8px}
 body.touch #tbar .tb,body.touch #ttray .tb,body.touch #tzoom .tb{position:relative;left:auto;right:auto;top:auto;bottom:auto;width:44px;height:44px;font-size:10px;flex:none}
 body.touch #tzoom .tb{width:40px;height:40px;font-size:22px}
+body.touch #tzoom #tbC{width:auto;min-width:64px;padding:0 10px 0 8px;border-radius:20px;gap:5px;font:900 12px Impact,"Arial Black",sans-serif;letter-spacing:1px}
+body.touch #tbC svg{width:18px;height:18px}
 #tbar{top:calc(8px + var(--st));right:calc(128px + var(--sr));flex-direction:row-reverse}
 #ttray{top:calc(60px + var(--st));right:calc(128px + var(--sr));flex-direction:row-reverse;display:none;z-index:7}
 body.tray #ttray{display:flex}
 body.tray #tbMore{background:rgba(255,216,74,.85);color:#111}
-#tzoom{top:calc(126px + var(--st));right:calc(8px + var(--sr));width:112px;justify-content:center}
+#tzoom{top:calc(126px + var(--st));right:calc(8px + var(--sr));justify-content:flex-end}
 @media (orientation:portrait){
+ #tzoom{top:calc(388px + var(--st));flex-direction:column}
+ body.touch #tzoom .tb{width:44px;height:44px}
+ body.touch #tzoom #tbC{min-width:0;width:44px;padding:0;border-radius:50%;font-size:10px;letter-spacing:0}body.touch #tzoom #tbC svg{display:none}
  #tbar{top:calc(176px + var(--st));right:calc(8px + var(--sr));flex-direction:column}
  #ttray{top:calc(176px + var(--st));right:calc(60px + var(--sr));flex-direction:column}}
 body.fight #tbar .tb:not(#tbP),body.fight #ttray,body.fight #tzoom{display:none}
@@ -71,10 +82,13 @@ body.taze #card,body.touch.kartbitti #card{opacity:0!important}
 /* sokak adı sol üst sütunda; araçta hız alt ortada (dikeyde sol altta); harita lisansı en altta */
 body.touch #tleft #street{position:static;max-width:100%;padding:2px 8px 3px;box-sizing:border-box}
 body.touch #street b{font-size:13px}body.touch #street span{display:none}
-body.touch #status{top:auto;right:auto;left:50%;transform:translateX(-50%);bottom:calc(16px + var(--sb));font-size:16px;text-align:center;white-space:nowrap}
+body.touch #status{top:auto;right:auto;left:50%;transform:translateX(-50%);bottom:calc(26px + var(--sb));font-size:16px;text-align:center;white-space:nowrap}
+#thasar{position:fixed;z-index:2;left:50%;transform:translateX(-50%);bottom:calc(16px + var(--sb));width:120px;height:5px;border-radius:3px;background:rgba(0,0,0,.6);overflow:hidden;display:none;pointer-events:none}
+#thasar i{display:block;height:100%;width:100%;background:var(--gold);transition:width .3s}#thasar.az i{background:#e64a3c}
+body.touch.incar:not(.fight) #thasar{display:block}
 body.touch:not(.incar) #status{display:none}
 body.touch #osm{right:auto;left:50%;transform:translateX(-50%);bottom:calc(1px + var(--sb));font-size:9px}
-@media (orientation:portrait){body.touch #status{left:calc(12px + var(--sl));transform:none;text-align:left}}
+@media (orientation:portrait){body.touch #status{left:calc(12px + var(--sl));transform:none;text-align:left}#thasar{left:calc(12px + var(--sl));transform:none}}
 
 /* uzun yardım kutusu yerine ilk seferde tek ipucu */
 body.touch #help{display:none!important}
@@ -110,12 +124,14 @@ function kur(){if(kuruldu||!B.classList.contains('touch'))return;kuruldu=true;
  const T=$('touch'),bar=el('div','tbar'),tray=el('div','ttray'),zoom=el('div','tzoom'),more=el('div','tbMore','tb');
  bar.setAttribute('aria-label','Oyun menüsü');tray.setAttribute('aria-label','Diğer');
  icon('tbP','menu','Menü');icon('tbM','map','Harita');icon('tbO','chat','Sohbet');
- more.innerHTML=svg('more');more.setAttribute('role','button');more.setAttribute('aria-label','Diğer: kamera, radyo, saat');more.title='Diğer';
- icon('tbC','cam','Kamera: 3D / 2D');icon('tbR','radio','Radyo');icon('tbN','saat','Saati 1 saat ileri al');
+ more.innerHTML=svg('more');more.setAttribute('role','button');more.setAttribute('aria-label','Diğer: radyo, saat');more.title='Diğer';
+ icon('tbC','cam','Kamera görünümü');kameraEtiket();icon('tbR','radio','Radyo');icon('tbN','saat','Saati 1 saat ileri al');
  icon('tbZi','plus','Yakınlaştır');icon('tbZo','minus','Uzaklaştır');
  for(const id of['tbP','tbM','tbO'])if($(id))bar.appendChild($(id));bar.appendChild(more);
- for(const id of['tbC','tbR','tbN'])if($(id))tray.appendChild($(id));
- for(const id of['tbZo','tbZi'])if($(id))zoom.appendChild($(id));
+ for(const id of['tbR','tbN'])if($(id))tray.appendChild($(id));
+ for(const id of['tbC','tbZo','tbZi'])if($(id))zoom.appendChild($(id));
+ zoom.setAttribute('aria-label','Görünüm');
+ const H=el('div','thasar');H.setAttribute('role','meter');H.setAttribute('aria-label','Araç sağlamlığı');H.setAttribute('aria-valuemin','0');H.setAttribute('aria-valuemax','100');H.innerHTML='<i></i>';document.body.appendChild(H);
  T.append(bar,tray,zoom);
  more.addEventListener('pointerdown',e=>{e.preventDefault();e.stopPropagation();trayAc(!B.classList.contains('tray'));});
  tray.addEventListener('pointerdown',()=>setTimeout(()=>trayAc(false),150)); // seçimden sonra kapanır
@@ -123,6 +139,10 @@ function kur(){if(kuruldu||!B.classList.contains('touch'))return;kuruldu=true;
  for(const id of['hud','street','obj','boss'])if($(id))L.appendChild($(id));
  const C=el('div','tcoach');C.setAttribute('aria-hidden','true');C.innerHTML='<i></i><span>Sürükle: yürü / sür<br><small>sonuna kadar it: koş</small></span>';document.body.appendChild(C);
  $('joyzone').addEventListener('pointerdown',ipucuBitti);}
+// kamera düğmesi o anki görünümü yazar: 3D / TAKİP (2D arkadan) / ÜSTTEN (2D kuzey yukarı)
+const KAMAD={'3d':'3D','2dc':'TAKİP','2d':'ÜSTTEN'};
+function kameraEtiket(){const b=$('tbC');if(!b||typeof state==='undefined')return;const t=KAMAD[state.view]||'2D';if(b.dataset.v===t)return;b.dataset.v=t;
+ b.innerHTML=svg('cam')+'<span>'+t+'</span>';b.setAttribute('aria-label','Kamera görünümü: '+t+'. Değiştirmek için dokun.');}
 let trayT=0;function trayAc(on){B.classList.toggle('tray',on);clearTimeout(trayT);if(on)trayT=setTimeout(()=>trayAc(false),5000);}
 new MutationObserver(kur).observe(B,{attributes:true,attributeFilter:['class']});kur();
 
@@ -141,6 +161,7 @@ function bildirimSur(){const sinir=B.classList.contains('touch')?1:2;
   const sure=Math.min(4200,1800+q.msg.length*28);setTimeout(()=>{if(d)d.remove();gosterilen--;bildirimSur();},sure);}}
 
 // ---- doğuş: ilk saniyelerde yer kartı beklesin, bildirimler sıraya girsin, telefonda tam ekran + yatay
+const _cam=toggleCam;window.toggleCam=function(...a){const r=_cam.apply(this,a);kameraEtiket();return r;};
 const _start=startGame;
 window.startGame=function(...a){const r=_start.apply(this,a);
  B.classList.add('taze');setTimeout(()=>B.classList.remove('taze'),6000);
@@ -155,7 +176,8 @@ setInterval(()=>{if(!B.classList.contains('touch')||MODE!=='world')return;
  const car=!!player.car;let arac=false,konus=false,yakin=false;
  try{arac=!car&&!!nearestCar();konus=!car&&!!(nearQuestNpc()||stTalkable());
   yakin=!car&&peds.some(p=>!p.down&&!p.quest&&Math.hypot(p.x-player.x,p.y-player.y)<2.6);}catch(e){}
- B.classList.toggle('incar',car);B.classList.toggle('yakin',yakin);
+ B.classList.toggle('incar',car);kameraEtiket();
+ if(car){const h=$('thasar'),v=Math.max(0,Math.min(100,Math.round(player.car.hp)));if(h&&h.dataset.v!=v){h.dataset.v=v;h.firstChild.style.width=v+'%';h.classList.toggle('az',v<35);h.setAttribute('aria-valuenow',v);}}B.classList.toggle('yakin',yakin);
  B.classList.toggle('firsat',arac||konus);B.classList.toggle('bos',!car&&!arac&&!konus);
  // yer kartı 7 saniye görünür, sonra yeni bir yere gelene dek kapanır
  const c=$('card'),t=c&&c.style.opacity!=='0'?c.textContent:'';if(t!==kartMetin){kartMetin=t;kartT=performance.now();B.classList.remove('kartbitti');}

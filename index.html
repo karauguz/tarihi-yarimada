@@ -528,7 +528,7 @@ addEventListener('keyup',e=>{keys[e.code]=false;if(e.code==='KeyQ')HORN.held=fal
 addEventListener('blur',()=>{for(const k in keys)keys[k]=false;});
 addEventListener('wheel',e=>{if(bigMap&&MODE==='world'){bmZoom(e.deltaY>0?1/1.2:1.2,e.clientX,e.clientY);return;}zoomMul=clamp(zoomMul*(e.deltaY>0?1.1:0.9),0.5,5);},{passive:true});
 function toggleCam(){const order=R3?['3d','2dc','2d']:['2dc','2d'];const i=order.indexOf(state.view);state.view=order[(i+1)%order.length];state.chase=state.view==='2dc';save();
- toast({'3d':'🎥 3D üçüncü şahıs kamera (fareyle sürükle: çevir)','2dc':'🎥 2D: arkadan takip','2d':'🎥 2D: üstten'}[state.view]);}
+ toast({'3d':'🎥 3D üçüncü şahıs kamera ('+(isTouch?'ekranın sağında sürükle: etrafa bak':'fareyle sürükle: çevir')+')','2dc':'🎥 2D: arkadan takip','2d':'🎥 2D: üstten, kuzey yukarıda'}[state.view]);}
 function skipHour(){state.min+=60;toast('Saat ileri alındı: '+clockStr());}
 let hornT=0;
 function horn(){if(MODE!=='world')return;if(hornT>0)return;hornT=0.5;if(player.car&&player.car.type==='police'){player.car.siren=!player.car.siren;toast(player.car.siren?'🚨 Siren açık':'Siren kapalı');return;}hornSound();const hx=player.x,hy=player.y;
@@ -1050,8 +1050,11 @@ function update(dt){
  const up=keys.KeyW||keys.ArrowUp,dn=keys.KeyS||keys.ArrowDown,lf=keys.KeyA||keys.ArrowLeft,rt=keys.KeyD||keys.ArrowRight;
  const jm=Math.hypot(joy.x,joy.y),jOn=joy.id!==null&&jm>0.18;
  if(player.car&&!player.anim){const c=player.car;let acc=(up?1:0)-(dn?1:0),steer=(rt?1:0)-(lf?1:0);
-  if(jOn){const ta=Math.atan2(joy.y,joy.x)+(V3()?cam3.yaw+cam3.uYaw+Math.PI/2:0),fd=Math.hypot(c.vx,c.vy)*(c.vx*Math.cos(c.a)+c.vy*Math.sin(c.a)>=0?1:-1);const d=angDiff(ta,c.a);
-   if(Math.abs(d)<2.2||fd>6){acc=Math.min(1,jm*1.3);steer=clamp(d*2.2,-1,1);}else{const d2=angDiff(ta,c.a+Math.PI);acc=-1;steer=clamp(-d2*2.2,-1,1);}}
+  // Joystick: ekran araçla dönüyorsa (3D, 2D takip) araca göre: yukarı/çapraz gaz, sağ-sol direksiyon, geri çek geri vites;
+  // serbest bakış (3D'de sağdan sürükleme) sürüşü etkilemez. 2D üstten: gitmek istediğin yöne it (ekran yönüne göre).
+  if(jOn){if(V3()||camB>0.5){acc=joy.y>0.45?-Math.min(1,joy.y*1.3):Math.min(1,jm*1.3);steer=clamp(joy.x*1.5,-1,1);}
+   else{const ta=Math.atan2(joy.y,joy.x)+VROT+Math.PI/2,fd=Math.hypot(c.vx,c.vy)*(c.vx*Math.cos(c.a)+c.vy*Math.sin(c.a)>=0?1:-1);const d=angDiff(ta,c.a);
+   if(Math.abs(d)<2.2||fd>6){acc=Math.min(1,jm*1.3);steer=clamp(d*2.2,-1,1);}else{const d2=angDiff(ta,c.a+Math.PI);acc=-1;steer=clamp(-d2*2.2,-1,1);}}}
   carPhys(c,dt,acc,steer,!!keys.Space||hbTouch);skidTick(c,dt);player.x=c.x;player.y=c.y;player.a=c.a;}
  else if(player.car){const c=player.car;c.vx*=0.9;c.vy*=0.9;player.x=c.x;player.y=c.y;}
  else if(!player.anim&&!(player.knock>0)){let mx=(rt?1:0)-(lf?1:0),my=(dn?1:0)-(up?1:0);let l=Math.hypot(mx,my),run=keys.ShiftLeft||keys.ShiftRight;
