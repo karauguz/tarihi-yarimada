@@ -75,10 +75,10 @@ function korkulukDokusu(){const[c,x]=cv(256,128);x.clearRect(0,0,256,128);x.stro
 const DUKKAN_GD=[['TELLİ DÜNYA','GİTAR · MÜZİK'],['MIZRAP SAZ EVİ','UD · BAĞLAMA · KANUN'],['RİTİM ATÖLYE','DARBUKA · DEF · ZİL'],['KULEDİBİ PASTANESİ','1928'],
  ['YAYLI & NEFESLİ','KEMAN · KLARNET · NEY'],['ŞAHKULU PLAK','45\'LİK · LONGÇALAR'],['NAZAR HEDİYELİK','ÇİNİ · FENER'],['AMFİ USTA','ELEKTRO · TAMİR']];
 const BANT=[[0.015,0.015,0.985,0.15],[0.015,0.015,0.985,0.15],[0.015,0.015,0.985,0.15],[0.015,0.015,0.985,0.15],[0.04,0.06,0.96,0.21],[0.03,0.05,0.97,0.2],[0.04,0.06,0.96,0.21],[0.03,0.05,0.97,0.2]];
-function vitrinDokusu(img,adlar){const W=img.width,H=img.height,CW=W/4,CH=H/2,[c,x]=cv(W,H);x.drawImage(img,0,0);
- adlar.forEach(([ad,alt],k)=>{const b=BANT[k],X=(k%4)*CW,Y=((k/4)|0)*CH,x0=X+b[0]*CW,y0=Y+b[1]*CH,w=(b[2]-b[0])*CW,h=(b[3]-b[1])*CH;
+function vitrinDokusu(img,adlar,bant){const W=img.width,H=img.height,CW=W/4,CH=H/2,[c,x]=cv(W,H);x.drawImage(img,0,0);
+ adlar.forEach(([ad,alt],k)=>{if(!ad)return;const b=(bant||BANT)[k],X=(k%4)*CW,Y=((k/4)|0)*CH,x0=X+b[0]*CW,y0=Y+b[1]*CH,w=(b[2]-b[0])*CW,h=(b[3]-b[1])*CH;
   x.save();x.textAlign='center';x.textBaseline='middle';const fs=Math.min(h*0.5,w/ad.length*1.45);
-  x.font=`bold ${fs|0}px Georgia,'Times New Roman',serif`;x.fillStyle=k===3?'#f2e4c0':'#e9c46a';x.shadowColor='rgba(0,0,0,0.6)';x.shadowBlur=3;
+  x.font=`bold ${fs|0}px Georgia,'Times New Roman',serif`;x.fillStyle=bant?'#e9c46a':k===3?'#f2e4c0':'#e9c46a';x.shadowColor='rgba(0,0,0,0.6)';x.shadowBlur=3;
   x.fillText(ad,x0+w/2,y0+h*0.42);x.font=`${(fs*0.42)|0}px Georgia,serif`;x.fillStyle='#d8d0bc';x.fillText(alt,x0+w/2,y0+h*0.8);x.restore();});
  return c;}
 // fener halesi ve tel yıldız
@@ -96,9 +96,12 @@ function malzemeler(){if(MAT)return MAT;const tx=(c,rep=true)=>{const t=new THRE
  const cam=new THREE.MeshBasicMaterial({color:0xd9cfb4});
  MAT={cephe,duz,kork,cam,hale:tx(haleDokusu(),false),yildiz:tx(yildizDokusu(),false)};return MAT;}
 // vitrin malzemesi caddeye özel: aynı atlas, tabelalarda o caddenin dükkân adları
-const VITIMG=new Image();let vitYuk=false;const vitBekle=[];VITIMG.onload=()=>{vitYuk=true;for(const f of vitBekle)f();};
-function vitrinMalzeme(adlar){const vt=new THREE.Texture();vt.anisotropy=Math.min(8,R3.maxAniso||4);
- const yap=()=>{vt.image=vitrinDokusu(VITIMG,adlar);vt.needsUpdate=true;};if(vitYuk)yap();else{vitBekle.push(yap);if(!VITIMG.src)VITIMG.src='assets/galipdede/vitrin.jpg';}
+// atlas yolu caddeye göre (cfg.vitrin: {src, bant}); aynı atlası kullanan caddeler resmi paylaşır
+const VITIMG={};
+function vitrinMalzeme(adlar,vit){const src=(vit&&vit.src)||'assets/galipdede/vitrin.jpg',bant=vit&&vit.bant;
+ let V=VITIMG[src];if(!V){V=VITIMG[src]={img:new Image(),yuk:false,bekle:[]};V.img.onload=()=>{V.yuk=true;for(const f of V.bekle)f();};}
+ const vt=new THREE.Texture();vt.anisotropy=Math.min(8,R3.maxAniso||4);
+ const yap=()=>{vt.image=vitrinDokusu(V.img,adlar,bant);vt.needsUpdate=true;};if(V.yuk)yap();else{V.bekle.push(yap);if(!V.img.src)V.img.src=src;}
  return new THREE.MeshLambertMaterial({map:vt,emissive:0x000000,emissiveMap:vt});}
 
 
@@ -135,8 +138,11 @@ function yakinNokta(x,y){let b=1e9,bs=0,bx=0,by=0;for(let k=1;k<CIZ.length;k++){
   const ust=p.length>1&&yak/p.length>=0.5;if(ust&&cfg.yaya){cik++;continue;}if(ust)G[s+3]=cfg.sinif;for(let k=s;k<i;k++)yeni.push(G[k]);}
  if(cik)D.G=yeni;}
 // zemin: asfalt ve kum rengi yerine bina dibine kadar kaldırım, bordür ve koyu küp taş (zemin.js: curb→kilit/taş, closed→arnavut)
-{const GW=cfg.gw,ix=LAYERS.findIndex(L=>L.key==='bus8'),kc='curb'+cfg.k,kk='closed'+cfg.k;const yeni=[{key:kc,col:'#9c968a',kind:'stroke',w:GW+5},{key:kc,col:'#e2ddd0',kind:'stroke',w:GW+0.7},{key:kk,col:'#8e8a83',kind:'stroke',w:GW}];
- LAYERS.splice(ix<0?LAYERS.length:ix,0,...yeni);const bb=bbox(CIZ);for(const k of[kc,kk])tileAdd(bb,k,p=>toPath2D(CIZ,false,p));}
+// cfg.zemin==='tas': bordürsüz, duvardan duvara meydan taşı (zemin.js: meydan→taş); cfg.zrenk taşın rengi
+{const GW=cfg.gw,ix=LAYERS.findIndex(L=>L.key==='bus8'),kc='curb'+cfg.k,kk='closed'+cfg.k,km='meydan'+cfg.k;
+ const yeni=cfg.zemin==='tas'?[{key:km,col:cfg.zrenk||'#8e8d8a',kind:'stroke',w:GW}]:[{key:kc,col:'#9c968a',kind:'stroke',w:GW+5},{key:kc,col:'#e2ddd0',kind:'stroke',w:GW+0.7},{key:kk,col:'#8e8a83',kind:'stroke',w:GW}];
+ LAYERS.splice(ix<0?LAYERS.length:ix,0,...yeni);const bb=bbox(CIZ);for(const k of cfg.zemin==='tas'?[km]:[kc,kk])tileAdd(bb,k,p=>toPath2D(CIZ,false,p));}
+const KATH=cfg.kath||3.4,CEPHE=cfg.cephe||9.5,RNK=cfg.renk||RENK;
 
 // ---------------------------------------------------------------- 2. binalar: caddeye bakan cepheleri bul, kat ve rengi ayarla
 const BINA=[];let HAZIR=false;
@@ -144,6 +150,7 @@ function cepheleriBul(){
  const bb=bbox(CIZ),PAY=24;
  for(const r of STATIC){if(r.x1<bb[0]-PAY||r.x0>bb[2]+PAY||r.y1<bb[1]-PAY||r.y0>bb[3]+PAY)continue;
   if(window.GALATA&&GALATA.gizle&&GALATA.gizle(r))continue;
+  if(cfg.atla&&cfg.atla(r))continue;
   // cami, kule, minare atla (çatıdaki su deposu silindirleri sorun değil: onların tabanı çatıda)
   if(r.parts.some(p=>p.t==='dome'||p.t==='cone'||p.t==='tree'||p.t==='bush'||(p.t==='cyl'&&!p.z0)))continue;
   let ana=null,ab=0;for(const p of r.parts){if(p.t!=='box'||p.z0||!p.c||p.h<3)continue;const b=bbox(p.c),a=(b[2]-b[0])*(b[3]-b[1]);if(a>ab){ab=a;ana=p;}}
@@ -153,18 +160,18 @@ function cepheleriBul(){
    // kenar boyunca örnekle: noktaların çoğu caddeye 9,5 m'den yakın ve cadde yönüne bakıyorsa cephedir
    const nx=ana.nr[k*2],ny=ana.nr[k*2+1],m=Math.max(3,Math.ceil(L/3));let iyi=0,ss=0;
    for(let t=0;t<m;t++){const f=(t+0.5)/m,mx=a[0]+(b[0]-a[0])*f,my=a[1]+(b[1]-a[1])*f,q=yakinNokta(mx,my);
-    if(q.d>9.5||q.d<1.0||(nx*(q.x-mx)+ny*(q.y-my))/q.d<0.5)continue;if((q.s<2||q.s>YOL.len-2)&&q.d>5)continue;iyi++;ss+=q.s;}
+    if(q.d>CEPHE||q.d<1.0||(nx*(q.x-mx)+ny*(q.y-my))/q.d<0.5)continue;if((q.s<2||q.s>YOL.len-2)&&q.d>5)continue;iyi++;ss+=q.s;}
    if(iyi<m*0.6){
     // kıvrımda ve köşelerde caddeye dik duran ama caddeden görünen yüzler: önündeki boşluk caddeye değiyorsa
     let gor=0,gs=0;for(let t=0;t<m;t++){const f=(t+0.5)/m,fx=a[0]+(b[0]-a[0])*f,fy=a[1]+(b[1]-a[1])*f,q=yakinNokta(fx+nx*3,fy+ny*3);
-     if(q.d<9&&q.d<yakinNokta(fx,fy).d+0.5&&!doluMu(fx+nx*2,fy+ny*2)){gor++;gs+=q.s;}}
+     if(q.d<CEPHE-0.5&&q.d<yakinNokta(fx,fy).d+0.5&&!doluMu(fx+nx*2,fy+ny*2)){gor++;gs+=q.s;}}
     if(L<3||gor<m*0.6)continue;iyi=gor;ss=gs;}
    yuz.push({a,b,L,nx,ny,ux:(b[0]-a[0])/L,uy:(b[1]-a[1])/L,s:ss/iyi});}
   if(!yuz.length)continue;
   const id=(r.x0*7.1+r.y0*3.3)|0,h1=hs(id,1,1),h2=hs(id,2,2);
   const kat=cfg.kat[0]+(h1<cfg.kat[1]?0:h1<cfg.kat[2]?1:2);
-  const H=4.3+(kat-1)*3.4+0.9;
-  const renk=RENK[(h2*RENK.length)|0];
+  const H=4.3+(kat-1)*KATH+0.9;
+  const renk=RNK[(h2*RNK.length)|0];
   // bina kaydını değiştir: tek gövde, yeni yükseklik ve renk; dükkân ve korniş bizim katmandan gelir
   ana.h=H;ana.top=H+(ana.pitch||0);ana.wall=renk.slice();ana.shop=false;ana.korn=false;ana.gd=1;
   if(ana.rs==='hip'&&hs(id,3,3)<0.6){ana.rs='flat';ana.top=H;}
@@ -192,7 +199,7 @@ function goruKoridoru(){if(typeof hAt!=='function'||!R3||!cfg.gorus)return[];
  return sonuc;}
 
 let G3=null,VITM=null;
-function kur3(){const M=malzemeler();if(!VITM)VITM=vitrinMalzeme(cfg.dukkan);
+function kur3(){const M=malzemeler();if(!VITM)VITM=vitrinMalzeme(cfg.dukkan,cfg.vitrin);
  // tamponlar: 0-2 cephe tipleri, 3 vitrin, 4 düz renk, 5 korkuluk, 6 fener camı
  const T=[0,1,2,3,4,5,6].map(()=>({P:[],N:[],C:[],U:[]}));
  const tri=(t,a,b,c,n,col,ua,ub,uc)=>{const F=T[t];F.P.push(...a,...b,...c);for(let k=0;k<3;k++){F.N.push(n[0],n[1],n[2]);F.C.push(col[0],col[1],col[2]);}F.U.push(ua[0],ua[1],ub[0],ub[1],uc[0],uc[1]);};
@@ -230,7 +237,7 @@ function kur3(){const M=malzemeler();if(!VITM)VITM=vitrinMalzeme(cfg.dukkan);
      dort(4,[C1[0],dz,C1[1]],[C2[0],dz,C2[1]],[D2[0],dz-0.55,D2[1]],[D1[0],dz-0.55,D1[1]],[nx*0.4,0.92,ny*0.4],tc);
      dort(4,[D1[0],dz-0.55,D1[1]],[D2[0],dz-0.55,D2[1]],[D2[0],dz-0.8,D2[1]],[D1[0],dz-0.8,D1[1]],[nx,0,ny],tc.map(v=>v*0.85));}}
    // üst katlar
-   const ust=top-0.9-zs,kn=Math.max(1,Math.round(ust/3.4)),kh=ust/kn,nb=Math.max(1,Math.round(L/2.7)),bw=L/nb;
+   const ust=top-0.9-zs,kn=Math.max(1,Math.round(ust/KATH)),kh=ust/kn,nb=Math.max(1,Math.round(L/2.7)),bw=L/nb;
    const A=yer(0,O),Bq=yer(L,O),u1=L/(bw*2),v1=kn/2;
    dort(B.tip,[A[0],zs,A[1]],[Bq[0],zs,Bq[1]],[Bq[0],top-0.9,Bq[1]],[A[0],top-0.9,A[1]],[nx,0,ny],wc,[0,0],[u1,0],[u1,v1],[0,v1]);
    // korniş: saçak altı silmesi ve en üstte parapet
@@ -254,10 +261,10 @@ function kur3(){const M=malzemeler();if(!VITM)VITM=vitrinMalzeme(cfg.dukkan);
      dort(5,[G[0],zd,G[1]],[H[0],zd,H[1]],[H[0],kz,H[1]],[G[0],kz,G[1]],[ux,0,uy],[1,1,1],[0,0],[0.5,0],[0.5,1],[0,1]);}}
    yuzler.push({a,b,L,nx,ny,ux,uy,s:f.s,zs,top,gz});}}
  // duvar fenerleri: cadde boyunca ~15 m'de bir, karşılıklı cephelerde sırayla
- const KESIS=(x,y,dx,dy)=>{let best=null,bd=12;for(const f of yuzler){const ex=f.b[0]-f.a[0],ey=f.b[1]-f.a[1],den=dx*ey-dy*ex;if(Math.abs(den)<1e-6)continue;
+ const KESIS=(x,y,dx,dy)=>{let best=null,bd=CEPHE+2.5;for(const f of yuzler){const ex=f.b[0]-f.a[0],ey=f.b[1]-f.a[1],den=dx*ey-dy*ex;if(Math.abs(den)<1e-6)continue;
    const t=((f.a[0]-x)*ey-(f.a[1]-y)*ex)/den,u=((f.a[0]-x)*dy-(f.a[1]-y)*dx)/den;if(t>0.5&&t<bd&&u>0.04&&u<0.96&&(f.nx*dx+f.ny*dy)<-0.3){bd=t;best={f,t,u,x:x+dx*t,y:y+dy*t};}}return best;};
  let taraf=1;
- for(let s=10;s<YOL.len-6;s+=14.5){const q=at(YOL,s),dx=-q[3]*taraf,dy=q[2]*taraf;taraf=-taraf;const h=KESIS(q[0],q[1],dx,dy);if(!h)continue;
+ if(cfg.duvarFeneri!==false)for(let s=10;s<YOL.len-6;s+=14.5){const q=at(YOL,s),dx=-q[3]*taraf,dy=q[2]*taraf;taraf=-taraf;const h=KESIS(q[0],q[1],dx,dy);if(!h)continue;
   const f=h.f,g=hAt(q[0],q[1]),z=Math.max(f.zs+1.4,g+5.2),ax=h.x+f.nx*0.04,ay=h.y+f.ny*0.04;
   kutu(4,ax+f.nx*0.3,ay+f.ny*0.3,z+0.42,z+0.48,f.ux,f.uy,0.05,0.6,[0.08,0.08,0.09]);           // kol
   kutu(4,ax+f.nx*0.62,ay+f.ny*0.62,z+0.36,z+0.44,f.ux,f.uy,0.34,0.34,[0.08,0.08,0.09]);         // şapka
@@ -287,11 +294,13 @@ function kur3(){const M=malzemeler();if(!VITM)VITM=vitrinMalzeme(cfg.dukkan);
     bas=-1;}}}
  // caddenin üstüne gerili teller: ışıklı tel yıldızlar ve kırmızı bayrak dizileri
  const teller=[],yildiz=[],ampul=[];let tk=0;
- if(cfg.teller)for(let s=16;s<YOL.len-8;s+=11,tk++){const q=at(YOL,s),l=KESIS(q[0],q[1],-q[3],q[2]),r=KESIS(q[0],q[1],q[3],-q[2]);if(!l||!r)continue;
-  const g=hAt(q[0],q[1]),z=g+(tk%2?9.2:7.6),P0=[l.x,z,l.y],P1=[r.x,z,r.y],n=14,pts=[];
-  for(let k=0;k<=n;k++){const t=k/n,sag=Math.sin(Math.PI*t)*(tk%2?0.7:0.45);pts.push([P0[0]+(P1[0]-P0[0])*t,z-sag,P0[2]+(P1[2]-P0[2])*t]);}
+ const TA=cfg.telAra||11,SUS=cfg.teller==='sus';
+ if(cfg.teller)for(let s=16;s<YOL.len-8;s+=TA,tk++){const q=at(YOL,s),l=KESIS(q[0],q[1],-q[3],q[2]),r=KESIS(q[0],q[1],q[3],-q[2]);if(!l||!r)continue;
+  const g=hAt(q[0],q[1]),z=g+(SUS?8.4:tk%2?9.2:7.6),P0=[l.x,z,l.y],P1=[r.x,z,r.y],n=14,pts=[];
+  for(let k=0;k<=n;k++){const t=k/n,sag=Math.sin(Math.PI*t)*(SUS||tk%2?0.7:0.45);pts.push([P0[0]+(P1[0]-P0[0])*t,z-sag,P0[2]+(P1[2]-P0[2])*t]);}
   teller.push(pts);
-  if(tk%2){yildiz.push(pts[(n/2)|0]);for(let k=1;k<n;k++)ampul.push(pts[k]);}
+  if(SUS){for(const k of[3,(n/2)|0,n-3])yildiz.push(pts[k]);for(let k=1;k<n;k++)ampul.push(pts[k]);}
+  else if(tk%2){yildiz.push(pts[(n/2)|0]);for(let k=1;k<n;k++)ampul.push(pts[k]);}
   else{ // bayraklar
    for(let k=1;k<n;k++){const p0=pts[k-1],p1=pts[k],mx=(p0[0]+p1[0])/2,mz=(p0[2]+p1[2])/2,my=(p0[1]+p1[1])/2;
     const ddx=(p1[0]-p0[0])*0.42,ddz=(p1[2]-p0[2])*0.42,ln=Math.hypot(p1[0]-p0[0],p1[2]-p0[2])||1,nx=(p1[2]-p0[2])/ln,nz=-(p1[0]-p0[0])/ln;
@@ -323,8 +332,8 @@ function gece(){if(!G3||!MAT)return;const k=typeof DARK==='number'?DARK:0;
 let pedT=0;
 function kalabalik(dt){pedT-=dt;if(pedT>0)return;pedT=0.6;if(typeof peds==='undefined'||peds.length>=170)return;
  const q=yakinNokta(player.x,player.y);if(q.d>140)return;
- let n=0;for(const p of peds)if(Math.abs(p.x-player.x)<70&&Math.abs(p.y-player.y)<70&&yakinNokta(p.x,p.y).d<5)n++;if(n>=26)return;
- for(let k=0;k<6;k++){const s=clamp(q.s+(Math.random()-0.5)*120,2,YOL.len-2),t=at(YOL,s),o=(Math.random()-0.5)*4.4,x=t[0]-t[3]*o,y=t[1]+t[2]*o;
+ const YAY=cfg.yayilma||4.4;let n=0;for(const p of peds)if(Math.abs(p.x-player.x)<70&&Math.abs(p.y-player.y)<70&&yakinNokta(p.x,p.y).d<YAY/2+0.6)n++;if(n>=(cfg.kalabalikN||26))return;
+ for(let k=0;k<6;k++){const s=clamp(q.s+(Math.random()-0.5)*120,2,YOL.len-2),t=at(YOL,s),o=(Math.random()-0.5)*YAY,x=t[0]-t[3]*o,y=t[1]+t[2]*o;
   if(Math.hypot(x-player.x,y-player.y)<25)continue;try{if(!walk(x,y))continue;const pp=pushCircle(x,y,0.4);if(pp[0]||pp[1])continue;}catch(e){continue;}
   const p=mkPed(x,y);p.a=Math.atan2(t[3],t[2])+(Math.random()<0.5?0:Math.PI);break;}}
 if(cfg.kalabalik)HOOK.tick.push(dt=>{try{kalabalik(dt||0.033);}catch(e){}});
@@ -353,4 +362,6 @@ const BH=cadde({ad:'Büyük Hendek Caddesi',k:'BH',gw:6,yaya:false,sinif:5,duz:t
 if(GD)window.GALIPDEDE=GD;
 if(BH)window.BUYUKHENDEK=BH;
 window.KULECADDELERI=[GD,BH].filter(Boolean);
+// başka caddeler de aynı yapıyı kullanır (istiklal.js)
+window.CADDE=cfg=>{const C=cadde(cfg);if(C)window.KULECADDELERI.push(C);return C;};
 })();
