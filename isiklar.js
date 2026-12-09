@@ -82,11 +82,12 @@ HOOK.tick.push(dt=>{if(!HAZIR||MODE!=='world')return;cezaT-=dt;const c=player.ca
    if(icinde&&once!=null&&once<0&&on>=0&&sp>5&&durum(d)==='r'&&cezaT<=0){cezaT=15;crime(1,'Kırmızı ışıkta geçtin!',true);}}}});
 
 // ---------------------------------------------------------------- zemin: dur çizgileri; ışıklı kavşakta DUR/YOL VER levhası kalkar
-function zemin(){if(!LAYERS.some(L=>L.key==='durcz'))LAYERS.push({key:'durcz',col:'rgba(244,242,232,0.95)',kind:'stroke',w:0.38});
+function zemin(){if(!LAYERS.some(L=>L.key==='durcz'))LAYERS.push({key:'durcz',col:'rgba(244,242,232,0.95)',kind:'stroke',w:0.38,boya3:1});
+ const YB=window.YOLBOYA||(window.YOLBOYA={zebra:[],dur:[]});
  const kirli=new Set(),tk=(x,y)=>clamp(Math.floor(y/TS),0,THh-1)*TW+clamp(Math.floor(x/TS),0,TW-1);
  for(const d of DUR){if(d.tur===3)continue;const rx=-d.dy,ry=d.dx,b0=d.iki?0.1:-(d.w-0.3),b1=d.w-0.3,cx=d.x+d.dx*0.6,cy=d.y+d.dy*0.6;
   const x0=cx+rx*b0,y0=cy+ry*b0,x1=cx+rx*b1,y1=cy+ry*b1;
-  tileAdd([Math.min(x0,x1),Math.min(y0,y1),Math.max(x0,x1),Math.max(y0,y1)],'durcz',p=>{p.moveTo(x0,y0);p.lineTo(x1,y1);});kirli.add(tk(x0,y0));}
+  tileAdd([Math.min(x0,x1),Math.min(y0,y1),Math.max(x0,x1),Math.max(y0,y1)],'durcz',p=>{p.moveTo(x0,y0);p.lineTo(x1,y1);});YB.dur.push([x0,y0,x1,y1]);kirli.add(tk(x0,y0));}
  if(typeof R3!=='undefined'&&R3)for(const k of kirli){const m=R3.ground[k];if(m){R3.scene.remove(m);m.material.map.dispose();m.material.dispose();m.geometry.dispose();delete R3.ground[k];}}
  if(window.LEVHA)for(const l of LEVHA.liste){if(l.t!=='dur'&&l.t!=='yolver')continue;const L=IZ.get(ik(l.x,l.y));
   for(let a=-1;a<=1&&!l.gizle;a++)for(let b=-1;b<=1&&!l.gizle;b++){const M=IZ.get((((l.x/40)|0)+a)+','+(((l.y/40)|0)+b));if(M)for(const d of M)if(Math.hypot(d.x-l.x,d.y-l.y)<30){l.gizle=1;break;}}}}

@@ -62,8 +62,16 @@ Dokunmatikte konumlar `mobil.js`'deki gibi kalır; yalnızca görünüş değiş
 | `yukleme5.jpg` | 1600×893 | Nano Banana 2.1 | ara sokakta kavga, çaycı tepsisiyle seyirci |
 | `simgeler.png` | 512×512, 4×4 | GPT Image 2.6 | HUD ve dokunmatik düğme simgeleri, CSS maskesiyle |
 | `turistik.png` | 768×510, 4×2 | GPT Image 2.6 | kahverengi turistik yön levhası piktogramları |
+| `yukleme6.jpg` | 1600×893 | Nano Banana 2.1 | gece sokak yarışı kalkışı: dama bayraklı kız, iki araba, surlar; sonuç kartının da zemini |
+| `yaris-logo.png` | 720×189, saydam | GPT Image 2.6 | "SOKAK YARIŞI" krom kamyon yazısı ve dama bayrak: yarış lobisi, sonuç kartı, menü |
+| `yaris-simgeler.png` | 512×256, 4×2 | GPT Image 2.6 | yarış simgeleri, CSS maskesiyle |
+| `skorbord.jpg` | 1024×768 | Nano Banana 2.1 | yazısız ampullü pano, tepede nazar boncuğu: parkur kapılarındaki 3D skorbordun zemini |
 
 `simgeler.png` sırası soldan sağa ve yukarıdan aşağıya şöyle: menü, harita, sohbet, radyo, kamera, saat, araba, yumruk, koşu, direksiyon, lira, kalp, yıldız, çanta, garaj, görev. Yeni bir simgeyi kullanmak için `arayuz.js` içindeki `sim('#seçici','ad',px)` yardımcısını çağırmak yeter.
+
+`yaris-simgeler.png` sırası: dama bayrak, kalkış ışığı direği, kronometre, kupa, kontrol kapısı, kürsü, çizgili bariyer, üstten yarış arabası. `yaris.js` kendi `sim(ad,px)` yardımcısıyla kullanır. `skorbord.jpg` içindeki boş koyu alan 1024×768'de yaklaşık x 121–907, y 131–650'dir (`PANO_IC`); pano yazısı oraya çizilir.
+
+Sokak yarışı görselleri toplam 18 kredi tuttu: logo ve simge sayfası 7'şer (GPT Image 2.6), pano zemini ve yükleme sahnesi 2'şer (Nano Banana 2.1).
 
 ## Nasıl üretildi
 

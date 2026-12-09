@@ -87,7 +87,9 @@ function kur(){
    if(!satir.length)continue;satir.sort((a,b)=>({sol:0,ileri:1,sag:2}[a.y]-{sol:0,ileri:1,sag:2}[b.y]));
    const p=kenar(e,g.ucB?L-32:32,ileri,1.6);if(!p||yakinVar('pano',p.x,p.y,150))continue;ekle('pano',Object.assign(p,{satir:satir.slice(0,3)}));}}
  // zemin: zebra ve dur çizgileri 2D döşemelere eklenir; 3D zemin döşemeleri yeniden çizilir
- LAYERS.push({key:'zebra',col:'rgba(244,242,232,0.92)',kind:'stroke',w:0.42},{key:'durcz',col:'rgba(244,242,232,0.95)',kind:'stroke',w:0.38});
+ LAYERS.push({key:'zebra',col:'rgba(244,242,232,0.92)',kind:'stroke',w:0.42,boya3:1},{key:'durcz',col:'rgba(244,242,232,0.95)',kind:'stroke',w:0.38,boya3:1});
+ // 3D'de keskin şerit olarak yolcizgi.js çizer
+ const YB=window.YOLBOYA||(window.YOLBOYA={zebra:[],dur:[]});YB.zebra.push(...ZEB);YB.dur.push(...CZG);
  const kirli=new Set();const tk=(x,y)=>clamp(Math.floor(y/TS),0,THh-1)*TW+clamp(Math.floor(x/TS),0,TW-1);
  for(const[x,y,dx,dy,w]of ZEB){const nx=-dy,ny=dx,h=w/2-0.5;tileAdd([x-w,y-w,x+w,y+w],'zebra',p=>{for(let t=-h;t<=h+0.01;t+=0.85){const cx=x+nx*t,cy=y+ny*t;p.moveTo(cx-dx*1.25,cy-dy*1.25);p.lineTo(cx+dx*1.25,cy+dy*1.25);}});kirli.add(tk(x,y));}
  for(const[x0,y0,x1,y1]of CZG){tileAdd([Math.min(x0,x1),Math.min(y0,y1),Math.max(x0,x1),Math.max(y0,y1)],'durcz',p=>{p.moveTo(x0,y0);p.lineTo(x1,y1);});kirli.add(tk(x0,y0));}

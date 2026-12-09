@@ -69,6 +69,16 @@ Oyun yayında: <https://karauguz.github.io/tarihi-yarimada/>
 
 Bu sistemler `mmo.js`'dedir ve çevrimdışı da çalışır; ilerleme kayda (`state.rpg`) yazılır.
 
+## Sokak yarışı
+
+- **Parkurlar:** **Sahil Yolu** (Kennedy Caddesi, Ahırkapı → Yenikapı, 2,2 km) ve **Haliç** (Eminönü → Unkapanı → Balat, 2 km). Haritada 🏁 ile görünür. Menüdeki **YARIŞ** sekmesi ızgarayı işaretler, rekorları gösterir.
+- **Katılmak:** Google ile giriş yap, arabayla başlangıç kapısının arkasındaki ızgaraya gel ve dur. İkinci oyuncu gelince sunucu kalkışı 12 sn sonraya kurar (en çok 8 kişi). Son 9 sn'de herkes ızgara yerine dizilir; üç nazar ışığı sırayla kırmızı yanar, yeşilde **BAS GAZA!**
+- **Parkur kapanır:** kalkış kurulduğundan yarış bitene dek trafik parkura girmez, yayalar yola inmez, yan sokaklara bariyer dizilir. Yarışmayan oyuncu kalkışa 3 sn kala yoldan dışarı itilir.
+- **Yarış:** üstte sıra, süre, rakip farkı ve sıradaki kontrol noktasının yönü; solda sıralama. Kontrol noktaları sırayla geçilmeli. Arabadan 8 sn'den uzun inen ya da parkurdan uzaklaşan DNF olur; oyundan çıkan da.
+- **Bitiş:** süre sunucunun saatiyle ölçülür. Birinci ₺1000 (her fazla rakip için +₺250), ikinci ₺400, üçüncü ₺150 alır. Yarış herkes bitirince ya da ilk bitirenden 60 sn sonra kapanır.
+- **Skorbord:** başlangıç ve bitiş kapısının yanındaki ampullü panoda parkurun en iyi 10 süresi ve son yarışın sonucu yazar; süreler sunucuda kalıcıdır.
+- Kurallar `supabase/migrations/20261209120000_sokak_yarisi.sql`'de, istemci `yaris.js`'de. Sunucusuz denemek için adrese `?yaris=deneme` ekle: yerel taklit ve bir rakip bot ("Kartal Cemil") kullanılır.
+
 ## Kontroller
 
 | Tuş | İş |
@@ -155,6 +165,10 @@ Dokunmatik ekranlarda ekran düğmeleri otomatik çıkar. Silah varken **SİLAH*
 
 **Zemin malzemeleri** (`zemin.js`): zemin döşemesinin tuvali (metre başına 4 piksel) renk haritası olarak kalır; üstüne altı gerçek malzeme dokusu bindirilir: asfalt, kilit taşı kaldırım, Arnavut kaldırımı, çim, meydan taşı ve beton. Her döşeme için metre başına 2 piksellik iki ağırlık haritası hangi noktada hangi malzemenin olduğunu söyler. Shader dokuyu dünya koordinatıyla tekrarlar, ışık-gölgesini ve kısmen kendi rengini katar; uzakta doku söner (masaüstünde 150 m, mobilde 75 m). Dokular Higgsfield'da (GPT Image 2.6) üretilip `tools/zemin/dikissiz.ps1` ile dikişsiz hale getirildi ve 512 piksele indirildi (`assets/zemin/`).
 
+**Yol boyası** (`yolcizgi.js`): kenar çizgisi, kesik orta çizgi, yaya geçidi ve dur çizgisi artık zemin tuvaline çizilmiyor. Tuval metre başına 4 piksel olduğu için 24 cm'lik çizgi tek piksele düşüyor, yakından bulanık ve çift görünüyordu. Bunun yerine her zemin döşemesine, zeminin 3,5 cm üstünde ince şeritlerden tek bir mesh eklenir (döşeme başına tek çizim çağrısı). Şeritler Higgsfield'da (GPT Image 2.6, 2 kare, 14 kredi) üretilen yol boyası fotoğraflarıyla kaplanır: biri hafif aşınmış çizgi, biri tekerlek izli zebra boyası. `tools/zemin/cizgi.ps1` asfaltı saydam yapar, çizgiyi uzunlamasına dikişsiz hale getirir ve ikisini `assets/zemin/cizgi.png` atlasına (1024×256) dizer. Kenar çizgisi kavşakta öteki yolun asfaltı içinde kesilir; orta çizgi 3 m çizgi, 4 m boşluk. Bir kavşağa iki yol parçasından yaklaşınca üst üste düşen ikinci zebra atlanır. 2D haritada çizgiler yine tuvalden çizilir (`LAYERS` içinde `boya3` işaretli katmanlar). Yollar, değdikleri ilk döşeme kurulurken işlenir; döşeme başına hazırlık en çok ~16 ms.
+
+![Yol boyası: önce ve sonra](docs/yol-cizgileri.jpg)
+
 **Ağaçlar** (`agaclar.js`): eski düz renkli top ağaçların yerine İstanbul türleri geldi: çınar, ıhlamur, at kestanesi, erguvan, fıstık çamı ve servi; çalılar şimşir. Tür bağlamdan seçilir: mezarlıkta servi; cami çevresinde çınar ve servi; sokakta çınar, ıhlamur ve kestane (döşeli zeminde dibine dökme demir ağaç ızgarası); parkta hepsi, kıyıya yakın parklarda fıstık çamı ağırlıklı. Modeller `tools/blender/agaclar.py` ile Blender'da yakın (400–690 üçgen) ve uzak (~30 üçgen) iki ayrıntı düzeyinde kurulur ve tek bir Higgsfield atlasını (`assets/agaclar.jpg`: yaprak, kabuk, ızgara) paylaşır. Atlas hücreleri dikişsizdir; shader yaprağı hücre içinde 5 kez tekrarlar. Her tür ve ayrıntı düzeyi tek InstancedMesh'tir. Yakın model 110 m'ye (mobilde 60 m), uzak model 560 m'ye (mobilde 320 m) kadar çizilir. Taçlar rüzgârda hafifçe salınır.
 
 **Süspansiyon** (`suspansiyon.js`): oyuncunun arabası zemine [Rapier](https://rapier.rs) fizik motorunun ray-cast araç denetleyicisiyle oturur. Rapier, three.js ile en çok kullanılan fizik motoru (`@dimforge/rapier3d-compat`, haftada ~22 milyon indirme). 0.19.3 sürümü oyun başladıktan sonra CDN'den tembel yüklenir (~600 KB); yüklenemezse araç eskisi gibi eğime oturur. Sürüş hissi değişmez: yatay hareket hâlâ oyunun kendi `carPhys`'inde. Rapier yalnız düşeyi çözer: dört tekerlekten aşağı ışın atar, her tekerleğe yay ve sönüm uygular. Gövde yokuşta ve yan eğimde zemine göre yatar, frende burnunu indirir, gazda arkası çöker, virajda dışa yatar (en çok ~3°), sonra yaylar üzerinde sönerek toparlanır. Gövde, tekerleklerin altındaki zeminin eğiminden en çok 7° ayrılabilir; bu yüzden çarpışmada ya da yüksek hızda tek tekerleğe kalkıp devrilmez. Düşey hız da zemine göre sınırlı: tepeden tam hızla geçerken araç ancak küçük bir sıçrama yapar, sert inişte zemine batmaz. Tekerlekler süspansiyon boyuna göre aşağı yukarı oynar. Zemin aracın çevresindeki 60 m'lik bir üçgen ağıdır; araç ilerledikçe yeniden kurulur. Maliyeti kare başına ~0,1–0,5 ms. Trafikteki arabalar fiziksiz, dört noktadan eğime oturur; ters işaretli yan yatış düzeltildi.
@@ -193,6 +207,7 @@ Dokunmatik ekranlarda ekran düğmeleri otomatik çıkar. Silah varken **SİLAH*
 | `yumruk.js` | Sokakta yumruk (sol tık / F): isabet, yere serme ve savrulma, tepkiler, yumruk klibi ve boks duruşu |
 | `sinema.js` | Galata Köprüsü seyir sahnesi: park yeri, 2 dakikalık zaman çizelgesi, kamera çekimleri (`camera3` sarılır), kamp sandalyesi, sarma, çay bardağı ve duman, iskelet duruşları (`kemikYon`), altyazılar, sinema bantlı arayüz |
 | `kopruler.js` | Galata ve Atatürk köprüleri yükseltilmiş güverte olarak (ortada 12 m, iki kıyıdan rampa; ayaklar, korkuluklar, fener direkleri, kirişler); yolun haritadaki boyası suya çevrilir, `hAt` güverte yüksekliğini verir |
+| `yaris.js` | Çevrimiçi sokak yarışı: parkurlar, lobi, geri sayım, parkuru trafiğe kapatma, yarış HUD'u, sonuç kartı, kapılardaki 3D skorbordlar |
 | `isiklar.js` | Trafik ışıkları: OSM'deki gerçek konumlar (veri `tools/isiklar.py` ile yazılır), kavşak fazları, trafiğin kırmızıda durması, 2D ve 3D çizim |
 | `dovus.js` | Dövüş ekranının görselleri: karakter tiplerinin salon dövüş oyunu tarzında 2D sprite'ları (12 kare), gerçekçi İstanbul sahneleri, HUD'da yüz portresi; yüklenmeyen görselin yerine eski çizim (bkz. `docs/dovus.md`) |
 | `assets/ui/` | Arayüz görselleri: logo, kapak, yükleme sahneleri, simgeler (Higgsfield · GPT Image 2.6, Nano Banana 2.1) |
@@ -201,6 +216,8 @@ Dokunmatik ekranlarda ekran düğmeleri otomatik çıkar. Silah varken **SİLAH*
 | `assets/binalar/` | Bina cephe atlası (15 tip, 16 karo) ve gece camları: Higgsfield → `tools/binalar/cephe_atlas.ps1` (bkz. `docs/binalar.md`) |
 | `zemin.js` | Zemin malzemeleri: döşeme başına ağırlık haritası, dünya koordinatıyla tekrarlanan dokular (shader), uzakta sönme |
 | `assets/zemin/` | Zemin dokuları (asfalt, kilit, arnavut, cim, tas, beton): Higgsfield → `tools/zemin/dikissiz.ps1` |
+| `yolcizgi.js` | Yol boyası: kenar ve orta çizgi, yaya geçidi, dur çizgisi; zemin döşemesine bağlı dokulu şeritler |
+| `assets/zemin/cizgi.png` | Yol boyası atlası (üst yarı çizgi, alt yarı zebra): Higgsfield → `tools/zemin/cizgi.ps1` |
 | `suspansiyon.js` | Oyuncu arabasının süspansiyonu: Rapier ray-cast araç denetleyicisi, çevredeki zemin ağı, eylemsizlik yatışı |
 | `agaclar.js` | İstanbul ağaçları: türü bağlamdan seçme, iki ayrıntı düzeyi, tür başına tek InstancedMesh, rüzgâr |
 | `assets/agaclar.json`, `assets/agaclar.jpg` | Ağaç modelleri (`tools/blender/agaclar.py`) ve ortak doku atlası (Higgsfield → `tools/zemin/dikissiz.ps1 -Izgara 4`) |
@@ -212,7 +229,7 @@ Dokunmatik ekranlarda ekran düğmeleri otomatik çıkar. Silah varken **SİLAH*
 | `data.js` | Harita verisi (`window.MAPDATA`) — `tools/build_map.py` ile üretilir |
 | `tools/build_map.py` | OSM ham verisini `data.js`'e çeviren betik |
 | `osm_raw/q_*.txt` | Ham veriyi indirmek için Overpass sorguları |
-| `tests/duman.spec.js`, `playwright.config.js` | Tarayıcıda duman testi (bkz. Testler) |
+| `tests/duman.spec.js`, `tests/yaris.spec.js`, `playwright.config.js` | Tarayıcıda duman ve yarış testi (bkz. Testler) |
 | `tools/test/` | Testlerin statik sunucusu ve söz dizimi denetimi |
 | `.github/workflows/test.yml` | Her PR'da testleri çalıştıran GitHub Actions iş akışı |
 
@@ -283,6 +300,7 @@ Her PR'da GitHub Actions iki denetim çalıştırır (`.github/workflows/test.ym
   - Oyuncu araca biniyor.
 
   Sayfada tek bir JavaScript hatası çıkarsa test kalır. Testler kayıt yazmaz.
+- **Yarış testi** (`tests/yaris.spec.js`): oyunu `?yaris=deneme` ile açar. Parkurların kurulduğunu, ızgarada duran oyuncunun yazıldığını, bot gelince geri sayımın başladığını, parkurun trafiğe kapandığını ve parkuru sürüp bitirenin birinci olup ödül aldığını dener. Geri sayım gerçek saatle işlediği için ~20 sn bekler; başsız tarayıcıda çizim döngüsü durdurulur, oyunu test ilerletir.
 
 Yerelde çalıştırmak için (Node 22 gerekir):
 
