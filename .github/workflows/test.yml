@@ -1,0 +1,48 @@
+# Her PR'da ve main'e her gönderimde: söz dizimi denetimi ve tarayıcıda duman testi.
+# Oyunun kendisi derleme gerektirmez; Node yalnız testler için kurulur.
+name: Test
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+concurrency:
+  group: test-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Bağımlılıkları kur
+        run: npm ci
+
+      - name: Söz dizimi denetimi
+        run: npm run sozdizimi
+
+      - name: Chromium'u kur
+        run: npx playwright install --with-deps chromium
+
+      - name: Duman testi
+        run: npx playwright test
+
+      - name: Başarısız testin izini sakla
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: playwright-izi
+          path: test-results/
+          retention-days: 7

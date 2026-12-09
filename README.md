@@ -182,6 +182,9 @@ Dokunmatik ekranlarda ekran düğmeleri otomatik çıkar. Silah varken **SİLAH*
 | `data.js` | Harita verisi (`window.MAPDATA`) — `tools/build_map.py` ile üretilir |
 | `tools/build_map.py` | OSM ham verisini `data.js`'e çeviren betik |
 | `osm_raw/q_*.txt` | Ham veriyi indirmek için Overpass sorguları |
+| `tests/duman.spec.js`, `playwright.config.js` | Tarayıcıda duman testi (bkz. Testler) |
+| `tools/test/` | Testlerin statik sunucusu ve söz dizimi denetimi |
+| `.github/workflows/test.yml` | Her PR'da testleri çalıştıran GitHub Actions iş akışı |
 
 ### Haritayı yeniden üretmek
 
@@ -236,6 +239,30 @@ Atlas tarayıcıda WebP'ye çevrilir, kare kutuları `assets/dovus/kareler.json`
 - Her yeni özellik için ayrı bir dal aç (`git checkout -b ozellik-adi`), bitince Pull Request gönder.
 - `index.html` tek ve büyük bir dosya; aynı anda aynı bölümü düzenlemekten kaçının. Kod bölümleri `// ====` başlıklarıyla ayrılmıştır (araçlar, polis, görevler, 3D, sesler, radyo…).
 - Değişiklikten sonra oyunu açıp tarayıcı konsolunda hata olmadığını kontrol edin.
+
+### Testler
+
+Her PR'da GitHub Actions iki denetim çalıştırır (`.github/workflows/test.yml`). PR'ı birleştirmeden önce ikisinin de yeşil olması gerekir.
+
+- **Söz dizimi denetimi** (`tools/test/sozdizimi.js`): kökteki her `.js` dosyasını, `index.html` içindeki script'leri ve `assets/` altındaki her `.json` dosyasını çalıştırmadan ayrıştırır.
+- **Duman testi** (`tests/duman.spec.js`): oyunu Playwright'la gerçek bir Chromium'da açar ve sırayla şunları dener:
+  - 3D sahne çiziliyor.
+  - Oyuncu yürüyor.
+  - Sol tıkla atılan yumruk yayayı yere seriyor.
+  - Tabanca çekilip ateş ediliyor.
+  - Oyuncu araca biniyor.
+
+  Sayfada tek bir JavaScript hatası çıkarsa test kalır. Testler kayıt yazmaz.
+
+Yerelde çalıştırmak için (Node 22 gerekir):
+
+```bash
+npm install
+npx playwright install chromium
+npm test
+```
+
+Duman testi yaklaşık bir dakika sürer; çoğu oyunun yüklenmesidir. Yeni bir özellik eklerken temel davranışını `tests/duman.spec.js`'e bir test olarak ekleyin. Oyunun iç durumuna `page.evaluate` ile erişilir (`player`, `peds`, `cars`, `update(dt)`, `SILAH`, `YUMRUK` …).
 
 ## Lisans ve atıf
 
