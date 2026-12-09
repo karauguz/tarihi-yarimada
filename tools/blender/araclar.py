@@ -30,9 +30,10 @@ YON = {}
 YON_VARSAYILAN = -1
 # tekerlek yarıçapı (4,5 m'ye ölçekli modelde; otobüs 12 m). Otomatik tahmin bazı modellerde tutmadı; yandan halkalarla bakılıp elle girildi.
 YARICAP = {'anadol': 0.33, 'doblu': 0.33, 'egea': 0.315, 'polis': 0.37, 'kartal': 0.33, 'murat': 0.29, 'sahin': 0.31,
-           'stc': 0.36, 'tokk': 0.37, 'toros': 0.33, 'tranzit': 0.27, 'otobus': 0.6}
+           'stc': 0.36, 'tokk': 0.37, 'toros': 0.33, 'tranzit': 0.27, 'otobus': 0.6,
+           'merso': 0.352, 'bemve': 0.356, 'avdi': 0.306, 'porsa': 0.396}
 # far / stop yüksekliği (araç yüksekliğinin oranı)
-ISIK = {'_': (0.42, 0.55), 'tranzit': (0.36, 0.42), 'doblu': (0.45, 0.42), 'tokk': (0.55, 0.62), 'stc': (0.45, 0.6), 'anadol': (0.5, 0.58), 'otobus': (0.24, 0.3)}
+ISIK = {'_': (0.42, 0.55), 'tranzit': (0.36, 0.42), 'doblu': (0.45, 0.42), 'tokk': (0.55, 0.62), 'stc': (0.45, 0.6), 'anadol': (0.5, 0.58), 'otobus': (0.24, 0.3), 'porsa': (0.52, 0.6)}
 
 
 def temizle():
