@@ -563,7 +563,8 @@ const state={money:250,disc:{},motos:{},min:8*60+30,cars:[],arena:0,st:{},wp:nul
 const SIRENLER=[]; // bu karede sireni çalan araçlar (oyuncunun polis aracı, kovalayan polisler): trafik bunlara yol verir
 let MODE='loading',wanted=0,wantT=0,bustT=0,crimeCool=0,copSpawnT=0,sirenOn=false,GARAGE=[0,0];
 function stat(k){state.st[k]=(state.st[k]||0)+1;hook('stat',k);}
-try{const s=JSON.parse(localStorage.getItem(SAVEKEY)||'null');if(s)Object.assign(state,s);}catch(e){}
+// eko: 1 = eski kural (₺250 ve silahlarla başlanan kayıtlar, olduğu gibi kalır), 2 = yeni karakter: ₺0, silahsız, sokakta para kazanır
+try{const s=JSON.parse(localStorage.getItem(SAVEKEY)||'null');if(s){Object.assign(state,s);if(!state.eko)state.eko=1;}else{state.eko=2;state.money=0;}}catch(e){state.eko=2;state.money=0;}
 function save(){if(typeof NOSAVE!=='undefined'&&NOSAVE)return;state._t=Date.now();try{localStorage.setItem(SAVEKEY,JSON.stringify(state));}catch(e){}if(window.netDirty)netDirty();}
 let AC=null;
 function audio(){if(!AC){try{AC=new (window.AudioContext||window.webkitAudioContext)();}catch(e){}}if(AC&&AC.state==='suspended')AC.resume();return AC;}
@@ -1571,7 +1572,7 @@ const CTRL=`<div class="row"><span>Yürü / sür</span><span>W A S D · oklar ·
 <div class="row"><span><b>Dövüşte</b> hareket</span><span>A / D · ← → · joystick</span></div>
 <div class="row"><span>Yumruk (3'lü seri = aparkat)</span><span>J · Z · YUMRUK</span></div><div class="row"><span>Tekme</span><span>K · X · TEKME</span></div>
 <div class="row"><span>Blok (basılı tut)</span><span>L · Shift · S · BLOK</span></div><div class="row"><span>Geri kaç</span><span>Space · KAÇ</span></div>`;
-function hasSave(){return Object.keys(state.disc).length||Object.keys(state.motos).length||state.cars.length||state.money!==250||state.arena||(state.story&&state.story.ch);}
+function hasSave(){return Object.keys(state.disc).length||Object.keys(state.motos).length||state.cars.length||state.money!==(state.eko===2?0:250)||state.arena||(state.story&&state.story.ch);}
 function showTitle(){MODE='title';scrEl.innerHTML=`<div class="panel" style="text-align:center;max-width:560px">
 <img class="logo" src="assets/ui/logo.png" width="960" height="343" alt="İstanbulmaca">
 <div class="sub" style="margin:12px 0 14px">İstanbul'un gerçek sokaklarında serbest dolaşım.<br>Sür, keşfet, taksicilik ve kuryelik yap, kavga et, polisten kaç.</div>
@@ -3125,6 +3126,7 @@ function init(){
 setTimeout(()=>{try{init();}catch(e){document.getElementById('loading').innerHTML='Hata<small>'+e.message+'</small>';console.error(e);}},40);
 </script>
 <script src="mmo.js" charset="utf-8"></script>
+<script src="sokak.js" charset="utf-8"></script>
 <script src="online.js" charset="utf-8"></script>
 <script src="mobil.js" charset="utf-8"></script>
 <script src="arayuz.js" charset="utf-8"></script>

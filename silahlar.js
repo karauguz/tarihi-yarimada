@@ -2,7 +2,7 @@
 // =============================================================== silahlar: tabanca, M16, nişangâh; silahlı polis ve kabadayılar; bıçaklı çocuk
 // Oyuncu silahı yerden alır: ezilen ya da vurulan polisin tabancası (özel harekâtçının M16'sı), vurulan kabadayının tabancası düşer.
 // Masaüstü: 1 tabanca, 2 M16, 3 el bombası, 4 RPG (aynı tuş kaldırır); fareyle bakış (imleç kilitli: nişangâh ortada), sol tık ateş. Cephane sınırsız.
-// Oyuna her girişte tabanca, M16, 5 el bombası, RPG (4 roket) ve kurşun geçirmez yelekle (100 zırh) doğulur. Zırh kurşun ve patlama
+// Eski kayıtlar oyuna her girişte tabanca, M16, 5 el bombası, RPG (4 roket) ve kurşun geçirmez yelekle (100 zırh) doğulur. Zırh kurşun ve patlama
 // hasarını candan önce yer; polisten yelek düşer. El bombası nişanın düştüğü yere kavisle atılır, 2,4 sn sonra patlar; RPG roketi ilk
 // değdiği yerde patlar. Patlama 7,5 m içini yaralar, 4,5 m içindeki araçları havaya uçurur.
 // Dokunmatik: SİLAH düğmesi silahı çeker, ATEŞ basılı tutulur; nişan önündeki en yakın hedefe kendiliğinden kilitlenir.
@@ -316,7 +316,8 @@ function zirhDom(){const z=Math.round(state.zirh||0);hz.style.display=z>0&&MODE!
 function techizat(){if(!state.silah)state.silah={};for(const t in TEHIZAT){const w=state.silah[t]||(state.silah[t]={s:0,y:0});const[a,b]=TEHIZAT[t];w.s=Math.max(w.s,a);w.y=Math.max(w.y,b);}
  state.zirh=Math.max(state.zirh||0,100);save();dom();zirhDom();
  setTimeout(()=>toast(isTouch?'🔫 Tabanca, M16, el bombası, RPG (cephane sınırsız) ve kurşun geçirmez yelekle çıktın. SİLAH düğmesi silahları sırayla çeker.':'🔫 Tabanca, M16, el bombası, RPG (cephane sınırsız) ve kurşun geçirmez yelekle çıktın. 1–4 silah çeker, fareyle bak, sol tık ateş.','good'),900);}
-const eskiBasla=window.startGame;window.startGame=function(){const r=eskiBasla.apply(this,arguments);techizat();return r;};
+// yeni karakterler (state.eko===2) silahsız başlar: silahı yerden bulur (ileride semt pazarından da alır); para sokak işlerinden gelir (sokak.js)
+const eskiBasla=window.startGame;window.startGame=function(){const r=eskiBasla.apply(this,arguments);if(state.eko!==2)techizat();return r;};
 function dom(){if(!S.elde||player.car){hud.classList.remove('on');return;}const w=state.silah[S.elde],D=TUR[S.elde];hud.classList.add('on');hud.classList.remove('bos');
  // masaüstünde sağ üstteki durum kutusunun (seviye, saat, para, aranma yıldızları) hemen altında; kutunun boyu yıldızlarla değişir
  if(!isTouch){const H=document.getElementById('hud');if(H){const b=H.getBoundingClientRect();hud.style.top=Math.round(b.bottom+8)+'px';}}

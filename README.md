@@ -53,6 +53,17 @@ Oyun yayında: <https://karauguz.github.io/tarihi-yarimada/>
 - **Tehlikeli semtler:** Sultanahmet, Eminönü, Sirkeci, Beyazıt, Süleymaniye, Cankurtaran güvenlidir. Kumkapı, Laleli, Galata gibi semtler düşük; Fener, Balat, Fatih, Samatya orta; Kasımpaşa, Yedikule, Topkapı, Edirnekapı yüksek risklidir. Gece riskli semtler bir kademe sertleşir. Her semtin çetesi var (ör. "Balat Kartalları"); yaklaşınca saldırırlar. Yenilen üye para, deneyim ve eşya bırakır.
 - **İtibar:** masumlara saldırmak, araç gasbetmek, yaya ezmek, polise el kaldırmak itibarı düşürür; işler ve çete temizliği yükseltir. Kötü şöhrette polis daha çabuk gelir ve izini geç kaybeder, çarşı pahalılaşır; "azılı" olunca halk kaçar. Suç işlemedikçe kötü şöhret yavaşça unutulur.
 
+## Sokak ekonomisi: sıfırdan başla
+
+Yeni karakter **₺0 ile ve silahsız** başlar (`state.eko = 2`). Bu kuraldan önce açılmış kayıtlar olduğu gibi kalır (`state.eko = 1`). Para sokakta kazanılır (`sokak.js`):
+
+- **🎣 Balık:** Galata Köprüsü'ndeki olta halkasında **T** ile oltayı at. "VURUYOR!" çıkınca 1 saniye içinde yeniden **T**'ye bas. Hamsi ₺4, istavrit ₺6, mezgit ₺10, lüfer ₺25, levrek ₺45. Sermaye istemez. Balığı Eminönü'ndeki balık-ekmek teknesine ya da 1,5 katı fiyata Kumkapı balıkçılarına sat; halkaya girince kendiliğinden satılır.
+- **💧 Su:** Tahtakale toptancıdan 12'lik koli ₺18. Sokakta **T** ile bağır, 7 m içindeki yayalar alır (tanesi ₺5, bir bağırışta en çok 3). Öğleden sonra (11–18) daha çok gider.
+- **🥯 Simit:** Hocapaşa fırınından 10'luk tabla ₺35, tanesi ₺8. Sabah (06–11) daha çok gider.
+- **👜 Kapkaç:** masaüstünde **K**, dokunmatikte yayanın dibinde GÖREV'e iki kez. Arkadan yaklaşınca tutma şansı artar. Suçtur: tanık polis varsa yıldız gelir, itibar her durumda düşer.
+
+Taşınan mal HUD'da çip olarak görünür. Sıradaki adım: gerçek haftanın gününe göre kurulan semt pazarları (silah dahil alışveriş) ve oyuncunun kendi tezgâhı.
+
 ## Kapalıçarşı, dünya bossu ve günlük görevler
 
 - **Kapalıçarşı** (haritada 🛍 ÇARŞI): yaya olarak halkaya girince açılır. **Esnaf** sekmesinde çay, simit, lokum ve her saat değişen dört eşya satılır. Fiyatlar saatten saate dalgalanır: bir saat kuyumcular coşkulu, terziler durgun olabilir. **Sat** sekmesinde çantandaki eşyayı esnafa hemen satarsın. Google ile girdiysen aynı sekmeden **pazara koyarsın**; **Oyuncu Pazarı**'nda diğer oyuncuların ilanlarını alırsın. Pazarda yalnız **hesap eşyaları** (girişliyken çeteden, reisten ve bosstan düşenler; zarı sunucu atar) alınıp satılır ve alışveriş **kasa** ile yapılır: kasaya para hesap eşyasını esnafa satınca ve pazardaki satışlarından (%5 vergi) girer, cepten yatırılamaz, istediğinde cebe çekilir. Esnaftan alınan ve çevrimdışı düşen eşyalar bağlıdır, pazara konamaz. Neyin sunucuda doğrulandığı: `docs/sunucu-siniri.md`.
@@ -83,7 +94,8 @@ Bu sistemler `mmo.js`'dedir ve çevrimdışı da çalışır; ilerleme kayda (`s
 | C | kamera: 3D → dönen 2D → klasik 2D |
 | F | dururken kavga, yürürken / koşarken yumruk; helikopterde ağır makineli |
 | Sol tık | silahsızken yumruk; silah eldeyken ateş |
-| T | görev (taksi, kurye, polis, otobüs) |
+| T | görev (taksi, kurye, polis, otobüs); olta yerinde balık tut, toptancı ve fırında mal al, mal taşırken sokakta bağırıp sat |
+| K | kapkaç: dibindeki yayanın parasını kapar (suç) |
 | I | karakter: seviye, stat puanı, eşyalar, itibar |
 | G | çantadaki yiyecekle can doldur |
 | O | sohbet (Google ile giriş yapınca) |
@@ -101,7 +113,7 @@ Dokunmatik ekranlarda ekran düğmeleri otomatik çıkar. Silah varken **SİLAH*
 
 **5 yıldız: ordu** (`asker.js`): Aranma 5 yıldıza çıkınca ≈20 sn'de bir (aynı anda en çok iki) haki askerî helikopter gelir. Haritada kırmızı H ile görünür. Sana 18-48 m uzaklıkta açık bir yer bulur, alçalıp yerden 1 m yükseklikte asılı kalır, yan kapıdan dört asker indirir (kasklı, M16'lı, 150 can), sonra kalkıp uzaklaşır. Askerler polis gibi peşine düşer ve ateş eder; arabada, teknede ya da helikopterde olsan da savaşırlar: yayan kovalar, aralarda yana kayarak yer değiştirir, 9 m'den yakına gelmez, arabayı ya da helikopteri tarar (havadaki helikopteri yerden de vururlar). Aranma bitince geri çekilir, uzakta kalınca kaybolurlar. Helikopteri vurabilirsin: RPG roketi önündeki helikoptere kilitlenir ve tek atışta düşürür, el bombası yakında patlarsa düşürür, tabanca ya da M16'yla ≈4 sn sürekli ateş gerekir. Vurulan helikopter dönerek düşer ve patlar. Asker inmişken pilot kabinine binip helikopteri kaçırabilirsin.
 
-**Silahlar** (`silahlar.js`): tabanca (40 hasar), M16 (otomatik, 30 hasar), el bombası ve RPG. **Cephane sınırsız**: şarjör boşalmaz, doldurmak gerekmez (HUD'da ∞). Oyuna her girişte dört silah ve kurşun geçirmez yelekle doğulur. Silah dükkânda satılmaz, sokaktan da alınır:
+**Silahlar** (`silahlar.js`): tabanca (40 hasar), M16 (otomatik, 30 hasar), el bombası ve RPG. **Cephane sınırsız**: şarjör boşalmaz, doldurmak gerekmez (HUD'da ∞). Yeni karakter silahsız başlar; bu kural gelmeden açılmış eski kayıtlar oyuna her girişte dört silah ve kurşun geçirmez yelekle doğmaya devam eder. Silah dükkânda satılmaz, sokaktan da alınır:
 - **El bombası:** nişangahın yerde gösterdiği noktaya (en çok 30 m) kavisle atılır; turuncu kesikli halka öldürücü alanı gösterir. Seker, duvardan ve arabadan döner, 2,4 sn sonra patlar. Yere düşünce çevredekiler kaçar.
 - **RPG:** roket omuzdan nişana düz gider, ilk değdiği yerde (bina, yer, insan, araç) patlar. Doldurma yok; iki atış arası 0,6 sn.
 - **Vurulan kalkmaz:** kurşun ya da patlamayla vurulan yaya, polis ve kabadayı yere yığılır ve bir daha kalkmaz (çocuk hariç; o yalnız düşer ve kaçar).
@@ -173,6 +185,7 @@ Dokunmatik ekranlarda ekran düğmeleri otomatik çıkar. Silah varken **SİLAH*
 |---|---|
 | `index.html` | Oyunun kendisi (HTML + CSS + JS) |
 | `mmo.js` | Seviye, stat, eşya, tehlikeli semtler, çeteler, itibar, Kapalıçarşı, dünya bossu, günlük görevler, semt hâkimiyeti |
+| `sokak.js` | Sokak ekonomisi: olta, balıkçılar, su ve simit satıcılığı, kapkaç, yeni karakter karşılaması |
 | `mobil.js` | Telefon düzeni: sağ altta duruma göre beliren düğmeler, üstte simge çubuğu, sırayla tek bildirim, ilk seferde joystick ipucu, tam ekran + yatay |
 | `online.js` | Çevrimiçi kısım: Google ile giriş, bulut kaydı, oyuncular, sohbet, oyuncu pazarı, boss canı (Supabase) |
 | `arayuz.js` | Arayüz kiti "gece dolmuşu": yüzen HUD, nazar halkalı mini harita, kamyon yazısı başlıklar, İŞ TAMAM / ENSELENDİN afişleri, sahneli başlık ekranı (bkz. `docs/arayuz-kiti.md`) |
