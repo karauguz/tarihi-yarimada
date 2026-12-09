@@ -141,6 +141,8 @@ Dokunmatik ekranlarda ekran düğmeleri otomatik çıkar. Silah varken **SİLAH*
 
 **Trafik ışıkları** (`isiklar.js`): OpenStreetMap'teki gerçek ışıklar (571 nokta, `highway=traffic_signals` ve ışıklı yaya geçitleri) yola oturtulur: 123 kavşakta 411 direk. Kavşaktaki ışık kavşağa giren her yolun sağ kaldırımına, dur çizgisi hizasına konur; 10 m'den geniş yollarda direk uzun olur ve yolun üstüne kollu ikinci bir lamba uzanır. 45 m içindeki ışıklar tek kavşak sayılır ve yönlerine göre iki faz döner (yeşil 15 sn, sarı 3, kırmızı-kırmızı 2); yaya geçidi ışıkları 22 sn yeşil, 3 sarı, 9 kırmızı. Saat herkeste aynıdır, çevrimiçi oyuncular aynı rengi görür. Trafik kırmızıda, durabiliyorsa sarıda da durur; kaçan şüpheli ve sirenli polis durmaz. Polis görürken kırmızıda geçen oyuncu 1 yıldız alır. Işıklı kavşaktaki DUR / YOL VER levhaları kalkar. Veriyi yenilemek için `osm_raw/q_signals.txt` sorgusunu Overpass'ta çalıştırıp `osm_raw/signals.json`'a kaydet, sonra `python -I tools/isiklar.py osm_raw/signals.json isiklar.js`.
 
+**Sokak donatısı** (`donati.js`): şehre kurallarla 11 bin donatı konur. Ana caddelerde çift kollu gri lamba, öteki yollarda ve yaya yollarında kıvrık kollu fenerli dökme lamba; yaya yollarında ve meydanlarda bank, çöp kutusu, meydan kenarında baba sırası, meydanlarda ve simge yapıların önünde simit arabası, camilerin önünde çini çeşme; ana caddede büfe ve otobüs durağı, mahalle sokaklarında çöp konteyneri. Cephelerde de klima, dükkân katında çizgili tente, düz çatıda uydu çanağı, eski semtlerde (Fatih, Fener, Balat) pastel ahşap cumba var. 15 low-poly model (toplam 1726 üçgen) `tools/blender/donati.py` ile Blender'da kurulur ve tek bir Higgsfield doku atlasını (`assets/donati.jpg`) paylaşır. Her model türü tek bir InstancedMesh'tir ve yalnız oyuncunun çevresi doldurulur (masaüstünde 150 m, mobilde 90 m; lambalar 240/150 m). Gece lamba camları yanar, etrafında hale, altında yerde ışık havuzu olur. Gerçek ışık kaynağı kullanılmaz. Büyük donatılar çarpışır.
+
 **Şehir görünümü:** binaların kat yüksekliği 3,1 m'lik katlara oturtulur ve OSM'nin birkaç değerde toplanan yüksekliklerine kat payı verilir. Cephelerde çerçeveli ve denizlikli pencereler, ana caddelerde zemin katta dükkân vitrini ve tabela bandı (gece yanar), çatı kenarında korniş, bazı binalarda cumba ve çekme kat, düz çatılarda su deposu, güneş paneli, çanak anten ve merdiven kulesi, kiremit çatılarda baca var. Zeminde asfalt dokusu, bordür taşı ve döşeme taşlı kaldırım, ana yollarda kenar çizgisi, yaya yollarında parke taşı, çimde lekeli doku, denizde dalga. Ağaçların tacı birkaç pürüzlü kümeden oluşur; parklarda çalılar var. Harita ve mini harita yüksek çözünürlüklüdür: ana yollar sarı, ara sokaklar beyaz, bina blokları ve kıyı halesi görünür.
 
 **Suça sürüklenen çocuk:** ara sıra (geceleri ve riskli semtlerde daha sık) eşofmanlı bir çocuk yanına gelip bıçak çeker ve para ister. Ekranda istediği tutar ve geri sayım çıkar: <kbd>E</kbd> ile verirsen gider; 7 saniye beklersen bıçaklar (18 can) ve istediğinin 1,5 katını alıp kaçar; silah çekersen ya da <kbd>F</kbd>'ye basarsan korkup kaçar. Çocuk vurulamaz, öldürülemez: mermi içinden geçer, araba yalnız yere düşürür. Bu bilinçli bir tasarım kararı.
@@ -170,6 +172,8 @@ Dokunmatik ekranlarda ekran düğmeleri otomatik çıkar. Silah varken **SİLAH*
 | `isiklar.js` | Trafik ışıkları: OSM'deki gerçek konumlar (veri `tools/isiklar.py` ile yazılır), kavşak fazları, trafiğin kırmızıda durması, 2D ve 3D çizim |
 | `dovus.js` | Dövüş ekranının görselleri: karakter tiplerinin salon dövüş oyunu tarzında 2D sprite'ları (12 kare), gerçekçi İstanbul sahneleri, HUD'da yüz portresi; yüklenmeyen görselin yerine eski çizim (bkz. `docs/dovus.md`) |
 | `assets/ui/` | Arayüz görselleri: logo, kapak, yükleme sahneleri, simgeler (Higgsfield · GPT Image 2.6, Nano Banana 2.1) |
+| `donati.js` | Sokak donatısı ve cephe ayrıntıları: kuralla yerleşim, tür başına tek InstancedMesh, oyuncu çevresinde doldurma, gece ışık halesi |
+| `assets/donati.json`, `assets/donati.jpg` | Donatı modelleri (`tools/blender/donati.py` ile Blender'da) ve ortak doku atlası (Higgsfield · GPT Image 2.6) |
 | `assets/levhalar.json` | Levha ve direk modelleri — `tools/blender/levhalar.py` ile Blender'da üretilir |
 | `assets/araclar/` | Araç modelleri (`<ad>.json`) ve dokuları (`<ad>.jpg`): Higgsfield referans karesi → Meshy (doğrudan) image-to-3D → `tools/blender/araclar.py`; İETT otobüsü dahil; jant atlası `jant.jpg`: Higgsfield'da 3×3 jant sayfası → `tools/araclar/jant_kes.ps1` (tekerlekler koddan, tam yuvarlak) |
 | `assets/karakterler/` | Karakter modelleri (`<ad>.json`: mesh, deri ağırlıkları, kemikler, klipler) ve dokuları: Higgsfield'da üç açıdan T duruşu → Meshy multi-image + rig → `tools/blender/karakterler.py` |
@@ -192,6 +196,8 @@ Blender 3.3+ ile arayüzsüz:
 ```bash
 blender -b -P tools/blender/levhalar.py -- assets/levhalar.json
 ```
+
+Sokak donatısı için aynı yol: `blender -b -P tools/blender/donati.py -- assets/donati.json`.
 
 Yeni levha türü eklemenin adımları `.claude/skills/levha-blender/SKILL.md` içinde.
 
