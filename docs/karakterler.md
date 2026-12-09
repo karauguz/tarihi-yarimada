@@ -64,6 +64,10 @@ Sivillerde tip, ilk kurulumda ağırlıklı rastgele seçilip `p.kt`'ye yazılı
 
 Aynı hatla üretildi (önden kare yaşı ve kıyafeti tarif eder, yandan ve arkadan kareler önden karenin kimliğine bağlıdır). Blender çıktısı: 8000 üçgen, 6110 köşe, 28 kemik; yürüme adımı 1,43 m, koşu 2,92 m. Elindeki bıçak ve oyuncunun silahları modelde yok, `silahlar.js` kodla kurup sağ ele bağlar.
 
+## Oyuncunun yumruk klibi
+
+Yalnız `oyuncu` modelinde `yumruk` klibi var: `animate_model` ile rig görevine `action_id: 210` (Boxing Guard, Prep Straight Punch) uygulandı, 3 kredi. İş kimliği `01a25a51-eaf7`. GLB `oyuncu_yumruk.glb` adıyla öteki kliplerin yanına konup Blender betiğiyle aktarılır (betik bu klibi varsa alır). Klipte 0–40. kareler boks duruşu, 46 hazırlık, 57 kol en ileride, 86 yeniden duruş. `yumruk.js` klibi `p.ustKlip` ile yürüme kliplerinin üstüne karıştırır (`KARAKTER.poz`: `w` üst gövde, `wa` kalça ve bacak ağırlığı).
+
 ## Kredi
 
 - Higgsfield: 30 × 7 = **210** (10 önden, 10 yandan, 10 arkadan).

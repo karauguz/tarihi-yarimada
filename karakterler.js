@@ -115,7 +115,12 @@ function poz(o,p,zorla){const K=o.userData.kr,M=K.M,now=typeof T==='number'?T:pe
  if(K.on&&K.kar<1){K.kar=Math.min(1,K.kar+dt/0.22);const c2=M.klip[K.on];
   if(c2){const h2=ornek(c2,K.onFaz,K.Bf,B),w=K.kar*K.kar*(3-2*K.kar);for(let b=0;b<B;b++)THREE.Quaternion.slerpFlat(K.A,b*4,K.Bf,b*4,K.A,b*4,w);hy=h2+(hy-h2)*w;}}
  else K.on=null;
- if(c||K.on)for(let b=0;b<B;b++)K.kem[b].quaternion.fromArray(K.A,b*4);
+ // üstüne tek seferlik klip (p.ustKlip={ad, f: kare, w: üst gövde ağırlığı, wa: kalça ve bacak ağırlığı}); örn. oyuncunun yumruğu ve boks duruşu
+ const U=p.ustKlip,c3=U&&M.klip[U.ad];
+ if(c3&&(U.w>0||U.wa>0)){const h3=ornek(c3,clamp(U.f,0,c3.n-1.001)/c3.n,K.Bf,B),ust=K.ust||(K.ust=M.kemik.map(k=>!/Hips|UpLeg|Leg|Foot|Toe/.test(k.ad)));
+  for(let b=0;b<B;b++){const w=ust[b]?U.w:U.wa;if(w>0)THREE.Quaternion.slerpFlat(K.A,b*4,K.A,b*4,K.Bf,b*4,Math.min(1,w));}
+  if(U.wa>0)hy+=(h3-hy)*Math.min(1,U.wa);}
+ if(c||K.on||c3)for(let b=0;b<B;b++)K.kem[b].quaternion.fromArray(K.A,b*4);
  K.kem[K.kok].position.set(K.kp.x,hy,K.kp.z);K.sonPoz=1;}
 
 // model yüklenince kutu insanları kaldır; sync3 bir sonraki karede yenilerini kurar

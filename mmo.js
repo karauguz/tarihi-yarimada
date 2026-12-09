@@ -78,7 +78,7 @@ function spawnGang(z,t){for(let k=0;k<12;k++){const an=rnd()*TAU,d=R(55,115),x=p
   const G=gangOf(z.n),L=GLV[t],p=mkPed(x,y,G.col.slice());p.hair=pick([[20,20,20],[40,30,20],[25,25,30]]);p.v=R(0.9,1.25);
   p.gang={d:z.n,n:G.n,lvl:Math.round(R(L[0],L[1])),tier:t,kick:rnd()<0.4?1:0};return p;}}
 const TAUNT=['Bu sokak bizim, yabancı!','Haraç vermeden geçemezsin.','Yanlış semte girdin birader.','Ceplerini boşalt bakalım!','Bizim mahallede ne arıyorsun?'];
-function gangTick(dt){const z=MM.zone,t=MM.tier;if(!z)return;MM.grace=Math.max(0,MM.grace-dt);
+function gangTick(dt){const z=MM.zone,t=MM.tier;MM.grace=Math.max(0,MM.grace-dt);if(!z)return;
  let n=0;for(const p of peds)if(p.gang&&!p.gang.boss){if(p.down>0||p.gang.beat)continue;const d=Math.hypot(p.x-player.x,p.y-player.y);if(d<170&&p.gang.d===z.n)n++;
   if(tierOf(p.gang.d)===0){p.angry=0;continue;}
   if(!(p.angry>0)&&MM.grace<=0&&!player.car&&!player.hidden&&!player.anim&&d<6+p.gang.tier*3&&!fightIntro){p.angry=14;p.a=Math.atan2(player.y-p.y,player.x-p.x);
@@ -90,7 +90,8 @@ function zoneTick(){const z=zoneAt(player.car?player.car.x:player.x,player.car?p
    else{const L=GLV[t],own=window.districtOwner&&districtOwner(z.n);toast(RISK[t].ic+' '+z.n+' · '+RISK[t].n.toLocaleLowerCase('tr-TR')+' · '+gangOf(z.n).n+' (Sv. '+L[0]+'–'+L[1]+')'+(DARK>0.5&&baseTier(z.n)<t?' · gece daha tehlikeli':'')+(own?' · sahibi: '+own:''),'bad');}}}}
 
 // dövüş sonuçları: çete üyeleri deneyim, para ve eşya bırakır
-HOOK.fight.push((F,win)=>{MM.grace=6;const p=F.ped;
+HOOK.fight.push((F,win)=>{MM.grace=60;   // 1 dk boyunca başka çeteci kavgaya çağırmaz
+ const p=F.ped;
  if(F.arena!=null){if(win)gainXp(25*(F.arena+1),'dövüş kulübü');return;}
  if(!p)return;
  if(p.gang&&p.gang.wb){bossFightEnd(F,win,p);return;}
