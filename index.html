@@ -687,9 +687,10 @@ function updateAI(c,dt){
   if(ah<-1&&ah>-50&&yan<9){kenarH=1;tv=Math.min(tv,ah>-20&&vardi?0:2.5);}
   else if(ah>1&&ah<40&&yan<9&&sv<-1.5){kenarH=1;tv=Math.min(tv,2);}}
  {const mx=ys*kenarH,kh=clamp((ai.v+0.6)/4,0.2,1);ai.kenar=(ai.kenar||0)+clamp(mx-(ai.kenar||0),-1.4*dt*kh,2.2*dt*kh);c.yolVer=kenarH>0;}
+ if(window.ISIK)tv=ISIK.hiz(c,ai,tv); // trafik ışığı (isiklar.js)
  if(c.hp<=0||c.wreck)tv=0;
  ai.v+=clamp(tv-ai.v,-14*dt,Math.min(3.2,c.m.acc)*dt);
- if(ai.v<0.3&&tv<0.5&&c.hp>0){ai.stuck+=dt;if(ai.stuck>5){ai.ghost=2;ai.stuck=0;}}else ai.stuck=0;
+ if(ai.v<0.3&&tv<0.5&&c.hp>0&&!c.kirmizi){ai.stuck+=dt;if(ai.stuck>5){ai.ghost=2;ai.stuck=0;}}else ai.stuck=0;
  const e=EDGES[ai.e];ai.s+=ai.v*dt*ai.dir;
  if(ai.dir>0&&ai.s>=e.P.len){const ov=ai.s-e.P.len;if(nextEdge(ai)){const ne=EDGES[ai.e];ai.s=ai.dir>0?ov:ne.P.len-ov;}else ai.s=e.P.len-ov;}
  else if(ai.dir<0&&ai.s<=0){const ov=-ai.s;if(nextEdge(ai)){const ne=EDGES[ai.e];ai.s=ai.dir>0?ov:ne.P.len-ov;}else ai.s=ov;}
@@ -2954,5 +2955,6 @@ setTimeout(()=>{try{init();}catch(e){document.getElementById('loading').innerHTM
 <script src="dovus.js" charset="utf-8"></script>
 <script src="silahlar.js" charset="utf-8"></script>
 <script src="ulasim.js" charset="utf-8"></script>
+<script src="isiklar.js" charset="utf-8"></script>
 </body>
 </html>
