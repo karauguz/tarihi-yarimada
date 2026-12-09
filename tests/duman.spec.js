@@ -275,3 +275,21 @@ test('İstiklal: cepheler, nostaljik tramvay, Taksim Meydanı ve simge yapılar 
   await page.evaluate(o => { player.x = o.x; player.y = o.y; if (player.car && o.cx != null) { player.car.x = o.cx; player.car.y = o.cy; } }, once);
   await ilerlet(1, true);
 });
+
+test('Galata Köprüsü: 42 m güverte 8,6 m yüksekte, kuleler, alt kat ve ayaklar kurulur', async () => {
+  await ilerlet(1, true);
+  const s = await page.evaluate(() => {
+    const K = GALATA_KOPRUSU, G = K.G, nok = (s, d) => { const [x, y] = K.w(s, d); return { yuru: walk(x, y), h: hAt(x, y) }; };
+    const grup = R3.scene.getObjectByName('galataKoprusu');
+    return { grup: !!grup, orta: nok(0, 0), kenar: nok(100, 19), dis: nok(100, 27), boy: G.s1 - G.s0, alt: G.L1 - G.L0,
+      ayak: KOPRU.K.ayaklar.filter(q => q[4]).length, olta: G.olta.length };
+  });
+  expect(s.grup, 'köprü modeli sahnede olmalı').toBe(true);
+  expect(s.boy, 'köprü ≈450 m su üstünde').toBeGreaterThan(400);
+  expect(s.orta.yuru && s.kenar.yuru, 'güverte yürünür olmalı').toBe(true);
+  expect(s.orta.h, 'güverte 8,6 m').toBeCloseTo(8.6, 1);
+  expect(s.dis.yuru, '42 m dışı yürünmez').toBe(false);
+  expect(s.alt, 'alt kat lokantaları').toBeGreaterThan(60);
+  expect(s.ayak, 'ayak çarpışmaları').toBeGreaterThan(50);
+  expect(s.olta, 'oltalar').toBeGreaterThan(10);
+});

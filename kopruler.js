@@ -11,7 +11,7 @@ const H_UST=12,RAMPA=95,ADIM=2,KALIN=1.5,PX=4;
 // Asma köprüler: Boğaziçi (15 Temmuz Şehitler) Köprüsü. Güverte yalnız denizin üstünde (karada altından sahil yolu geçer, hAt katman bilmez);
 // ortada h m, kıyılardan uzun rampa. Denizde ayak yok: iki kıyıda kule (kule m), ana kablolar ve askı halatları.
 const OZEL={'15 Temmuz Şehitler Köprüsü':{h:40,rampa:330,ayaksiz:true,asma:true,kule:165}};
-const K={kume:[],ayaklar:[],sil:[],hazir:false};
+const K={kume:[],ayaklar:[],sil:[],hazir:false,ozel:{}};   // ozel[ad]: {H, RAMPA, hazir(c), kur3(sc,c)}: ayrıntılı modeli kendi dosyasında olan köprü (galatakoprusu.js)
 const suMu=(x,y)=>x>8&&y>8&&x<WX-8&&y<WY-8&&(mb(x,y)&8)===0;
 const ss=t=>{t=clamp(t,0,1);return t*t*(3-2*t);};
 function segUzak(px,py,a,b){const dx=b[0]-a[0],dy=b[1]-a[1],l2=dx*dx+dy*dy||1;const t=clamp(((px-a[0])*dx+(py-a[1])*dy)/l2,0,1);return Math.hypot(px-a[0]-dx*t,py-a[1]-dy*t);}
@@ -40,7 +40,7 @@ function kur(){if(K.hazir||typeof ROADS==='undefined'||!ROADS.length||!window.UL
   const al=Math.hypot(ax,ay)||1;ax/=al;ay/=al;const o0=A[0].pts[0];const pr=p=>(p[0]-o0[0])*ax+(p[1]-o0[1])*ay;
   let sA=1e9,sB=-1e9;for(const k of A){sA=Math.min(sA,pr(k.pts[0]),pr(k.pts[k.pts.length-1]));sB=Math.max(sB,pr(k.pts[0]),pr(k.pts[k.pts.length-1]));}
   const hA=hAt0(o0[0]+ax*(sA-pr(o0)),o0[1]+ay*(sA-pr(o0))),hB=hAt0(o0[0]+ax*(sB-pr(o0)),o0[1]+ay*(sB-pr(o0)));
-  const oz=OZEL[c.ad]||{},HU=oz.h||H_UST,RA=oz.rampa||RAMPA;Object.assign(c,{oz,sA,sB,o0,pr});
+  const oz=K.ozel[c.ad]||OZEL[c.ad]||{},HU=oz.H||oz.h||H_UST,RA=oz.RAMPA||oz.rampa||RAMPA;Object.assign(c,{oz,sA,sB,o0,pr});
   c.yuk=p=>{const s=pr(p),u=clamp((s-sA)/(sB-sA),0,1),uc=hA+(hB-hA)*u;return uc+(HU-uc)*ss(Math.min(s-sA,sB-s)/RA);};
   c.ax=ax;c.ay=ay;
   // ızgara
@@ -53,6 +53,8 @@ function kur(){if(K.hazir||typeof ROADS==='undefined'||!ROADS.length||!window.UL
   // ayaklar: ana şeritlerin altında 34 m arayla, vapur rotalarından uzak
   if(!c.oz.ayaksiz)for(const k of A){for(let i=0;i<k.pts.length;i++){const p=k.pts[i],s=pr(p);if(((s-sA)%34+34)%34>=ADIM)continue;const h=c.yuk(p);if(h<4||!suMu(p[0],p[1]))continue;
    if(rotalar.some(L=>cizgiUzak(p[0],p[1],L)<20))continue;if(K.ayaklar.some(q=>Math.hypot(q[0]-p[0],q[1]-p[1])<6))continue;K.ayaklar.push([p[0],p[1],1.2,h]);}}}
+ // ayrıntılı köprüler kendi güvertesini, yürünür alanını ve ayaklarını kurar (ayak q[4]=1: genel silindir çizilmez)
+ for(const c of K.kume){const oz=K.ozel[c.ad];if(oz&&oz.hazir)try{oz.hazir(c);}catch(e){console.warn(c.ad,e);}}
  // köprülerin 250 m çevresinde suyun üstünde kalan öteki yol parçaları (merdivenler, metro köprüsünün yaya yolu): boyası silinir
  for(const r of ROADS){if(/Köprüsü$/.test(ROADNAMES[r.n]||''))continue;const bb=bbox(r.pts);if(!K.kume.some(c=>bb[2]>c.x0-250&&bb[0]<c.x1+250&&bb[3]>c.y0-250&&bb[1]<c.y1+250))continue;
   for(const k of kosular(mkPath(r.pts),RW[r.c]+1,6))K.sil.push(k);}
@@ -104,7 +106,8 @@ function asma(c,sc){const G=R3.G,M=new THREE.Matrix4(),Q=new THREE.Quaternion(),
  c.asma3=[mk(kutu,new THREE.MeshLambertMaterial({color:0xc9ced3})),mk(ince,new THREE.MeshLambertMaterial({color:0x9aa3ab}))];
  c.kuleler=sK.map(s=>X(s,(lo+hi)/2));}
 function kur3(sc){const G=R3.G,yan=new THREE.MeshLambertMaterial({color:0x7b8794}),alt=new THREE.MeshLambertMaterial({color:0x56606b}),demir=mat3([58,66,72]);
- for(const c of K.kume){const D=doku(c),ust=new THREE.MeshLambertMaterial({map:D.tex,color:0xd8d8d8,polygonOffset:true,polygonOffsetFactor:-1,polygonOffsetUnits:-2});
+ for(const c of K.kume){const oz=K.ozel[c.ad];if(oz&&oz.kur3){try{oz.kur3(sc,c);}catch(e){console.warn(c.ad,e);}continue;}
+  const D=doku(c),ust=new THREE.MeshLambertMaterial({map:D.tex,color:0xd8d8d8,polygonOffset:true,polygonOffsetFactor:-1,polygonOffsetUnits:-2});
   const P=[],UV=[],S=[],kor=[],fen=[];
   const uv=(x,y)=>[(x-D.bx0)/D.bw,(y-D.by0)/D.bh];
   for(const k of c.kos){const n=k.pts.length,hw=k.w/2;let L=null,R_=null,hL=0;
@@ -146,8 +149,9 @@ function kur3(sc){const G=R3.G,yan=new THREE.MeshLambertMaterial({color:0x7b8794
    M.compose(Tv.set((a[0]+b[0])/2,(ha+hb)/2-KALIN-0.5,(a[1]+b[1])/2),Q,Sv.set(l+0.1,1.0,6));ki.setMatrixAt(i,M);});ki.frustumCulled=false;ki.castShadow=true;sc.add(ki);
   if(c.oz.asma)asma(c,sc);}
  // ayaklar: denizin dibinden güverteye, başında başlık kirişi
- const ay=new THREE.InstancedMesh(R3.G.cyl,new THREE.MeshLambertMaterial({color:0x8a8f94}),K.ayaklar.length*2),M=new THREE.Matrix4(),Q=new THREE.Quaternion(),Sv=new THREE.Vector3(),Tv=new THREE.Vector3();
- K.ayaklar.forEach((q,i)=>{const ust=q[3]-KALIN-1.0,alt_=-6;M.compose(Tv.set(q[0],(ust+alt_)/2,q[1]),Q.identity(),Sv.set(q[2],ust-alt_,q[2]));ay.setMatrixAt(i*2,M);
+ const AY=K.ayaklar.filter(q=>!q[4]);
+ const ay=new THREE.InstancedMesh(R3.G.cyl,new THREE.MeshLambertMaterial({color:0x8a8f94}),Math.max(1,AY.length*2)),M=new THREE.Matrix4(),Q=new THREE.Quaternion(),Sv=new THREE.Vector3(),Tv=new THREE.Vector3();
+ ay.count=AY.length*2;AY.forEach((q,i)=>{const ust=q[3]-KALIN-1.0,alt_=-6;M.compose(Tv.set(q[0],(ust+alt_)/2,q[1]),Q.identity(),Sv.set(q[2],ust-alt_,q[2]));ay.setMatrixAt(i*2,M);
   M.compose(Tv.set(q[0],0.05,q[1]),Q.identity(),Sv.set(q[2]*1.35,0.5,q[2]*1.35));ay.setMatrixAt(i*2+1,M);});
  ay.frustumCulled=false;ay.castShadow=true;sc.add(ay);K.kuruldu3=true;}
 
