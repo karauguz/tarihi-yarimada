@@ -79,7 +79,7 @@ const ESKI=(x,y)=>x<4300&&y<2600;   // Fatih, Zeyrek, Fener, Balat, Ayvansaray: 
 const PASTEL=[[0.98,0.86,0.55],[0.96,0.72,0.66],[0.7,0.88,0.78],[0.93,0.78,0.52],[0.72,0.82,0.95],[1,1,1]];
 function cephe(k){if(CEP.has(k))return CEP.get(k);const list=R3.bt[k],out=[];CEP.set(k,out);if(!list)return out;
  for(const r of list){if(window.GALATA&&GALATA.gizle&&GALATA.gizle(r))continue;
-  const bx=(r.x0+r.x1)/2,by=(r.y0+r.y1)/2,bh=hAt(bx,by);
+  const bx=(r.x0+r.x1)/2,by=(r.y0+r.y1)/2,bh=binaH(r);
   for(const p of r.parts){if(p.t!=='box'||p.z0)continue;const c=p.c,n=c.length,H=p.h;if(n>40||H<5||H>34)continue;
    const zs=p.shop&&H>6?3.6:0;let run=0;const eski=ESKI(bx,by);
    for(let i=0;i<n;i++){const a=c[i],b=c[(i+1)%n],L=Math.hypot(b[0]-a[0],b[1]-a[1]);const r0=run;run+=L;if(L<2.4)continue;

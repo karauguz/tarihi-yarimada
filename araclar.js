@@ -107,7 +107,7 @@ function kur(c){const m=c.m;if(!m.mesh)return null;const A=MOD[m.mesh],ek=EKLER[
  // yükseklik uzunlukla orantılı; MODELS'te H verilmişse ona basılır (Meshy otobüsün kesitini büyük çıkardı)
  const grp=new THREE.Group(),G=R3.G,L=c.L,Wd=c.Wd,sx=L/A.boy[0],sz=Wd/A.boy[2],sy=m.H?m.H/A.boy[1]:sx;
  const tail=new THREE.MeshLambertMaterial({color:0x7a1010,emissive:0xff2010,emissiveIntensity:0.2}),head=new THREE.MeshLambertMaterial({color:0xfff6d8,emissive:0xfff2c0,emissiveIntensity:0.3});
- grp.userData={tail,head,wheels:[]};
+ grp.userData={tail,head,wheels:[],tekerler:[]}; // tekerler: süspansiyon için dört tekerleğin pivotu ve dinlenme konumu
  const add=(geo,mat,x,y,z,a,b,d,shadow=true)=>{const o=new THREE.Mesh(geo,mat);o.position.set(x,y,z);o.scale.set(a,b,d);o.castShadow=shadow;grp.add(o);return o;};
  const GG=geo(m.mesh);
  // boya:0 → renkler dokuda (İETT otobüsü); yalnız yanmış enkaz koyulaşır
@@ -121,7 +121,8 @@ function kur(c){const m=c.m;if(!m.mesh)return null;const A=MOD[m.mesh],ek=EKLER[
   const yon=new THREE.Group();if(t.s<0)yon.rotation.y=Math.PI;pv.add(yon); // dış yüz dışarı baksın
   const w=new THREE.Group(),G4=tekerGeo(R,W,JANT[m.mesh]??5);
   for(const[gg,mm]of[[G4.lastik,TMm.l],[G4.yuz,TMm.j],[G4.canak,TMm.c],[G4.arka,TMm.c]]){const o=new THREE.Mesh(gg,mm);o.castShadow=gg===G4.lastik;w.add(o);}
-  yon.add(w);grp.add(pv);don.push([w,t.s]);if(t.x>0)grp.userData.wheels.push(pv);}
+  yon.add(w);grp.add(pv);don.push([w,t.s]);if(t.x>0)grp.userData.wheels.push(pv);
+  grp.userData.tekerler.push({pv,x:pv.position.x,y:pv.position.y,z:pv.position.z,R});}
  if(don.length){let ox=c.x,oy=c.y,aci=0;
   grp.userData.tick=k=>{const dx=k.x-ox,dy=k.y-oy;ox=k.x;oy=k.y;const d=dx*Math.cos(k.a)+dy*Math.sin(k.a);if(Math.abs(d)>4)return;
    aci-=d/R;for(const[w,s]of don)w.rotation.z=aci*s;};}

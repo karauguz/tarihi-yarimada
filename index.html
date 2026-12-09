@@ -2414,9 +2414,17 @@ function hAt(x,y){const h=hAt0(x,y);return KOPRUH?KOPRUH(x,y,h):h;}
 function hAt0(x,y){if(!R3||!TOPO3)return 0;if(!HG.a)buildHG();const S=HG.S,fx=clamp(x/S,0,HG.w-1.001),fy=clamp(y/S,0,HG.h-1.001),i=fx|0,j=fy|0,u=fx-i,v=fy-j,w=HG.w,a=HG.a,k=j*w+i;
  return (a[k]*(1-u)+a[k+1]*u)*(1-v)+(a[k+w]*(1-u)+a[k+w+1]*u)*v;}
 let TOPO3=true;
+// Bina tabanı: eğimli zeminde bina merkez noktasına değil, kapladığı yerin en yükseğine oturur (0,4 m eşik payıyla).
+// Böylece yokuşun üst yanında giriş katı toprağa gömülmez; alt yanda duvar zemine kadar iner (bodrum katı gibi görünür).
+// Yükseklik bina çokgenlerinin köşelerinden ve kenarları boyunca 6 m'de bir örneklenir. Sonuç kayıtta saklanır.
+function binaH(r){if(r.bhT===TOPO3&&r.bh!=null)return r.bh;const hc=hAt((r.x0+r.x1)/2,(r.y0+r.y1)/2);let hi=-1e9;
+ if(TOPO3)for(const p of r.parts){if(!p.c||p.z0)continue;const c=p.c,n=c.length;
+  for(let k=0;k<n;k++){const a=c[k],b=c[(k+1)%n],L=Math.hypot(b[0]-a[0],b[1]-a[1]),m=Math.max(1,Math.ceil(L/6));
+   for(let s=0;s<m;s++)hi=Math.max(hi,hAt(a[0]+(b[0]-a[0])*s/m,a[1]+(b[1]-a[1])*s/m));}}
+ r.bhT=TOPO3;return r.bh=Math.max(hc,hi-0.4);}
 // eğim: nesneyi yokuşa yatır (yerel +x ileri)
 function slopeSet(o,x,y,a,L,yw=0.8){const c=Math.cos(a),s=Math.sin(a),h=L/2,hf=hAt(x+c*h,y+s*h),hb=hAt(x-c*h,y-s*h),hl=hAt(x+s*yw,y-c*yw),hr=hAt(x-s*yw,y+c*yw);
- o.position.set(x,(hf+hb+hl+hr)/4,y);o.rotation.set(Math.atan2(hr-hl,2*yw),-a,Math.atan2(hf-hb,L),'YXZ');}
+ o.position.set(x,(hf+hb+hl+hr)/4,y);o.rotation.set(Math.atan2(hl-hr,2*yw),-a,Math.atan2(hf-hb,L),'YXZ');} // x dönüşü +z (sağ) yanı indirir: yüksek yan hl ise pozitif
 
 // ---------------- zemin döşemesi: 2D zemin çizimini dokuya dönüştür
 const GPX=4;
@@ -2476,13 +2484,15 @@ function buildBld(i,j){const list=R3.bt[j*TW+i];if(!list||!list.length)return nu
   blob:[0,1,2].map(v=>{const g0=new THREE.IcosahedronGeometry(1,1),pa=g0.attributes.position,map=new Map();for(let k=0;k<pa.count;k++){const key=[pa.getX(k),pa.getY(k),pa.getZ(k)].map(q=>q.toFixed(3)).join();
    if(!map.has(key))map.set(key,0.78+hf(map.size*7+v*131,v)*0.4);const f=map.get(key);pa.setXYZ(k,pa.getX(k)*f,pa.getY(k)*f,pa.getZ(k)*f);}
    const g1=g0.toNonIndexed();g1.computeVertexNormals();return g1;})});
- for(const r of list){const bx=(r.x0+r.x1)/2,by=(r.y0+r.y1)/2;let bh=hAt(bx,by),lo=bh;if(TOPO3)for(const q of[[r.x0,r.y0],[r.x1,r.y0],[r.x0,r.y1],[r.x1,r.y1]])lo=Math.min(lo,hAt(q[0],q[1]));
+ for(const r of list){let bh=binaH(r),lo=hAt((r.x0+r.x1)/2,(r.y0+r.y1)/2);if(TOPO3)for(const q of[[r.x0,r.y0],[r.x1,r.y0],[r.x0,r.y1],[r.x1,r.y1]])lo=Math.min(lo,hAt(q[0],q[1]));
  for(const p0 of r.parts){const p=p0;if(window.GALATA&&GALATA.gizle(r))continue;   // Galata Kulesi ayrıntılı modeli galata.js'te
   if(p.t==='box'){const c=p.c,n=c.length,z0=p.z0?p.z0+bh:lo-0.6,h=p.h+bh,wcol=rgb3(p.wall),rcol=rgb3(p.roof);let run=0;
    const zs=p.shop&&!p.z0&&h-bh>6?bh+3.6:0; // dükkân katının tavanı
    for(let k=0;k<n;k++){const a=c[k],b=c[(k+1)%n],len=Math.hypot(b[0]-a[0],b[1]-a[1]);if(len<0.05)continue;const nx=p.nr[k*2],ny=p.nr[k*2+1],shade=0.86+0.14*(nx*-0.6+ny*-0.8);
     const col=wcol.clone().multiplyScalar(shade),N_=[nx,0,ny];const u0=run/3.2,u1=(run+len)/3.2;run+=len;
-    if(zs){if(bh-z0>0.03)quad([a[0],z0,a[1]],[b[0],z0,b[1]],[b[0],bh,b[1]],[a[0],bh,a[1]],N_,col.clone().multiplyScalar(0.72));
+    if(zs){const bd=bh-z0;if(bd>3.4&&p.win){const w0=-(bd-0.5)/3.1;quad([a[0],z0,a[1]],[b[0],z0,b[1]],[b[0],bh-0.5,b[1]],[a[0],bh-0.5,a[1]],N_,col.clone().multiplyScalar(0.9),[u0,w0],[u1,w0],[u1,0],[u0,0]);
+      quad([a[0],bh-0.5,a[1]],[b[0],bh-0.5,b[1]],[b[0],bh,b[1]],[a[0],bh,a[1]],N_,col.clone().multiplyScalar(0.72));}
+     else if(bd>0.03)quad([a[0],z0,a[1]],[b[0],z0,b[1]],[b[0],bh,b[1]],[a[0],bh,a[1]],N_,col.clone().multiplyScalar(0.72));
      const s0=(run-len)/4.2,s1=run/4.2,sc=col.clone().lerp(WHT,0.35);quad([a[0],bh,a[1]],[b[0],bh,b[1]],[b[0],zs,b[1]],[a[0],zs,a[1]],N_,sc,[s0,0],[s1,0],[s1,1],[s0,1],1);
      const v1=(h-zs)/3.1;quad([a[0],zs,a[1]],[b[0],zs,b[1]],[b[0],h,b[1]],[a[0],h,a[1]],N_,col,[u0,0],[u1,0],[u1,v1],[u0,v1]);continue;}
     const A=[a[0],z0,a[1]],B=[b[0],z0,b[1]],Cc=[b[0],h,b[1]],D=[a[0],h,a[1]];
@@ -2605,7 +2615,7 @@ function sync3(){const sc=R3.scene,used=new Set(),G=R3.G,pc=player.car,px=pc?pc.
   // yükseklik ızgarası 16 m'lik hücrelerden: hücre sınırında eğim birden değişir, gövde 0,1 sn'de yumuşakça yetişir
   {const k=ud.egT==null?1:Math.min(1,(T-ud.egT)*12);ud.egT=T;ud.pit=ud.pit==null?o.rotation.z:ud.pit+(o.rotation.z-ud.pit)*k;ud.rol=ud.rol==null?o.rotation.x:ud.rol+(o.rotation.x-ud.rol)*k;
    ud.yat=(ud.yat||0)+(clamp((c.fw||0)*(c.yr||0)*0.0035,-0.06,0.06)-(ud.yat||0))*k*0.5; // virajda dışa yatış
-   o.rotation.z=ud.pit+(c.dive||0);o.rotation.x=ud.rol+ud.yat;}
+   o.rotation.z=ud.pit+(c.dive||0);o.rotation.x=ud.rol-ud.yat;}
   if(ud.tick)ud.tick(c);
   for(const w of ud.wheels)w.rotation.y=-(c.steer||0)*0.45;ud.tail.emissiveIntensity=c.brk?1.4:(DARK>0.35?0.6:0.15);ud.head.emissiveIntensity=DARK>0.35?1.2:0.25;
   if(ud.lb){const on=((T*7)|0)%2;ud.lb[0].material.emissiveIntensity=c.siren&&on?2:0;ud.lb[1].material.emissiveIntensity=c.siren&&!on?2:0;}
@@ -2991,6 +3001,7 @@ setTimeout(()=>{try{init();}catch(e){document.getElementById('loading').innerHTM
 <script src="donati.js" charset="utf-8"></script>
 <script src="zemin.js" charset="utf-8"></script>
 <script src="agaclar.js" charset="utf-8"></script>
+<script src="suspansiyon.js" charset="utf-8"></script>
 <script src="yumruk.js" charset="utf-8"></script>
 <script src="agircekim.js" charset="utf-8"></script>
 </body>

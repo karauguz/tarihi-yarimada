@@ -55,7 +55,7 @@ function suYeri(x,y){for(let rad=0;rad<500;rad+=2)for(let k=0;k<(rad?24:1);k++){
  if(best>=3)return[px,py,ba];}return null;}
 // bir noktadaki en yüksek yüzey: yer ya da bina / ağaç tepesi (helikopter buna konar)
 function zemin(x,y){let top=hAt(x,y);const i=clamp((x/GC)|0,0,GW-1),j=clamp((y/GC)|0,0,GH-1),cell=GRID[j*GW+i];
- for(const r of cell){if(x<r.x0||x>r.x1||y<r.y0||y>r.y1)continue;const bh=hAt((r.x0+r.x1)/2,(r.y0+r.y1)/2);
+ for(const r of cell){if(x<r.x0||x>r.x1||y<r.y0||y>r.y1)continue;const bh=binaH(r);
   for(const p of r.parts){let ic=false;if(p.c)ic=pip(x,y,p.c);else if(p.r)ic=Math.hypot(x-p.x,y-p.y)<p.r*(p.t==='tree'?0.8:1);if(ic)top=Math.max(top,bh+p.top);}}
  return top;}
 function inisYeri(x,y,a,denizden){let best=null,bd=1e9;for(const rr of[2.5,3.5,5,6.5,8,10,12])for(let k=0;k<16;k++){const b=a+k/16*TAU,px=x+Math.cos(b)*rr,py=y+Math.sin(b)*rr;
@@ -255,7 +255,7 @@ function cik(x,y,a){U.arac=null;document.body.classList.remove('binek','yuzuyor'
 // Space: araba önündeyse üstüne sıçrar, bina duvarına bakıyorsan çatıya tırmanır (S ile bırakırsın), yoksa zıplar.
 function catiZ(x,y){let top=-1e9;const i=clamp((x/GC)|0,0,GW-1),j=clamp((y/GC)|0,0,GH-1),cell=GRID[j*GW+i];
  for(const r of cell){if(x<r.x0||x>r.x1||y<r.y0||y>r.y1)continue;let bh=null;
-  for(const p of r.parts){if(p.t==='tree')continue;let ic=false;if(p.c)ic=pip(x,y,p.c);else if(p.r)ic=Math.hypot(x-p.x,y-p.y)<p.r;if(ic){if(bh===null)bh=hAt((r.x0+r.x1)/2,(r.y0+r.y1)/2);top=Math.max(top,bh+p.top);}}}
+  for(const p of r.parts){if(p.t==='tree')continue;let ic=false;if(p.c)ic=pip(x,y,p.c);else if(p.r)ic=Math.hypot(x-p.x,y-p.y)<p.r;if(ic){if(bh===null)bh=binaH(r);top=Math.max(top,bh+p.top);}}}
  return top;}
 function aracTepe(c){if(c.ustH)return c.ustH;const m=c.m||{},A=window.ARAC&&m.mesh&&ARAC.modeller[m.mesh];let h=c.type==='bus'?3.1:c.type==='moto'?0:1.42;
  if(A&&A.boy){h=(m.H||A.boy[1]*c.L/A.boy[0])*0.96;c.ustH=h;}return h;}
