@@ -17,8 +17,8 @@ if(typeof HOOK==='undefined')return;
 const U='assets/ui/';
 // uzunluk ve cp, migration'daki parkurlar tablosuyla aynı olmalı
 const PARKURLAR=[
- {id:'sahil',ad:'Sahil Yolu',alt:'Ahırkapı → Yenikapı',bas:[5554,3688],son:[3303,3617],uzunluk:2210,cp:12},
- {id:'halic',ad:'Haliç',alt:'Eminönü → Unkapanı → Balat',bas:[4572.8,1980.7],son:[3095.6,678.4],uzunluk:2000,cp:10}];
+ {id:'sahil',ad:'Sahil Yolu',alt:'Ahırkapı → Yenikapı',bas:[5554,5135.16],son:[3303,5064.16],uzunluk:2210,cp:12},
+ {id:'halic',ad:'Haliç',alt:'Eminönü → Unkapanı → Balat',bas:[4572.8,3427.86],son:[3095.6,2125.56],uzunluk:2000,cp:10}];
 const PK={};for(const p of PARKURLAR)PK[p.id]=p;
 const ON=60,ARKA=30,IZ_ARA=8,HG=40;        // başlangıç çizgisi, bitişten sonraki pay, ızgara sıra aralığı, ızgara hücresi (m)
 const DIZ=9000,KILIT=3000;                  // kalkıştan kaç ms önce dizilir; yarışmayana kalkıştan kaç ms önce parkur kapanır

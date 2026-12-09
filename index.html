@@ -186,7 +186,7 @@ body.touch #ytchase{bottom:auto;top:150px;left:12px;width:204px}body.touch .yt-f
 </div>
 <div id="cine" aria-hidden="true"><i></i><i></i></div><div id="chap" role="status" aria-live="polite"></div><div id="dlg" role="dialog" aria-label="Konuşma"><div class="dl-chap"></div><canvas class="dl-face" width="168" height="168" aria-hidden="true"></canvas><div class="dl-main"><div class="dl-name"></div><p class="dl-text" aria-live="polite"></p><div class="dl-act"><span class="dl-pips" aria-hidden="true"></span><span class="dl-btns"></span></div></div></div>
 <div id="fade"></div><div id="screen"></div>
-<div id="loading">İSTANBUL YÜKLENİYOR…<small>36 bin gerçek bina, 8 bin sokak işleniyor</small></div>
+<div id="loading">İSTANBUL YÜKLENİYOR…<small>48 bin gerçek bina, 12 bin sokak işleniyor</small></div>
 <script src="https://cdn.jsdelivr.net/npm/three@0.149.0/build/three.min.js"></script>
 <script src="data.js" charset="utf-8"></script>
 <script src="assets/topo/yukseklik.js" charset="utf-8"></script>
@@ -569,6 +569,8 @@ let MODE='loading',wanted=0,wantT=0,bustT=0,crimeCool=0,copSpawnT=0,sirenOn=fals
 function stat(k){state.st[k]=(state.st[k]||0)+1;hook('stat',k);}
 // eko: 1 = eski kural (₺250 ve silahlarla başlanan kayıtlar, olduğu gibi kalır), 2 = yeni karakter: ₺0, silahsız, sokakta para kazanır
 try{const s=JSON.parse(localStorage.getItem(SAVEKEY)||'null');if(s){Object.assign(state,s);if(!state.eko)state.eko=1;}else{state.eko=2;state.money=0;}}catch(e){state.eko=2;state.money=0;}
+// koken: kaydın yazıldığı haritanın kuzey sınırı (data.js lat0). Harita büyüyünce oyun koordinatları kayar; kayıttaki konumlar (GPS hedefi) bir kez düzeltilir.
+{const kk=state.koken||41.036;if(kk!==LAT0&&Array.isArray(state.wp))state.wp=[state.wp[0],state.wp[1]+(LAT0-kk)*KY];state.koken=LAT0;}
 function save(){if(typeof NOSAVE!=='undefined'&&NOSAVE)return;state._t=Date.now();try{localStorage.setItem(SAVEKEY,JSON.stringify(state));}catch(e){}if(window.netDirty)netDirty();}
 let AC=null;
 function audio(){if(!AC){try{AC=new (window.AudioContext||window.webkitAudioContext)();}catch(e){}}if(AC&&AC.state==='suspended')AC.resume();return AC;}
