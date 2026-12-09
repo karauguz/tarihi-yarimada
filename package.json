@@ -1,0 +1,13 @@
+{
+  "name": "istanbulmaca",
+  "private": true,
+  "description": "İstanbulmaca: oyunun kendisi derleme gerektirmez; bu dosya yalnız testler içindir.",
+  "scripts": {
+    "sozdizimi": "node tools/test/sozdizimi.js",
+    "duman": "playwright test",
+    "test": "node tools/test/sozdizimi.js && playwright test"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.49.0"
+  }
+}
