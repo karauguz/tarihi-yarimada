@@ -217,13 +217,32 @@ HOOK.dyn.push(dyn=>{for(const h of U.heli){if(h.olu)continue;dyn(h.x,h.y,6,()=>{
  for(const b of U.tekne)dyn(b.x,b.y,4,()=>{g.save();g.translate(b.x,b.y);g.rotate(b.a);g.fillStyle='#f2f2ee';g.beginPath();g.moveTo(3.6,0);g.lineTo(1.6,1.1);g.lineTo(-3.3,1.1);g.lineTo(-3.3,-1.1);g.lineTo(1.6,-1.1);g.closePath();g.fill();
   g.strokeStyle=sh(b.renk,1);g.lineWidth=0.25;g.stroke();g.fillStyle='#d6cebc';g.fillRect(-2.9,-0.9,1.1,1.8);g.fillStyle='#2a2c30';g.fillRect(-3.8,-0.22,0.5,0.44);g.restore();});});
 function ikon(x,y,r,col,ch){g.fillStyle=col;g.strokeStyle='#fff';g.lineWidth=1.5;g.beginPath();g.arc(x,y,r,0,TAU);g.fill();g.stroke();g.fillStyle='#fff';g.font='bold '+Math.round(r*1.3)+'px sans-serif';g.textAlign='center';g.textBaseline='middle';g.fillText(ch,x,y+0.5);g.textBaseline='alphabetic';}
-HOOK.mini.push((P2,s)=>{const m=mg2;for(const h of U.heli){if(h.olu)continue;for(const q of[h.pist,[h.x,h.y]]){const[x,y]=P2(q[0],q[1]);if(x<-8||y<-8||x>s+8||y>s+8)continue;
-  m.fillStyle=q===h.pist?'#1f6fd1':'#ffc61a';m.strokeStyle='#fff';m.lineWidth=1.2;m.beginPath();m.arc(x,y,5.5,0,TAU);m.fill();m.stroke();m.fillStyle=q===h.pist?'#fff':'#111';m.font='bold 8px sans-serif';m.textAlign='center';m.fillText('H',x,y+3);if(Math.hypot(h.x-h.pist[0],h.y-h.pist[1])<4)break;}}
+HOOK.mini.push((P2,s)=>{const m=mg2;const px=player.car?player.car.x:player.x,py=player.car?player.car.y:player.y;let yk=null,yd=1e9;
+ for(const h of U.heli){const d=Math.hypot(h.pist[0]-px,h.pist[1]-py);if(d<yd){yd=d;yk=h;}}
+ if(yk){const[x,y]=P2(yk.pist[0],yk.pist[1]),c=s/2,dx=x-c,dy=y-c,l=Math.hypot(dx,dy),R=c-13;if(l>R){const ex=c+dx/l*R,ey=c+dy/l*R;
+  m.fillStyle='#1f6fd1';m.strokeStyle='#fff';m.lineWidth=1.5;m.beginPath();m.arc(ex,ey,7.5,0,TAU);m.fill();m.stroke();
+  const ua=Math.atan2(dy,dx);m.beginPath();m.moveTo(ex+Math.cos(ua)*11,ey+Math.sin(ua)*11);m.lineTo(ex+Math.cos(ua+0.5)*7.6,ey+Math.sin(ua+0.5)*7.6);m.lineTo(ex+Math.cos(ua-0.5)*7.6,ey+Math.sin(ua-0.5)*7.6);m.closePath();m.fill();
+  m.fillStyle='#fff';m.font='bold 10px sans-serif';m.textAlign='center';m.fillText('H',ex,ey+3.5);}}
+ for(const h of U.heli){if(h.olu)continue;for(const q of[h.pist,[h.x,h.y]]){const[x,y]=P2(q[0],q[1]);if(x<-8||y<-8||x>s+8||y>s+8)continue;
+  m.fillStyle=q===h.pist?'#1f6fd1':'#ffc61a';m.strokeStyle='#fff';m.lineWidth=1.2;m.beginPath();m.arc(x,y,7,0,TAU);m.fill();m.stroke();m.fillStyle=q===h.pist?'#fff':'#111';m.font='bold 10px sans-serif';m.textAlign='center';m.fillText('H',x,y+3.5);if(Math.hypot(h.x-h.pist[0],h.y-h.pist[1])<4)break;}}
  for(const b of U.tekne){const[x,y]=P2(b.x,b.y);if(x<-6||y<-6||x>s+6||y>s+6)continue;m.fillStyle='#41d0e8';m.strokeStyle='#fff';m.lineWidth=1;m.beginPath();m.arc(x,y,4,0,TAU);m.fill();m.stroke();}});
-HOOK.big.push((tp,sc)=>{for(const h of U.heli){const[x,y]=tp(h.pist[0],h.pist[1]);ikon(x,y,8,'#1f6fd1','H');
-  if(W>700){g.font='bold 11px sans-serif';g.textAlign='center';g.lineWidth=3;g.strokeStyle='rgba(0,0,0,0.85)';g.strokeText(h.ad,x,y+20);g.fillStyle='#9cc8ff';g.fillText(h.ad,x,y+20);}
+HOOK.big.push((tp,sc)=>{for(const h of U.heli){const[x,y]=tp(h.pist[0],h.pist[1]);
+  g.strokeStyle='rgba(255,210,60,0.9)';g.lineWidth=2.5;g.beginPath();g.arc(x,y,16,0,TAU);g.stroke();ikon(x,y,12,'#1f6fd1','H');
+  const ad=W>700?h.ad:h.ad.replace(' Helipisti','');g.font='bold '+(W>700?12:11)+'px sans-serif';g.textAlign='center';g.lineWidth=3;g.strokeStyle='rgba(0,0,0,0.85)';g.strokeText(ad,x,y+30);g.fillStyle='#bcdcff';g.fillText(ad,x,y+30);
   if(!h.olu&&Math.hypot(h.x-h.pist[0],h.y-h.pist[1])>8){const[a,b]=tp(h.x,h.y);ikon(a,b,6,'#ffc61a','H');}}
  for(const b of U.tekne){const[x,y]=tp(b.x,b.y);ikon(x,y,6,'#1aa7c4','⛵');}});
+
+// ---------------------------------------------------------------- adres arama: helikopter ve tekne
+const ARA=[{k:['helikopter','heli','helipist','helipisti','pist','helikopterpisti'],tur:'heli'},{k:['tekne','bot','surat','motor','deniz'],tur:'tekne'}];
+const _ara=window.searchAddr;
+window.searchAddr=function(q){const r=_ara(q);if(!U.kur)return r;const toks=trn(q).split(' ').filter(t=>t.length>=2);if(!toks.length)return r;
+ const px=player.car?player.car.x:player.x,py=player.car?player.car.y:player.y,ek=[];
+ for(const a of ARA){if(!toks.some(t=>a.k.some(w=>w.startsWith(t)&&(t.length>=3||w===t))))continue;
+  if(a.tur==='heli')for(const h of U.heli){ek.push({n:h.ad,kind:'Helikopter pisti',x:h.pist[0],y:h.pist[1]});
+    if(!h.olu&&Math.hypot(h.x-h.pist[0],h.y-h.pist[1])>8)ek.push({n:'Helikopter ('+h.ad.replace(' Helipisti','')+' pistinden)',kind:'Helikopter',x:h.x,y:h.y});}
+  else for(const b of U.tekne)ek.push({n:b.ad+' teknesi',kind:'Sürat teknesi',x:b.x,y:b.y});}
+ if(!ek.length)return r;for(const e of ek)e.d=Math.hypot(e.x-px,e.y-py);ek.sort((a,b)=>a.d-b.d);ek[0]={...ek[0],kind:ek[0].kind+' · EN YAKIN'};
+ return ek.concat(r).slice(0,8);};
 
 // ---------------------------------------------------------------- arayüz: durum satırı, düğmeler
 HOOK.overlay.push(()=>{if(!U.kur||MODE!=='world')return;const st=document.getElementById('status');if(!st)return;let html=null,e=null;
