@@ -140,6 +140,9 @@ body.ytchase #ytchase{opacity:1;visibility:visible;transform:none;transition:opa
 body.ytchase #card{opacity:0!important}
 .yt-head{display:flex;justify-content:space-between;align-items:baseline;gap:10px;padding:5px 10px 4px;font:700 12px "Trebuchet MS",sans-serif;color:#f4efe4}
 .yt-head b{font:400 15px Impact,"Arial Black",sans-serif;letter-spacing:1.5px;color:#e64a3c}
+.yt-head span{flex:1;text-align:right}
+.yt-close{flex:none;width:26px;height:26px;margin:-2px -4px -2px 0;border:0;border-radius:4px;background:rgba(255,255,255,.08);color:#f4efe4;font:700 14px "Trebuchet MS",sans-serif;cursor:pointer;line-height:26px;padding:0}
+.yt-close:hover,.yt-close:focus-visible{background:#e64a3c;color:#fff;outline:none}
 .yt-frame iframe{display:block;width:356px;height:200px;border:0}
 .yt-hint{display:none;padding:5px 10px;font:700 12px "Trebuchet MS",sans-serif;color:#ffd84a}
 #ytchase.blocked .yt-hint{display:block}
@@ -154,7 +157,7 @@ body.touch #ytchase{bottom:auto;top:150px;left:12px;width:204px}body.touch .yt-f
 <canvas id="mini" width="200" height="200"></canvas>
 <div id="hud"><div class="chip" id="hClock"></div><div class="chip" id="hMoney"></div><div class="chip" id="hDisc"></div><div class="chip" id="hHp"></div><div class="chip" id="hStars"></div></div>
 <div id="street"><b></b><span></span></div><div id="radio"></div>
-<div id="ytchase" role="region" aria-label="Kovalamaca müziği"><div class="yt-head"><b>KOVALAMACA</b><span>Stap – MEMUR</span></div><div class="yt-frame"></div><div class="yt-hint">Ses gelmiyorsa oynatıcıdaki ▶ düğmesine bas</div></div>
+<div id="ytchase" role="region" aria-label="Kovalamaca müziği"><div class="yt-head"><b>KOVALAMACA</b><span>Stap – MEMUR</span><button class="yt-close" type="button" title="Bu kovalamacada kapat" aria-label="Kovalamaca müziğini kapat">✕</button></div><div class="yt-frame"></div><div class="yt-hint">Ses gelmiyorsa oynatıcıdaki ▶ düğmesine bas</div></div>
 <div id="msearch"><input id="msin" type="text" placeholder="Adres ara: sokak, semt, cami, helikopter, tekne…" autocomplete="off" spellcheck="false"><div id="msres"></div></div>
 <div id="zone"></div>
 <div id="obj"></div>
@@ -1457,7 +1460,7 @@ function clearLine(x0,y0,x1,y1){const d=Math.hypot(x1-x0,y1-y0),n=Math.ceil(d/3)
 const mkCop=()=>({path:null,pi:0,rep:0,stuck:0,rev:0,los:false,losT:0,out:false});
 function copsNear(x,y,r){for(const c of cars)if(c.type==='police'&&!c.wreck&&c!==player.car&&Math.hypot(c.x-x,c.y-y)<r)return true;for(const p of peds)if(p.cop&&!p.down&&Math.hypot(p.x-x,p.y-y)<r)return true;return false;}
 function crime(lvl,msg,witness){if(MODE!=='world')return;if(mission.kind==='polis'&&player.car&&player.car.type==='police')return;hook('crime',lvl,msg);if(witness&&!copsNear(player.x,player.y,140))return;
- const b=Math.floor(wanted);wanted=Math.min(5,wanted+lvl);wantT=0;
+ const b=Math.floor(wanted);wanted=Math.min(5,wanted+lvl);wantT=0;chaseSeenT=T;
  if(Math.floor(wanted)>b){toast('🚨 '+msg+'  '+'★'.repeat(Math.floor(wanted)),'bad');tone([660,880],0.25,'square',0.05);}
  for(const c of cars)if(c.type==='police'&&c.ai&&!c.wreck&&Math.hypot(c.x-player.x,c.y-player.y)<260){c.ai=null;c.cop=mkCop();c.siren=true;}}
 function spawnCop(){for(let k=0;k<40;k++){const an=rnd()*TAU,r0=R(120,230),ni=nearNode(player.x+Math.cos(an)*r0,player.y+Math.sin(an)*r0);if(ni<0)continue;
@@ -1527,7 +1530,7 @@ function updateWanted(dt){
  for(const p of peds)if(p.cop&&Math.hypot(p.x-player.x,p.y-player.y)<30)seen=true;
  const W_=Math.floor(wanted);
  if(W_>0){
-  if(seen)wantT=0;else{wantT+=dt;if(wantT>16/PERK.cop){wantT=0;wanted=W_-1;toast(wanted>=1?'Polis izini kaybetmek üzere: '+'★'.repeat(Math.floor(wanted)):'✅ Polis izini kaybetti.','good');}}
+  if(seen){wantT=0;chaseSeenT=T;}else{wantT+=dt;if(wantT>16/PERK.cop){wantT=0;wanted=W_-1;toast(wanted>=1?'Polis izini kaybetmek üzere: '+'★'.repeat(Math.floor(wanted)):'✅ Polis izini kaybetti.','good');}}
   const want=[0,2,3,4,6,7][W_];if(chasing<want&&copSpawnT<=0){spawnCop();copSpawnT=(3.5-W_*0.4)*PERK.cop;}
   let near=false;
   if(!player.car&&!player.hidden){for(const p of peds)if(p.cop&&!p.down&&Math.hypot(p.x-player.x,p.y-player.y)<1.3)near=true;}
@@ -3015,10 +3018,14 @@ setInterval(()=>{const a=AC;if(!a||!RADIO.bus)return;const play=RADIO.st>=0&&pla
 // Dosya yoksa şarkı YouTube'un resmî oynatıcısıyla çalar; oynatıcı kovalamaca boyunca sol altta görünür kalır.
 const CHASE_SONG='Stap MEMUR Official Music Video.mp3';
 const CHASE_YT='oj32lX45B_4';
-const CHASE={on:false,vol:0,src:null,el:null,yt:null,ytReady:false,ytState:-1,ytTried:false,ytPending:false,onT:0};
+const CHASE={on:false,vol:0,src:null,el:null,yt:null,ytReady:false,ytState:-1,ytTried:false,ytPending:false,onT:0,offT:-1e9,kapali:false};
+let chaseSeenT=-1e9; // polisin oyuncuyu son gördüğü oyun zamanı (T)
+const CHASE_KAYIP=8;   // polis bu kadar saniye görmezse müzik kısılır (yıldızlar daha sonra düşer)
+const CHASE_SURDUR=45000; // kısılalı bu kadar ms olmadıysa şarkı baştan değil kaldığı yerden sürer
+document.querySelector('#ytchase .yt-close').addEventListener('click',e=>{e.stopPropagation();CHASE.kapali=true;CHASE.on=false;CHASE.vol=0;CHASE.offT=performance.now();toast('🔇 Kovalamaca müziği bu kovalamacada kapalı');});
 function chaseFile(){if(!CHASE.el){const a=new Audio();a.preload='auto';a.loop=true;a.volume=0;
   a.addEventListener('canplay',()=>{if(!CHASE.src)CHASE.src='file';},{once:true});
-  a.addEventListener('error',()=>{if(CHASE.src==='yt')return;CHASE.src='yt';CHASE.ytPending=CHASE.on;chaseYT();});
+  a.addEventListener('error',()=>{if(CHASE.src==='yt')return;CHASE.src='yt';CHASE.ytPending=CHASE.on?'bastan':false;chaseYT();});
   a.src=encodeURI(CHASE_SONG);CHASE.el=a;}return CHASE.el;}
 function chaseYT(){if(CHASE.ytTried)return;CHASE.ytTried=true;
  const ifr=document.createElement('iframe'),org=location.origin&&location.origin!=='null'?'&origin='+encodeURIComponent(location.origin):'';
@@ -3031,18 +3038,19 @@ function chaseYT(){if(CHASE.ytTried)return;CHASE.ytTried=true;
   const sc=document.createElement('script');sc.src='https://www.youtube.com/iframe_api';sc.onerror=()=>{CHASE.src='none';};document.head.appendChild(sc);}}
 function chaseSongPlaying(){return CHASE.on&&((CHASE.src==='file'&&CHASE.el&&!CHASE.el.paused)||(CHASE.src==='yt'&&CHASE.ytState===1));}
 setInterval(()=>{if(MODE==='world'&&!CHASE.el)chaseFile(); // dosya var mı diye erkenden yokla
- if(!CHASE.el)return;const want=Math.floor(wanted)>=1&&MODE!=='title'&&MODE!=='loading';
- if(want&&!CHASE.on){CHASE.on=true;CHASE.onT=performance.now();
-  if(CHASE.src!=='yt'){const a=CHASE.el;if(a.paused){if(CHASE.vol<0.02)a.currentTime=0;const pr=a.play();if(pr&&pr.catch)pr.catch(()=>{});}}
-  else if(CHASE.vol<0.02||CHASE.ytState!==1)CHASE.ytPending=true;}
- if(!want)CHASE.on=false;
+ if(!CHASE.el)return;if(Math.floor(wanted)<1)CHASE.kapali=false; // kovalamaca tamamen bitince kapatma da sıfırlanır
+ const want=Math.floor(wanted)>=1&&T-chaseSeenT<CHASE_KAYIP&&!CHASE.kapali&&MODE!=='title'&&MODE!=='loading';
+ if(want&&!CHASE.on){CHASE.on=true;CHASE.onT=performance.now();const bastan=CHASE.vol<0.02&&performance.now()-CHASE.offT>CHASE_SURDUR;
+  if(CHASE.src!=='yt'){const a=CHASE.el;if(a.paused){if(bastan)a.currentTime=0;const pr=a.play();if(pr&&pr.catch)pr.catch(()=>{});}}
+  else if(CHASE.vol<0.02||CHASE.ytState!==1)CHASE.ytPending=bastan?'bastan':'surdur';}
+ if(!want&&CHASE.on){CHASE.on=false;CHASE.offT=performance.now();}
  const inMenu=MODE==='screen'&&!!scrEl.dataset.menu,tgt=CHASE.on&&!inMenu?0.9:0,rate=CHASE.on?0.12:0.022; // hızlı gir, ~2,5 sn'de kısıl
  CHASE.vol+=clamp(tgt-CHASE.vol,-rate,rate);
  if(CHASE.src==='file'){const a=CHASE.el;a.volume=clamp(CHASE.vol,0,1);if(!CHASE.on&&CHASE.vol<=0.001&&!a.paused)a.pause();}
  else if(CHASE.src==='yt'&&CHASE.ytReady){const y=CHASE.yt;y.setVolume(Math.round(clamp(CHASE.vol,0,1)*100));
-  if(CHASE.on&&CHASE.ytPending){CHASE.ytPending=false;y.seekTo(0,true);y.unMute();y.playVideo();}
+  if(CHASE.on&&CHASE.ytPending){if(CHASE.ytPending!=='surdur')y.seekTo(0,true);CHASE.ytPending=false;y.unMute();y.playVideo();}
   if(!CHASE.on&&CHASE.vol<=0.001&&(CHASE.ytState===1||CHASE.ytState===3))y.pauseVideo();}
- const show=CHASE.src==='yt'&&(CHASE.on||CHASE.vol>0.001||CHASE.ytState===1);document.body.classList.toggle('ytchase',show);
+ const show=CHASE.src==='yt'&&!inMenu&&!CHASE.kapali&&(CHASE.on||CHASE.vol>0.001||CHASE.ytState===1);document.body.classList.toggle('ytchase',show);
  $('ytchase').classList.toggle('blocked',show&&CHASE.on&&CHASE.ytState!==1&&performance.now()-CHASE.onT>2500);},100);
 
 // =============================================================== başlatma
