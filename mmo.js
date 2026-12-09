@@ -152,7 +152,7 @@ body.fight #xpf,body.cine #xpf{display:none}
 .it button.y{background:#ffd84a;color:#141b21}
 .bag{display:grid;grid-template-columns:repeat(auto-fill,minmax(132px,1fr));gap:6px;max-height:44vh;overflow:auto;padding-right:2px}
 `;document.head.appendChild(st);
- const h=document.createElement('div');h.className='chip';h.id='hLvl';h.title='Karakter (I)';$('hud').prepend(h);h.addEventListener('click',()=>{if(MODE==='world')openMenu('karakter');});
+ const h=document.createElement('div');h.className='chip';h.id='hLvl';h.title='Karakter (I)';$('hud').prepend(h);h.addEventListener('click',()=>{if(MODE==='world'){if(window.ENVANTER)ENVANTER.ac();else openMenu('karakter');}});
  const r=document.createElement('div');r.className='chip';r.id='hRisk';$('hud').appendChild(r);
  const f=document.createElement('div');f.id='xpf';document.body.appendChild(f);})();
 function hudRpg(){const r=rpg(),h=$('hLvl'),rk=$('hRisk');if(!h)return;const p=Math.round(r.xp/xpNeed(r.lvl)*100);
@@ -191,7 +191,7 @@ function useItem(i){const r=rpg(),it=r.inv[i];if(!it)return false;const T=ITEMS[
  player.hp=Math.min(PERK.hp,player.hp+T.use);if(--it.q<=0)r.inv.splice(i,1);dqAdd('heal');save();tone([520,780],0.15,'sine',0.05);toast(T.n+' iyi geldi: can '+Math.round(player.hp)+'/'+PERK.hp,'good');return true;}
 ACTS.rpgUse=b=>{if(useItem(+b.dataset.i))openMenu('karakter');};
 ACTS.rpgDrop=b=>{const r=rpg(),i=+b.dataset.i,it=r.inv[i];if(!it)return;if(it.sid){toast('Hesap eşyası atılamaz: Kapalıçarşı’da esnafa sat ya da pazara koy.','bad');return;}if(it.r>0&&!confirm(RAR[it.r].n+' eşya '+itemName(it)+' atılsın mı? Geri gelmez.'))return;r.inv.splice(i,1);save();openMenu('karakter');};
-HOOK.key.push(code=>{if(code==='KeyI')openMenu('karakter');if(code==='KeyG')quickHeal();});
+HOOK.key.push(code=>{if(code==='KeyI'){if(window.ENVANTER)ENVANTER.ac();else openMenu('karakter');}if(code==='KeyG')quickHeal();});
 // G: çantadaki en küçük yiyecekle can doldur
 function quickHeal(){const r=rpg();if(player.hp>=PERK.hp-0.5){toast('Canın dolu.');return;}const miss=PERK.hp-player.hp;
  const f=r.inv.map((it,i)=>[it,i]).filter(([it])=>ITEMS[it.k].use).sort((a,b)=>Math.abs(ITEMS[a[0].k].use-miss)-Math.abs(ITEMS[b[0].k].use-miss))[0];
