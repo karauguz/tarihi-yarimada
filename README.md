@@ -80,6 +80,16 @@ Taşınan mal HUD'da çip olarak görünür. Sıradaki adım: gerçek haftanın 
 
 Bu sistemler `mmo.js`'dedir ve çevrimdışı da çalışır; ilerleme kayda (`state.rpg`) yazılır.
 
+## Sokak yarışı
+
+- **Parkurlar:** **Sahil Yolu** (Kennedy Caddesi, Ahırkapı → Yenikapı, 2,2 km) ve **Haliç** (Eminönü → Unkapanı → Balat, 2 km). Haritada 🏁 ile görünür. Menüdeki **YARIŞ** sekmesi ızgarayı işaretler, rekorları gösterir.
+- **Katılmak:** Google ile giriş yap, arabayla başlangıç kapısının arkasındaki ızgaraya gel ve dur. İkinci oyuncu gelince sunucu kalkışı 12 sn sonraya kurar (en çok 8 kişi). Son 9 sn'de herkes ızgara yerine dizilir; üç nazar ışığı sırayla kırmızı yanar, yeşilde **BAS GAZA!**
+- **Parkur kapanır:** kalkış kurulduğundan yarış bitene dek trafik parkura girmez, yayalar yola inmez, yan sokaklara bariyer dizilir. Yarışmayan oyuncu kalkışa 3 sn kala yoldan dışarı itilir.
+- **Yarış:** üstte sıra, süre, rakip farkı ve sıradaki kontrol noktasının yönü; solda sıralama. Kontrol noktaları sırayla geçilmeli. Arabadan 8 sn'den uzun inen ya da parkurdan uzaklaşan DNF olur; oyundan çıkan da.
+- **Bitiş:** süre sunucunun saatiyle ölçülür. Birinci ₺1000 (her fazla rakip için +₺250), ikinci ₺400, üçüncü ₺150 alır. Yarış herkes bitirince ya da ilk bitirenden 60 sn sonra kapanır.
+- **Skorbord:** başlangıç ve bitiş kapısının yanındaki ampullü panoda parkurun en iyi 10 süresi ve son yarışın sonucu yazar; süreler sunucuda kalıcıdır.
+- Kurallar `supabase/migrations/20261209120000_sokak_yarisi.sql`'de, istemci `yaris.js`'de. Sunucusuz denemek için adrese `?yaris=deneme` ekle: yerel taklit ve bir rakip bot ("Kartal Cemil") kullanılır.
+
 ## Kontroller
 
 | Tuş | İş |
@@ -148,6 +158,8 @@ Dokunmatik ekranlarda ekran düğmeleri otomatik çıkar. Silah varken **SİLAH*
 
 **Yol payı** (`yolpayi.js`): Şehirdeki hiçbir bina ve ağaç yola girmez. Her binanın çokgeni yol şeritlerine (araç yolunda kaldırımla birlikte yarım genişlik + 0,4 m, kapalı yolda yarım genişlik, patikada 1,5 m) göre kırpılır. Önce köşeler 0,75 m aralıkla sıklaştırılıp yoldan dışarı itilir. Sonuç geçersizse 0,25-0,5 m'lik ızgarada yol kapsülleri silinip kalan alan yeniden çokgene çevrilir. Yol binayı ikiye bölüyorsa parçalar ayrı bina olur. 12 m²'den küçük kalan artıklar ve tümüyle yolda kalan binalar konmaz. Binanın içinden geçen geçitler (çizgisi en az 3 m içeride kalan yollar) kırpılmaz. Köprüler hesaba girmez. Camilerin tahmini minare yerleri yola düşerse camiye doğru çekilir. Sokak ağaçları kaldırım kenarına itilir, yürünemeyen yere düşerse konmaz; parklardaki ağaç ve çalılar yola taşmaz. Kuleye bakan caddeler kendi gerçek genişliklerini (`pay`) verebilir. Yüklemede ≈0,7 sn sürer (36 bin bina: 21 bini kırpılır, ≈380'i kalkar).
 
+**Ayasofya ve Kız Kulesi** (`simgeler.js`): Sketchfab'dan CC BY 4.0 lisansıyla alınmış hazır modeller (`tools/blender/simgeler.py` ile `assets/simgeler/`e çevrilir; kaynak ve atıf: `assets/simgeler/KAYNAK.md`). Ayasofya, OSM'den kurulan cami kütlesinin yerine çizilir: kubbe çapı 31 m, tepesi 52,7 m, dört minare modeldeki yerlerinde; güneydoğu minaresinin alt kısmı tuğla. Kaydın parçaları modelin ölçülerine çekilir (alt dam 22,5 m, üst dam 38,6 m, kubbe, minareler), böylece çatıya çıkma ve tırmanma modele uyar; minarelerin çarpışması da modeldeki yerlerine taşınır. Gece aşağıdan sıcak ışıkla aydınlanır. Kız Kulesi'nin gerçek yeri haritanın doğu sınırının ≈1,2 km dışında, denizde: tekne ve helikopter oraya gidemez, sis de 1 km'de kapanır. Bu yüzden uzak manzara olarak çizilir: model kameradan bakış doğrultusunda 900 m'ye çekilip aynı oranda küçültülür, ekranda gerçek yerinde ve gerçek boyunda görünür. Sis yerine elle pus verilir, çevresinde puslu bir su halkası vardır; gece pencereleri ve gövdesi yanar. Sarayburnu, Eminönü ve Galata kıyısından Boğaz'ın ağzında görünür.
+
 **Helikopter ve tekneler** (`ulasim.js`):
 - **Üç helikopter pisti:** Eminönü (oyunun başladığı Yeni Cami'nin karşısında, sahilde), Yenikapı ve Sarayburnu. Büyük haritada sarı halkalı mavi **H** ve adıyla görünür; mini haritada en yakın pist ekran dışındaysa kenarda okla gösterilir. Haritadaki adres aramasına "helikopter" (ya da "heli", "pist") yazınca pistler yakından uzağa sıralanır, en yakını işaretlidir; seçince mor rota oraya çizilir. "tekne" yazınca da en yakın tekne bulunur. Yanına gidip <kbd>E</kbd> ile bin. Pervane birkaç saniyede ısınır, sonra <kbd>Space</kbd> ile kalkarsın. <kbd>W</kbd>/<kbd>S</kbd> ileri-geri, <kbd>A</kbd>/<kbd>D</kbd> dön, <kbd>Shift</kbd> alçal; azami ≈180 km/s, 260 m irtifa. Yere ya da bir çatıya konup <kbd>E</kbd> ile inersin (çatıdaysan binanın dibine inersin). Binaya hızlı çarpmak hasar verir. Hasar havada biterse kuyruk rotoru gider: helikopter kendi çevresinde dönerek, alev ve duman içinde düşer (bu sırada <kbd>E</kbd> ile paraşütle atlayabilirsin). Karaya çakılırsa patlar ve parçalara ayrılır: gövde, kuyruk, pervane, kızaklar ayrı ayrı savrulur, sekip yerde yanar, 35 sn sonra kaybolur. Denize düşen ya da suya konan helikopter birkaç saniye yüzer, ağır üstü yüzünden yan yatıp batar; içindeysen kapıdan yüzerek çıkarsın. 40 sn sonra pistinde yenisi durur. Uzakta bırakılan helikopter sen 700 m'den uzaklaşınca pistine döner.
 - **Kıyıda park halinde 14 tekne ve 5 jet ski** (haritada turkuaz): sürat teknesi (≈110 km/s) ya da balıkçı kayığı (≈45 km/s, ağır döner). Eminönü (iki tane), Sirkeci, Sarayburnu, Karaköy, Ahırkapı, Kadırga, Kumkapı (iki tane), Yenikapı, Samatya, Unkapanı, Fener ve Balat. Jet ski (≈85 km/s) çabuk hızlanır, keskin döner ve virajda belirgin yatar, arkasında köpük izi bırakır; üstünde oturarak gidonu tutarsın. Eminönü, Karaköy, Ahırkapı, Kumkapı ve Yenikapı sahillerinde bekler, aramada "jet" yazınca en yakını bulunur. Rıhtımdan ya da yüzerek yanaşıp <kbd>E</kbd> ile bin: <kbd>W</kbd> gaz, <kbd>S</kbd> geri, <kbd>A</kbd>/<kbd>D</kbd> dümen, <kbd>Space</kbd> fren. Köprülerin altından geçer, köprü ayaklarına, karaya ve vapurlara çarpar. Kıyıya yanaşıp inersin; açıkta inersen denize atlarsın.
@@ -166,6 +178,10 @@ Dokunmatik ekranlarda ekran düğmeleri otomatik çıkar. Silah varken **SİLAH*
 **Sokak donatısı** (`donati.js`): şehre kurallarla 11 bin donatı konur. Ana caddelerde çift kollu gri lamba, öteki yollarda ve yaya yollarında kıvrık kollu fenerli dökme lamba; yaya yollarında ve meydanlarda bank, çöp kutusu, meydan kenarında baba sırası, meydanlarda ve simge yapıların önünde simit arabası, camilerin önünde çini çeşme; ana caddede büfe ve otobüs durağı, mahalle sokaklarında çöp konteyneri. Cephelerde de klima, dükkân katında çizgili tente, düz çatıda uydu çanağı, eski semtlerde (Fatih, Fener, Balat) pastel ahşap cumba var. 15 low-poly model (toplam 1726 üçgen) `tools/blender/donati.py` ile Blender'da kurulur ve tek bir Higgsfield doku atlasını (`assets/donati.jpg`) paylaşır. Her model türü tek bir InstancedMesh'tir ve yalnız oyuncunun çevresi doldurulur (masaüstünde 150 m, mobilde 90 m; lambalar 240/150 m). Gece lamba camları yanar, etrafında hale, altında yerde ışık havuzu olur. Gerçek ışık kaynağı kullanılmaz. Büyük donatılar çarpışır.
 
 **Zemin malzemeleri** (`zemin.js`): zemin döşemesinin tuvali (metre başına 4 piksel) renk haritası olarak kalır; üstüne altı gerçek malzeme dokusu bindirilir: asfalt, kilit taşı kaldırım, Arnavut kaldırımı, çim, meydan taşı ve beton. Her döşeme için metre başına 2 piksellik iki ağırlık haritası hangi noktada hangi malzemenin olduğunu söyler. Shader dokuyu dünya koordinatıyla tekrarlar, ışık-gölgesini ve kısmen kendi rengini katar; uzakta doku söner (masaüstünde 150 m, mobilde 75 m). Dokular Higgsfield'da (GPT Image 2.6) üretilip `tools/zemin/dikissiz.ps1` ile dikişsiz hale getirildi ve 512 piksele indirildi (`assets/zemin/`).
+
+**Yol boyası** (`yolcizgi.js`): kenar çizgisi, kesik orta çizgi, yaya geçidi ve dur çizgisi artık zemin tuvaline çizilmiyor. Tuval metre başına 4 piksel olduğu için 24 cm'lik çizgi tek piksele düşüyor, yakından bulanık ve çift görünüyordu. Bunun yerine her zemin döşemesine, zeminin 3,5 cm üstünde ince şeritlerden tek bir mesh eklenir (döşeme başına tek çizim çağrısı). Şeritler Higgsfield'da (GPT Image 2.6, 2 kare, 14 kredi) üretilen yol boyası fotoğraflarıyla kaplanır: biri hafif aşınmış çizgi, biri tekerlek izli zebra boyası. `tools/zemin/cizgi.ps1` asfaltı saydam yapar, çizgiyi uzunlamasına dikişsiz hale getirir ve ikisini `assets/zemin/cizgi.png` atlasına (1024×256) dizer. Kenar çizgisi kavşakta öteki yolun asfaltı içinde kesilir; orta çizgi 3 m çizgi, 4 m boşluk. Bir kavşağa iki yol parçasından yaklaşınca üst üste düşen ikinci zebra atlanır. 2D haritada çizgiler yine tuvalden çizilir (`LAYERS` içinde `boya3` işaretli katmanlar). Yollar, değdikleri ilk döşeme kurulurken işlenir; döşeme başına hazırlık en çok ~16 ms.
+
+![Yol boyası: önce ve sonra](docs/yol-cizgileri.jpg)
 
 **Ağaçlar** (`agaclar.js`): eski düz renkli top ağaçların yerine İstanbul türleri geldi: çınar, ıhlamur, at kestanesi, erguvan, fıstık çamı ve servi; çalılar şimşir. Tür bağlamdan seçilir: mezarlıkta servi; cami çevresinde çınar ve servi; sokakta çınar, ıhlamur ve kestane (döşeli zeminde dibine dökme demir ağaç ızgarası); parkta hepsi, kıyıya yakın parklarda fıstık çamı ağırlıklı. Modeller `tools/blender/agaclar.py` ile Blender'da yakın (400–690 üçgen) ve uzak (~30 üçgen) iki ayrıntı düzeyinde kurulur ve tek bir Higgsfield atlasını (`assets/agaclar.jpg`: yaprak, kabuk, ızgara) paylaşır. Atlas hücreleri dikişsizdir; shader yaprağı hücre içinde 5 kez tekrarlar. Her tür ve ayrıntı düzeyi tek InstancedMesh'tir. Yakın model 110 m'ye (mobilde 60 m), uzak model 560 m'ye (mobilde 320 m) kadar çizilir. Taçlar rüzgârda hafifçe salınır.
 
@@ -202,10 +218,12 @@ Dokunmatik ekranlarda ekran düğmeleri otomatik çıkar. Silah varken **SİLAH*
 | `eminonu.js` | Eminönü meydanı: Yeni Cami (seki, merdivenler, avlu, şadırvan, kubbe sistemi, minareler), içinden yürünen Mısır Çarşısı, Turhan Hatice Sultan Türbesi, güvercin sürüleri, tezgâhlar; eski harita kayıtlarını gizleme ve çarpışmayı yenileme |
 | `yolpayi.js` | Binaları ve ağaçları yoldan çıkarır: çokgen kırpma, ızgara yedeği, bölünen binalar, geçitler, minare yeri, ağaç itme |
 | `assets/topo/yukseklik.js`, `tools/topo/yukseklik.mjs` | Gerçek zemin yüksekliği (GEDTM30, CC BY 4.0) ve onu üreten betik |
+| `simgeler.js` | Hazır simge modelleri: Ayasofya (OSM kütlesinin yerine) ve uzak manzara olarak Kız Kulesi |
 | `agircekim.js` | Silahla zıplayınca ağır çekim, devrilerek düşme, kafadan vuruş sahnesi (kamera, kan, bantlar) |
 | `yumruk.js` | Sokakta yumruk (sol tık / F): isabet, yere serme ve savrulma, tepkiler, yumruk klibi ve boks duruşu |
 | `sinema.js` | Galata Köprüsü seyir sahnesi: park yeri, 2 dakikalık zaman çizelgesi, kamera çekimleri (`camera3` sarılır), kamp sandalyesi, sarma, çay bardağı ve duman, iskelet duruşları (`kemikYon`), altyazılar, sinema bantlı arayüz |
 | `kopruler.js` | Galata ve Atatürk köprüleri yükseltilmiş güverte olarak (ortada 12 m, iki kıyıdan rampa; ayaklar, korkuluklar, fener direkleri, kirişler); yolun haritadaki boyası suya çevrilir, `hAt` güverte yüksekliğini verir |
+| `yaris.js` | Çevrimiçi sokak yarışı: parkurlar, lobi, geri sayım, parkuru trafiğe kapatma, yarış HUD'u, sonuç kartı, kapılardaki 3D skorbordlar |
 | `isiklar.js` | Trafik ışıkları: OSM'deki gerçek konumlar (veri `tools/isiklar.py` ile yazılır), kavşak fazları, trafiğin kırmızıda durması, 2D ve 3D çizim |
 | `dovus.js` | Dövüş ekranının görselleri: karakter tiplerinin salon dövüş oyunu tarzında 2D sprite'ları (12 kare), gerçekçi İstanbul sahneleri, HUD'da yüz portresi; yüklenmeyen görselin yerine eski çizim (bkz. `docs/dovus.md`) |
 | `assets/ui/` | Arayüz görselleri: logo, kapak, yükleme sahneleri, simgeler (Higgsfield · GPT Image 2.6, Nano Banana 2.1) |
@@ -214,6 +232,8 @@ Dokunmatik ekranlarda ekran düğmeleri otomatik çıkar. Silah varken **SİLAH*
 | `assets/binalar/` | Bina cephe atlası (15 tip, 16 karo) ve gece camları: Higgsfield → `tools/binalar/cephe_atlas.ps1` (bkz. `docs/binalar.md`) |
 | `zemin.js` | Zemin malzemeleri: döşeme başına ağırlık haritası, dünya koordinatıyla tekrarlanan dokular (shader), uzakta sönme |
 | `assets/zemin/` | Zemin dokuları (asfalt, kilit, arnavut, cim, tas, beton): Higgsfield → `tools/zemin/dikissiz.ps1` |
+| `yolcizgi.js` | Yol boyası: kenar ve orta çizgi, yaya geçidi, dur çizgisi; zemin döşemesine bağlı dokulu şeritler |
+| `assets/zemin/cizgi.png` | Yol boyası atlası (üst yarı çizgi, alt yarı zebra): Higgsfield → `tools/zemin/cizgi.ps1` |
 | `suspansiyon.js` | Oyuncu arabasının süspansiyonu: Rapier ray-cast araç denetleyicisi, çevredeki zemin ağı, eylemsizlik yatışı |
 | `agaclar.js` | İstanbul ağaçları: türü bağlamdan seçme, iki ayrıntı düzeyi, tür başına tek InstancedMesh, rüzgâr |
 | `assets/agaclar.json`, `assets/agaclar.jpg` | Ağaç modelleri (`tools/blender/agaclar.py`) ve ortak doku atlası (Higgsfield → `tools/zemin/dikissiz.ps1 -Izgara 4`) |
@@ -225,7 +245,7 @@ Dokunmatik ekranlarda ekran düğmeleri otomatik çıkar. Silah varken **SİLAH*
 | `data.js` | Harita verisi (`window.MAPDATA`) — `tools/build_map.py` ile üretilir |
 | `tools/build_map.py` | OSM ham verisini `data.js`'e çeviren betik |
 | `osm_raw/q_*.txt` | Ham veriyi indirmek için Overpass sorguları |
-| `tests/duman.spec.js`, `playwright.config.js` | Tarayıcıda duman testi (bkz. Testler) |
+| `tests/duman.spec.js`, `tests/yaris.spec.js`, `playwright.config.js` | Tarayıcıda duman ve yarış testi (bkz. Testler) |
 | `tools/test/` | Testlerin statik sunucusu ve söz dizimi denetimi |
 | `.github/workflows/test.yml` | Her PR'da testleri çalıştıran GitHub Actions iş akışı |
 
@@ -296,6 +316,7 @@ Her PR'da GitHub Actions iki denetim çalıştırır (`.github/workflows/test.ym
   - Oyuncu araca biniyor.
 
   Sayfada tek bir JavaScript hatası çıkarsa test kalır. Testler kayıt yazmaz.
+- **Yarış testi** (`tests/yaris.spec.js`): oyunu `?yaris=deneme` ile açar. Parkurların kurulduğunu, ızgarada duran oyuncunun yazıldığını, bot gelince geri sayımın başladığını, parkurun trafiğe kapandığını ve parkuru sürüp bitirenin birinci olup ödül aldığını dener. Geri sayım gerçek saatle işlediği için ~20 sn bekler; başsız tarayıcıda çizim döngüsü durdurulur, oyunu test ilerletir.
 
 Yerelde çalıştırmak için (Node 22 gerekir):
 
@@ -312,5 +333,7 @@ Duman testi yaklaşık bir dakika sürer; çoğu oyunun yüklenmesidir. Yeni bir
 Harita verisi © [OpenStreetMap katkıcıları](https://www.openstreetmap.org/copyright), [ODbL](https://opendatacommons.org/licenses/odbl/) lisansıyla. `data.js` bu veriden türetilmiştir ve aynı lisansla paylaşılmalıdır; oyundaki "© OpenStreetMap katkıcıları" yazısını kaldırmayın.
 
 Zemin yüksekliği: Ho, Y. ve Hengl, T. (2025), *GEDTM30: Global Ensemble Digital Terrain Model at 30 m*, OpenGeoHub, [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Örneklenip desimetreye yuvarlandı.
+
+Hazır 3B modeller ([CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)): "Hagia Sophia", [Iron Furkan 7](https://sketchfab.com/firkancelebi) ([kaynak](https://sketchfab.com/3d-models/hagia-sophia-63d3b49f01be4f4995cc08b7f8b66ada)); "Maiden's Tower", [Erbay Çelik](https://sketchfab.com/erbaycelik) ([kaynak](https://sketchfab.com/3d-models/maidens-tower-37f24564b1c446e7b2e99d5ae635ceda)). Modeller kırpılıp boyanarak değiştirildi (ayrıntı: `assets/simgeler/KAYNAK.md`); başlık ekranındaki atıf satırını kaldırmayın.
 
 Araç ve marka adları kurmacadır (Porşa, Ferrara, Lambordana…). Radyodaki müzikler oyun içinde anlık üretilir, hazır şarkı kullanılmaz.
