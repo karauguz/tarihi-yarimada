@@ -166,7 +166,7 @@ body.touch #ytchase{bottom:auto;top:150px;left:12px;width:204px}body.touch .yt-f
 <h3>İSTANBULMACA</h3>
 <kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> / oklar: yürü · sür &nbsp;<kbd>Shift</kbd> koş<br>
 <kbd>E</kbd> araca bin / in · <b style="color:#ffd84a">!</b> işaretli kişiyle konuş &nbsp;<kbd>Space</kbd> el freni &nbsp;<kbd>Q</kbd> korna &nbsp;<kbd>R</kbd>/<kbd>Y</kbd> radyo<br>
-<kbd>F</kbd> yakındaki adamla kavga et &nbsp;<kbd>O</kbd> sohbet &nbsp;<kbd>Esc</kbd> menü<br><kbd>I</kbd> karakter &amp; eşyalar &nbsp;<kbd>G</kbd> yiyecekle can doldur<br><kbd>1</kbd>–<kbd>4</kbd> tabanca / M16 / bomba / RPG · sol tık ateş · cephane sınırsız<br><kbd>Space</kbd> zıpla · <kbd>E</kbd> helikoptere / tekneye bin (helikopter: <kbd>Space</kbd> yüksel, <kbd>Shift</kbd> alçal; havadayken <kbd>E</kbd> paraşütle atla)<br>kıyıdan denize yürü: yüz · açıkta tekneden in: denize atla<br>fare: bak · <kbd>Esc</kbd> imleci bırak, tıkla: geri al<br><span style="color:#ff8c1e">⚠ Riskli semtlerde çeteler saldırır; geceleri daha sert. Yen, deneyim ve eşya topla.</span><br>
+<kbd>F</kbd> yakındaki adamla kavga et &nbsp;<kbd>O</kbd> sohbet &nbsp;<kbd>Esc</kbd> menü<br><kbd>I</kbd> karakter &amp; eşyalar &nbsp;<kbd>G</kbd> yiyecekle can doldur<br><kbd>1</kbd>–<kbd>4</kbd> tabanca / M16 / bomba / RPG · sol tık ateş · cephane sınırsız<br><kbd>Space</kbd> zıpla · <kbd>E</kbd> helikoptere / tekneye / jet skiye bin (helikopter: <kbd>Space</kbd> yüksel, <kbd>Shift</kbd> alçal; havadayken <kbd>E</kbd> paraşütle atla; paraşütte fareyle de dönersin)<br>kıyıdan denize yürü: yüz · köprü korkuluğuna yürü: denize atla · açıkta tekneden in: denize atla<br>fare: bak · <kbd>Esc</kbd> imleci bırak, tıkla: geri al<br><span style="color:#ff8c1e">⚠ Riskli semtlerde çeteler saldırır; geceleri daha sert. Yen, deneyim ve eşya topla.</span><br>
 <span style="color:#ff5c8a">★ pembe yıldızlı kişiler hikâyeyi ilerletir: yanına git, <kbd>E</kbd> ile konuş.</span><br>
 <kbd>T</kbd> iş al: taksi · polis aracı · otobüs · Kurye Merkezi<br>
 <kbd>M</kbd> harita: tıkla → hedef + rota &nbsp;<kbd>C</kbd> görünüm: 3D / 2D · fareyle sürükle: kamerayı çevir<br><kbd>N</kbd> saati 1 saat ileri al<br>
@@ -1482,7 +1482,7 @@ const CTRL=`<div class="row"><span>Yürü / sür</span><span>W A S D · oklar ·
 <div class="row"><span>Koş</span><span>Shift</span></div><div class="row"><span>Araca bin / in</span><span>E · BİN</span></div>
 <div class="row"><span>El freni · korna</span><span>Space · Q</span></div><div class="row"><span>Radyo (araçta, istasyon değiştir)</span><span>R · Y · RADYO yazısına tıkla</span></div><div class="row"><span>Kavga başlat</span><span>F · KAVGA</span></div>
 <div class="row"><span>İş al (taksi / polis aracı / otobüs / kurye)</span><span>T · GÖREV</span></div><div class="row"><span>İnsanlarla konuş (sarı ! işaretli · hikâye için pembe ★)</span><span>E · KONUŞ</span></div><div class="row"><span>Konuşmada ilerle · atla</span><span>E · Enter · Space · dokun / Esc</span></div><div class="row"><span>Polis aracında siren</span><span>Q · KORNA</span></div><div class="row"><span>Harita: tıkla = hedef koy / kaldır, tekerlek = yakınlaştır, sürükle = kaydır</span><span>M · HARİTA</span></div><div class="row"><span>Görünüm: 3D üçüncü şahıs / 2D takip / 2D üstten</span><span>C · KAMERA</span></div><div class="row"><span>3D'de kamerayı çevir</span><span>fareyle sürükle · ekranın sağında parmakla sürükle</span></div><div class="row"><span>Saat +1</span><span>N</span></div>
-<div class="row"><span>Karakter: seviye, stat puanı, eşyalar, itibar</span><span>I · SV çipine tıkla</span></div><div class="row"><span>Çantadaki yiyecekle can doldur</span><span>G</span></div><div class="row"><span>Tabanca / M16 / el bombası / RPG çek, kaldır · ateş (cephane sınırsız)</span><span>1–4 · sol tık</span></div><div class="row"><span>Zıpla (yayayken)</span><span>Space · ZIPLA</span></div><div class="row"><span>Helikoptere / tekneye bin, in</span><span>E · BİN</span></div><div class="row"><span>Helikopter: ileri-geri, dön · yüksel · alçal</span><span>W/S, A/D · Space · Shift</span></div><div class="row"><span>Tekne: gaz, geri, dümen · fren</span><span>W, S, A/D · Space</span></div><div class="row"><span>Havadaki helikopterden paraşütle atla · paraşütü aç</span><span>E · ATLA · Space / AÇ</span></div><div class="row"><span>Paraşüt: dön · fren · ön askı · flare</span><span>A/D · S · W · Space</span></div><div class="row"><span>Yüz (kıyıdan denize yürü) · hızlı · tekneye bin</span><span>W, A/D · Shift · E</span></div><div class="row"><span>Kamera fareyi izler · imleci bırak / geri al</span><span>fare · Esc / tıkla</span></div><div class="row"><span>Sohbet (Google ile giriş yapınca)</span><span>O · SOHBET</span></div><div class="row"><span>Menü / duraklat</span><span>Esc · P · MENÜ</span></div>
+<div class="row"><span>Karakter: seviye, stat puanı, eşyalar, itibar</span><span>I · SV çipine tıkla</span></div><div class="row"><span>Çantadaki yiyecekle can doldur</span><span>G</span></div><div class="row"><span>Tabanca / M16 / el bombası / RPG çek, kaldır · ateş (cephane sınırsız)</span><span>1–4 · sol tık</span></div><div class="row"><span>Zıpla (yayayken)</span><span>Space · ZIPLA</span></div><div class="row"><span>Helikoptere / tekneye / jet skiye bin, in</span><span>E · BİN</span></div><div class="row"><span>Helikopter: ileri-geri, dön · yüksel · alçal</span><span>W/S, A/D · Space · Shift</span></div><div class="row"><span>Tekne: gaz, geri, dümen · fren</span><span>W, S, A/D · Space</span></div><div class="row"><span>Havadaki helikopterden paraşütle atla · paraşütü aç</span><span>E · ATLA · Space / AÇ</span></div><div class="row"><span>Paraşüt: dön · fren · ön askı · flare</span><span>A/D ya da fare · S · W · Space</span></div><div class="row"><span>Yüz (kıyıdan denize yürü, köprüden atla) · hızlı · tekneye bin</span><span>W, A/D · Shift · E</span></div><div class="row"><span>Kamera fareyi izler · imleci bırak / geri al</span><span>fare · Esc / tıkla</span></div><div class="row"><span>Sohbet (Google ile giriş yapınca)</span><span>O · SOHBET</span></div><div class="row"><span>Menü / duraklat</span><span>Esc · P · MENÜ</span></div>
 <div class="row"><span><b>Dövüşte</b> hareket</span><span>A / D · ← → · joystick</span></div>
 <div class="row"><span>Yumruk (3'lü seri = aparkat)</span><span>J · Z · YUMRUK</span></div><div class="row"><span>Tekme</span><span>K · X · TEKME</span></div>
 <div class="row"><span>Blok (basılı tut)</span><span>L · Shift · S · BLOK</span></div><div class="row"><span>Geri kaç</span><span>Space · KAÇ</span></div>`;
@@ -2317,7 +2317,8 @@ const FARE={
  iste(){if(!FARE.uygun()||FARE.kilit())return;try{const r=cv.requestPointerLock();if(r&&r.catch)r.catch(()=>{});}catch(e){}}};
 window.FARE=FARE; // silahlar.js nişangâhı ekranın ortasına alır
 document.addEventListener('mousemove',e=>{if(!FARE.kilit())return;const dx=e.movementX||0,dy=e.movementY||0;if(Math.abs(dx)>250||Math.abs(dy)>250)return; // kilit anındaki sıçrama
- const k=0.0026;if(player.car||(window.ULASIM&&ULASIM.aktif())){cam3.uYaw+=dx*k;cam3.uPitch=clamp(cam3.uPitch+dy*k*0.8,-0.22,0.9);cam3.uT=1.5;}
+ const k=0.0026;if(player.car||(window.ULASIM&&ULASIM.aktif())){if(!(window.ULASIM&&ULASIM.U&&ULASIM.U.arac&&ULASIM.U.arac.tur==='parasut'))cam3.uYaw+=dx*k;   // paraşütte fare sağa-sola dönüş ipini çeker (ulasim.js)
+ cam3.uPitch=clamp(cam3.uPitch+dy*k*0.8,-0.22,0.9);cam3.uT=1.5;}
  else{cam3.yaw+=dx*k;cam3.mP=clamp(cam3.mP+dy*k*0.8,-0.45,0.75);}});
 function V3(){return !!(R3&&state.view==='3d');}
 function rgb3(c,k=1){return new THREE.Color(Math.min(255,c[0]*k)/255,Math.min(255,c[1]*k)/255,Math.min(255,c[2]*k)/255);}
@@ -2388,8 +2389,13 @@ function buildHG(){const S=HG.S,w=Math.ceil(WX/S)+2,h=Math.ceil(WY/S)+2;HG.w=w;H
  const A=new Float32Array(w*h);for(let j=0;j<h;j++)for(let i=0;i<w;i++){const k=j*w+i,d=D[k];if(!d){A[k]=0;continue;}const t=Math.min(1,d/260),ss=t*t*(3-2*t);A[k]=0.5+(hillH(i*S,j*S)-0.5)*ss;}
  // biraz yumuşat
  const B=new Float32Array(A);for(let j=1;j<h-1;j++)for(let i=1;i<w-1;i++){const k=j*w+i;if(!D[k])continue;B[k]=(A[k]*4+A[k-1]+A[k+1]+A[k-w]+A[k+w])/8;}
+ // suya bitişik kara hücreleri 0: yoksa ara değerleme kıyıdaki suyu 0,5 m'ye kadar kaldırır, tekne gövdeleri ve yüzenler zeminin altında kalır
+ for(let k=0;k<w*h;k++)if(D[k]&&D[k]<S*1.5)B[k]=0;
  HG.a=B;}
-function hAt(x,y){if(!R3||!TOPO3)return 0;if(!HG.a)buildHG();const S=HG.S,fx=clamp(x/S,0,HG.w-1.001),fy=clamp(y/S,0,HG.h-1.001),i=fx|0,j=fy|0,u=fx-i,v=fy-j,w=HG.w,a=HG.a,k=j*w+i;
+// hAt0: yalnız arazi (zemin döşemesi bununla kurulur). hAt: arazi + köprü güvertesi (kopruler.js KOPRUH'u kurar)
+let KOPRUH=null;
+function hAt(x,y){const h=hAt0(x,y);return KOPRUH?KOPRUH(x,y,h):h;}
+function hAt0(x,y){if(!R3||!TOPO3)return 0;if(!HG.a)buildHG();const S=HG.S,fx=clamp(x/S,0,HG.w-1.001),fy=clamp(y/S,0,HG.h-1.001),i=fx|0,j=fy|0,u=fx-i,v=fy-j,w=HG.w,a=HG.a,k=j*w+i;
  return (a[k]*(1-u)+a[k+1]*u)*(1-v)+(a[k+w]*(1-u)+a[k+w+1]*u)*v;}
 let TOPO3=true;
 // eğim: nesneyi yokuşa yatır (yerel +x ileri)
@@ -2420,10 +2426,11 @@ function buildGround(i,j){const S=TS*GPX,c=document.createElement('canvas');c.wi
  x.lineCap='round';x.lineJoin='round';const t=TILES[j*TW+i];
  for(const L of LAYERS){const p=t[L.key];if(!p)continue;if(L.kind==='fill'){x.fillStyle=L.col;x.fill(p);}else if(L.kind==='patfill'){x.fillStyle=desen(x,L.col);x.fill(p);}
   else{x.strokeStyle=L.kind==='pat'?desen(x,L.col):L.col;x.lineWidth=L.w;x.setLineDash(L.dash||[]);x.stroke(p);x.setLineDash([]);}}
+ if(window.KOPRU)KOPRU.suBoya(x);
  x.strokeStyle='#6f6552';x.lineWidth=1.2;x.stroke(LANDPATH);
  if(t.arrows){x.fillStyle='rgba(255,255,255,0.35)';x.beginPath();for(const a of t.arrows){const cc=Math.cos(a[2]),ss=Math.sin(a[2]);x.moveTo(a[0]+cc*1.3,a[1]+ss*1.3);x.lineTo(a[0]-cc*0.7-ss*0.7,a[1]-ss*0.7+cc*0.7);x.lineTo(a[0]-cc*0.7+ss*0.7,a[1]-ss*0.7-cc*0.7);x.closePath();}x.fill();}
  const tex=new THREE.CanvasTexture(c);tex.anisotropy=R3.maxAniso;
- const NS=32,geo=new THREE.PlaneGeometry(TS,TS,NS,NS).rotateX(-Math.PI/2),pa=geo.attributes.position;for(let k=0;k<pa.count;k++){const gx=pa.getX(k)+i*TS+TS/2,gz=pa.getZ(k)+j*TS+TS/2;pa.setY(k,hAt(gx,gz));}geo.computeVertexNormals();
+ const NS=32,geo=new THREE.PlaneGeometry(TS,TS,NS,NS).rotateX(-Math.PI/2),pa=geo.attributes.position;for(let k=0;k<pa.count;k++){const gx=pa.getX(k)+i*TS+TS/2,gz=pa.getZ(k)+j*TS+TS/2;pa.setY(k,hAt0(gx,gz));}geo.computeVertexNormals();
  const m=new THREE.Mesh(geo,new THREE.MeshLambertMaterial({map:tex,color:0xd0d0d0}));m.position.set(i*TS+TS/2,0,j*TS+TS/2);m.receiveShadow=true;
  R3.scene.add(m);return m;}
 
@@ -2603,7 +2610,7 @@ function sync3(){const sc=R3.scene,used=new Set(),G=R3.G,pc=player.car,px=pc?pc.
  // vapur / gemi / tramvay
  if(!R3.boats){R3.boats=[];const mkBoat=(L,Wd,col,top)=>{const gr=new THREE.Group();const h=new THREE.Mesh(G.box,mat3(col));h.scale.set(L,3,Wd);h.position.y=1.5;gr.add(h);
    const d=new THREE.Mesh(G.box,mat3(top));d.scale.set(L*0.66,3,Wd*0.86);d.position.set(-1,4.5,0);gr.add(d);const b=new THREE.Mesh(G.box,mat3(top));b.scale.set(L*0.3,2.5,Wd*0.7);b.position.set(3,7.2,0);gr.add(b);
-   const ch=new THREE.Mesh(G.cyl,mat3([30,30,30]));ch.scale.set(1.5,5,1.5);ch.position.set(-6,8.5,0);gr.add(ch);gr.traverse(m=>{if(m.isMesh)m.castShadow=true;});sc.add(gr);return gr;};
+   const ch=new THREE.Mesh(G.cyl,mat3([30,30,30]));ch.scale.set(1.5,3.2,1.5);ch.position.set(-6,7.6,0);gr.add(ch);gr.traverse(m=>{if(m.isMesh)m.castShadow=true;});sc.add(gr);return gr;};
   for(const f of ferries)R3.boats.push([f,mkBoat(f.L,f.W,[40,44,52],[240,238,230])]);for(const s of ships)R3.boats.push([s,mkBoat(s.L,s.W,[150,40,36],[236,236,230])]);}
  for(const[f,o]of R3.boats){o.position.set(f.x,0,f.y);o.rotation.y=-f.a;}
  if(tram){if(!R3.tram){R3.tram=new THREE.Group();for(const k of[-1,0,1]){const b=new THREE.Mesh(G.box,mat3([236,236,236]));b.scale.set(11.4,3.2,2.65);b.position.set(k*11.6,1.9,0);b.castShadow=true;R3.tram.add(b);
@@ -2649,8 +2656,8 @@ function camera3(dt){const pc=player.car,cam=R3.camera,U3=!pc&&!fightIntro&&!!(w
  // kamera ile hedef arasında bina varsa yaklaş
  let dd=dist;const fx=Math.cos(yaw),fy=Math.sin(yaw);if(!U3)for(let s=1.5;s<dist;s+=0.7){const x=tx-fx*s,y=ty-fy*s;if(!walk(x,y)||pushCircle(x,y,0.25).some(v=>v)){const hh=Math.sin(pt)*s+lookH;if(hh<14){dd=Math.max(2.2,s-0.6);break;}}}
  cam3.d=(cam3.d??dd);cam3.d+=(dd-cam3.d)*Math.min(1,dt*(dd<cam3.d?12:2));
- const gh=hAt(tx,ty);cam3.gh=(cam3.gh??gh);cam3.gh+=(gh-cam3.gh)*Math.min(1,dt*8);lookH+=cam3.gh;
- const cx=tx-fx*cam3.d*Math.cos(pt),cy=ty-fy*cam3.d*Math.cos(pt),cz=Math.max(lookH+cam3.d*Math.sin(pt)+0.6,hAt(cx,cy)+1.2);
+ const HF=U3&&ULASIM.denizde&&ULASIM.denizde()?hAt0:hAt,gh=HF(tx,ty);cam3.gh=(cam3.gh??gh);cam3.gh+=(gh-cam3.gh)*Math.min(1,dt*8);lookH+=cam3.gh;
+ const cx=tx-fx*cam3.d*Math.cos(pt),cy=ty-fy*cam3.d*Math.cos(pt),cz=Math.max(lookH+cam3.d*Math.sin(pt)+0.6,HF(cx,cy)+1.2);
  const shx=shake?(Math.random()-0.5)*shake*0.5:0,shz=shake?(Math.random()-0.5)*shake*0.5:0;
  // omuz kamerası: silah eldeyken ve imleç kilitliyken kamera sağ omzun arkasına yaklaşır, bakış ekranın ortasından ileri gider (nişangâh orada)
  const aimOn=!pc&&!fightIntro&&FARE.kilit()&&!!(window.SILAH&&SILAH.aktif());cam3.aK+=((aimOn?1:0)-cam3.aK)*Math.min(1,dt*7);
@@ -2956,5 +2963,6 @@ setTimeout(()=>{try{init();}catch(e){document.getElementById('loading').innerHTM
 <script src="silahlar.js" charset="utf-8"></script>
 <script src="ulasim.js" charset="utf-8"></script>
 <script src="isiklar.js" charset="utf-8"></script>
+<script src="kopruler.js" charset="utf-8"></script>
 </body>
 </html>
