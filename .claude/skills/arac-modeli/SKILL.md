@@ -82,6 +82,7 @@ Kontrol listesi:
 - Gece far ve stop yanıyor mu?
 - Tekerlek kendi merkezinde dönüyor mu (yalpalamıyor mu)? Jant boyanmıyor mu?
 - Tekerleğin arkasında eski lastikten kalma ikinci bir halka görünüyor mu? Görünüyorsa `TEKER_K`'yı büyüt.
+- Cam ve iç mekân (`carMesh(c).userData.yakin(true)` ile yakın sürümü zorla): yalnız camlar mı saydam, içeride koltuklar ve sürücü görünüyor mu, kapı panelleri ya da halı gövdeden taşıyor mu? Cam bandını görmek için cam malzemesini geçici olarak pembe yapıp yandan bak. Kemer yanlışsa `KEMER`, cam tavana taşıyorsa `CAM_UST`, camlar açık gri kalıyorsa `CAM_ESIK`; koltuk kaplaması `KOLTUK` (bkz. `docs/araclar.md`, "İç mekân ve şeffaf cam").
 
 **Oyun içi kare:** Panel gizliyken döngü durur. `update(0.05)` ve `render3d(0.05)` fonksiyonlarını elle çağırarak trafiği doldur, sonra kamerayı bir arabanın önüne koy.
 
