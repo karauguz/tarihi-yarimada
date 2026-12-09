@@ -69,6 +69,16 @@ Oyun yayında: <https://karauguz.github.io/tarihi-yarimada/>
 
 Bu sistemler `mmo.js`'dedir ve çevrimdışı da çalışır; ilerleme kayda (`state.rpg`) yazılır.
 
+## Sokak yarışı
+
+- **Parkurlar:** **Sahil Yolu** (Kennedy Caddesi, Ahırkapı → Yenikapı, 2,2 km) ve **Haliç** (Eminönü → Unkapanı → Balat, 2 km). Haritada 🏁 ile görünür. Menüdeki **YARIŞ** sekmesi ızgarayı işaretler, rekorları gösterir.
+- **Katılmak:** Google ile giriş yap, arabayla başlangıç kapısının arkasındaki ızgaraya gel ve dur. İkinci oyuncu gelince sunucu kalkışı 12 sn sonraya kurar (en çok 8 kişi). Son 9 sn'de herkes ızgara yerine dizilir; üç nazar ışığı sırayla kırmızı yanar, yeşilde **BAS GAZA!**
+- **Parkur kapanır:** kalkış kurulduğundan yarış bitene dek trafik parkura girmez, yayalar yola inmez, yan sokaklara bariyer dizilir. Yarışmayan oyuncu kalkışa 3 sn kala yoldan dışarı itilir.
+- **Yarış:** üstte sıra, süre, rakip farkı ve sıradaki kontrol noktasının yönü; solda sıralama. Kontrol noktaları sırayla geçilmeli. Arabadan 8 sn'den uzun inen ya da parkurdan uzaklaşan DNF olur; oyundan çıkan da.
+- **Bitiş:** süre sunucunun saatiyle ölçülür. Birinci ₺1000 (her fazla rakip için +₺250), ikinci ₺400, üçüncü ₺150 alır. Yarış herkes bitirince ya da ilk bitirenden 60 sn sonra kapanır.
+- **Skorbord:** başlangıç ve bitiş kapısının yanındaki ampullü panoda parkurun en iyi 10 süresi ve son yarışın sonucu yazar; süreler sunucuda kalıcıdır.
+- Kurallar `supabase/migrations/20261209120000_sokak_yarisi.sql`'de, istemci `yaris.js`'de. Sunucusuz denemek için adrese `?yaris=deneme` ekle: yerel taklit ve bir rakip bot ("Kartal Cemil") kullanılır.
+
 ## Kontroller
 
 | Tuş | İş |
@@ -193,6 +203,7 @@ Dokunmatik ekranlarda ekran düğmeleri otomatik çıkar. Silah varken **SİLAH*
 | `yumruk.js` | Sokakta yumruk (sol tık / F): isabet, yere serme ve savrulma, tepkiler, yumruk klibi ve boks duruşu |
 | `sinema.js` | Galata Köprüsü seyir sahnesi: park yeri, 2 dakikalık zaman çizelgesi, kamera çekimleri (`camera3` sarılır), kamp sandalyesi, sarma, çay bardağı ve duman, iskelet duruşları (`kemikYon`), altyazılar, sinema bantlı arayüz |
 | `kopruler.js` | Galata ve Atatürk köprüleri yükseltilmiş güverte olarak (ortada 12 m, iki kıyıdan rampa; ayaklar, korkuluklar, fener direkleri, kirişler); yolun haritadaki boyası suya çevrilir, `hAt` güverte yüksekliğini verir |
+| `yaris.js` | Çevrimiçi sokak yarışı: parkurlar, lobi, geri sayım, parkuru trafiğe kapatma, yarış HUD'u, sonuç kartı, kapılardaki 3D skorbordlar |
 | `isiklar.js` | Trafik ışıkları: OSM'deki gerçek konumlar (veri `tools/isiklar.py` ile yazılır), kavşak fazları, trafiğin kırmızıda durması, 2D ve 3D çizim |
 | `dovus.js` | Dövüş ekranının görselleri: karakter tiplerinin salon dövüş oyunu tarzında 2D sprite'ları (12 kare), gerçekçi İstanbul sahneleri, HUD'da yüz portresi; yüklenmeyen görselin yerine eski çizim (bkz. `docs/dovus.md`) |
 | `assets/ui/` | Arayüz görselleri: logo, kapak, yükleme sahneleri, simgeler (Higgsfield · GPT Image 2.6, Nano Banana 2.1) |
@@ -212,7 +223,7 @@ Dokunmatik ekranlarda ekran düğmeleri otomatik çıkar. Silah varken **SİLAH*
 | `data.js` | Harita verisi (`window.MAPDATA`) — `tools/build_map.py` ile üretilir |
 | `tools/build_map.py` | OSM ham verisini `data.js`'e çeviren betik |
 | `osm_raw/q_*.txt` | Ham veriyi indirmek için Overpass sorguları |
-| `tests/duman.spec.js`, `playwright.config.js` | Tarayıcıda duman testi (bkz. Testler) |
+| `tests/duman.spec.js`, `tests/yaris.spec.js`, `playwright.config.js` | Tarayıcıda duman ve yarış testi (bkz. Testler) |
 | `tools/test/` | Testlerin statik sunucusu ve söz dizimi denetimi |
 | `.github/workflows/test.yml` | Her PR'da testleri çalıştıran GitHub Actions iş akışı |
 
@@ -283,6 +294,7 @@ Her PR'da GitHub Actions iki denetim çalıştırır (`.github/workflows/test.ym
   - Oyuncu araca biniyor.
 
   Sayfada tek bir JavaScript hatası çıkarsa test kalır. Testler kayıt yazmaz.
+- **Yarış testi** (`tests/yaris.spec.js`): oyunu `?yaris=deneme` ile açar. Parkurların kurulduğunu, ızgarada duran oyuncunun yazıldığını, bot gelince geri sayımın başladığını, parkurun trafiğe kapandığını ve parkuru sürüp bitirenin birinci olup ödül aldığını dener. Geri sayım gerçek saatle işlediği için ~20 sn bekler; başsız tarayıcıda çizim döngüsü durdurulur, oyunu test ilerletir.
 
 Yerelde çalıştırmak için (Node 22 gerekir):
 
