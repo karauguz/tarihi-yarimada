@@ -50,7 +50,7 @@ function kur(){
   // ana caddede belli aralıkla çöp kutusu
   if(c<=3&&L>40)for(let s=25,i=0;s<L-10;s+=85,i++){const p=kenar(P,s,i%2?-1:1,w,0.5);if(p&&!yakin('cop',p.x,p.y,50))ekle('cop',p.x,p.y,p.a);}});
  // yaya yolları: fener, bank, çöp kutusu
- for(const r of ROADS){if(r.c!==8||!r.pts||r.pts.length<2)continue;const P=mkPath(r.pts),L=P.len,w=RW[r.c]/2;if(L<10)continue;
+ for(const r of ROADS){if(r.c!==8||r.gd||!r.pts||r.pts.length<2)continue;const P=mkPath(r.pts),L=P.len,w=RW[r.c]/2;if(L<10)continue;   // r.gd: Galip Dede kendi fenerlerini koyar (galipdede.js)
   for(let s=8,i=0;s<L-4;s+=22,i++){const p=kenar(P,s,i%2?1:-1,w,-0.6);if(p&&!yakin('fener',p.x,p.y,13)){ekle('fener',p.x,p.y,p.a);cember(p.x,p.y,0.16);}}
   for(let s=18,i=0;s<L-8;s+=48,i++){const p=kenar(P,s,i%2?-1:1,w,-0.4);if(!p||yakin('bank',p.x,p.y,24))continue;ekle('bank',p.x,p.y,p.a);
    const ox=Math.cos(p.a)*1.4,oy=-Math.sin(p.a)*1.4;if(bosYer(p.x+ox,p.y+oy))ekle('cop',p.x+ox,p.y+oy,p.a);}}
@@ -80,7 +80,7 @@ const PASTEL=[[0.98,0.86,0.55],[0.96,0.72,0.66],[0.7,0.88,0.78],[0.93,0.78,0.52]
 function cephe(k){if(CEP.has(k))return CEP.get(k);const list=R3.bt[k],out=[];CEP.set(k,out);if(!list)return out;
  for(const r of list){if(window.GALATA&&GALATA.gizle&&GALATA.gizle(r))continue;
   const bx=(r.x0+r.x1)/2,by=(r.y0+r.y1)/2,bh=binaH(r);
-  for(const p of r.parts){if(p.t!=='box'||p.z0)continue;const c=p.c,n=c.length,H=p.h;if(n>40||H<5||H>34)continue;
+  for(const p of r.parts){if(p.t!=='box'||p.z0||p.gd)continue;const c=p.c,n=c.length,H=p.h;if(n>40||H<5||H>34)continue;
    const zs=p.shop&&H>6?3.6:0;let run=0;const eski=ESKI(bx,by);
    for(let i=0;i<n;i++){const a=c[i],b=c[(i+1)%n],L=Math.hypot(b[0]-a[0],b[1]-a[1]);const r0=run;run+=L;if(L<2.4)continue;
     const nx=p.nr[i*2],ny=p.nr[i*2+1],ux=(b[0]-a[0])/L,uy=(b[1]-a[1])/L,yaw=Math.atan2(nx,ny),hh=hs(a[0],a[1],i);

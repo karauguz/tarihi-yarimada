@@ -2394,9 +2394,10 @@ function init3d(){if(!HAS3D)return;
 
 
 // ---------------- topoğrafya: yedi tepe + Galata yamacı (yaklaşık gerçek yükseklikler, metre)
+// Galata sırtının tepesi Tünel'de: Galip Dede Caddesi Tünel'den (≈64 m) Galata Kulesi'ne (≈39 m; kulenin kaidesi ≈35 m) iner.
 const HILLS=[[41.0082,28.9795,36,330],[41.0088,28.9712,50,300],[41.0128,28.9632,60,380],[41.0162,28.9640,56,260],
  [41.0192,28.9495,66,420],[41.0262,28.9482,70,360],[41.0308,28.9350,78,520],[41.0055,28.9345,62,560],[41.0130,28.9230,64,700],
- [41.0262,28.9758,58,330],[41.0322,28.9715,72,420],[41.0345,28.9620,48,400]].map(h=>{const[x,y]=P(h[0],h[1]);return[x,y,h[2],h[3]];});
+ [41.0285,28.9745,58,300],[41.0322,28.9715,72,420],[41.0345,28.9620,48,400]].map(h=>{const[x,y]=P(h[0],h[1]);return[x,y,h[2],h[3]];});
 const HG={S:16,w:0,h:0,a:null};
 function hillH(x,y){let s=0;for(const[hx,hy,hh,r]of HILLS){const d2=((x-hx)**2+(y-hy)**2)/(r*r);if(d2<9)s+=(hh*Math.exp(-d2*0.5))**3;}return 10+Math.cbrt(s)*0.86;}
 function buildHG(){const S=HG.S,w=Math.ceil(WX/S)+2,h=Math.ceil(WY/S)+2;HG.w=w;HG.h=h;
@@ -3001,6 +3002,7 @@ setTimeout(()=>{try{init();}catch(e){document.getElementById('loading').innerHTM
 <script src="barikat.js" charset="utf-8"></script>
 <script src="makineli.js" charset="utf-8"></script>
 <script src="galata.js" charset="utf-8"></script>
+<script src="galipdede.js" charset="utf-8"></script>
 <script src="donati.js" charset="utf-8"></script>
 <script src="zemin.js" charset="utf-8"></script>
 <script src="agaclar.js" charset="utf-8"></script>
