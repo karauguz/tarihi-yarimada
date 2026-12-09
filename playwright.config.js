@@ -3,7 +3,7 @@ const { defineConfig } = require('@playwright/test');
 const PORT = 8799;
 module.exports = defineConfig({
   testDir: 'tests',
-  timeout: 120000,
+  timeout: 300000,                 // oyun büyüdükçe CI makinesinde yükleme 2 dakikayı aşabiliyor (beforeAll da bu sınırı kullanır)
   expect: { timeout: 60000 },
   retries: process.env.CI ? 1 : 0,
   workers: 1,
