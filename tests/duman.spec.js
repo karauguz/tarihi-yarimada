@@ -162,7 +162,10 @@ test('keskin nişancı: 5 tuşu, sağ tık 8× dürbün, insana isabette mermi k
   expect(n.hassas).toBe(1);
   expect(n.sahne, 'sinematik bitmeli').toBe(false);
   // araç çarpan yaya düşme klibini oynar
-  // tek adımda: arada trafik ya da yapay zekâ yayaya dokunamasın (yaya hareketsiz, oyuncu modeli zaten yüklü)
+  // oyuncu modeli yavaş makinede geç yüklenebilir: önce yüklenmesini bekle
+  await page.evaluate(() => KARAKTER.yukle('oyuncu'));
+  await page.waitForFunction(() => !!KARAKTER.modeller.oyuncu, null, { timeout: 120000 });
+  // tek adımda: arada trafik ya da yapay zekâ yayaya dokunamasın (yaya hareketsiz)
   const ez = await page.evaluate(() => {
     const p = mkPed(player.x + 3, player.y + 3); p.kt = 'oyuncu'; p.keep = true; p.v = 0; p.t = 99; window.__ezik = p;
     render3d(0.033);
