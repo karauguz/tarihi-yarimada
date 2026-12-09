@@ -1,0 +1,111 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>İstanbulmaca · Harita sınırları</title>
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+<link rel="stylesheet" href="https://unpkg.com/@geoman-io/leaflet-geoman-free@2.17.0/dist/leaflet-geoman.css">
+<style>
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;font:14px/1.45 "Trebuchet MS",system-ui,sans-serif;background:#12161c;color:#e8e8e8}
+#app{display:grid;grid-template-columns:340px 1fr;height:100%}
+#side{overflow:auto;padding:14px 14px 30px;border-right:1px solid #2a313b}
+#map{height:100%}
+h1{font-size:19px;margin:0 0 4px;color:#ffd84a}
+.sub{color:#9aa4b0;font-size:12.5px;margin-bottom:12px}
+.tot{background:#1c222b;border-radius:8px;padding:10px 12px;margin-bottom:12px}
+.tot b{color:#ffd84a;font-size:17px}
+.grp{font-size:12px;color:#9aa4b0;margin:14px 0 6px;text-transform:none}
+.row{display:flex;gap:8px;align-items:flex-start;padding:7px 8px;border-radius:7px;cursor:pointer}
+.row:hover,.row.sel{background:#232b36}
+.row input{margin-top:3px;accent-color:#ffd84a}
+.sw{width:12px;height:12px;border-radius:3px;margin-top:4px;flex:none}
+.nm{flex:1}
+.nm small{display:block;color:#9aa4b0;font-size:12px}
+.btns{display:flex;flex-wrap:wrap;gap:6px;margin:12px 0}
+button{background:#2a3340;color:#fff;border:1px solid #3a4656;border-radius:7px;padding:8px 11px;font:inherit;cursor:pointer}
+button:hover{background:#34404f}
+button.on{background:#ffd84a;color:#111;border-color:#ffd84a}
+.help{font-size:12.5px;color:#aab3be;background:#1a2029;border-radius:8px;padding:10px 12px}
+.help b{color:#fff}
+#msg{position:fixed;left:50%;bottom:18px;transform:translateX(-50%);background:#ffd84a;color:#111;padding:8px 14px;border-radius:8px;font-weight:700;display:none;z-index:999}
+.lbl{background:rgba(18,22,28,.82);color:#fff;border:0;border-radius:5px;padding:2px 6px;font:700 11px "Trebuchet MS",sans-serif;box-shadow:none;white-space:nowrap}
+.lbl:before{display:none}
+@media(max-width:760px){#app{grid-template-columns:1fr;grid-template-rows:46% 54%}#side{order:2;border-right:0;border-top:1px solid #2a313b}}
+</style>
+</head>
+<body>
+<div id="app">
+ <aside id="side">
+  <h1>Harita sınırları</h1>
+  <div class="sub">Taslak · eklenecek bölgeleri burada kesinleştiriyoruz. Oyunda henüz hiçbir şey değişmedi.</div>
+  <div class="tot" id="tot"></div>
+  <div class="btns">
+   <button id="bEdit">✏️ Sınırları düzenle</button>
+   <button id="bCopy">📋 JSON'u kopyala</button>
+   <button id="bReset">↺ Taslağa dön</button>
+  </div>
+  <div id="list"></div>
+  <div class="help" style="margin-top:14px">
+   <b>Nasıl düzenlenir?</b><br>
+   "Sınırları düzenle"ye bas, köşe noktalarını sürükle. İki köşe arasındaki soluk noktayı sürükleyince yeni köşe eklenir, köşeye sağ tıklayınca silinir.<br>
+   <b>Şeritler</b> (kesikli) bir yolun iki yanından şerit kadar alanı kapsar: yolun çizgisini düzenle.<br>
+   Kutucuğu kaldırırsan bölge hariç tutulur. Değişiklikler bu tarayıcıda otomatik saklanır.
+  </div>
+ </aside>
+ <div id="map"></div>
+</div>
+<div id="msg"></div>
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script src="https://unpkg.com/@geoman-io/leaflet-geoman-free@2.17.0/dist/leaflet-geoman.min.js"></script>
+<script>
+{
+const KX=84020,KY=111320,ANAH='istanbulmaca-bolgeler-v1';
+const RENK={avrupa:'#ff8a3d',anadolu:'#3dbbff',iki:'#c58cff',mevcut:'#9aa4b0',vapur:'#ffffff'};
+const YAKA={avrupa:'Avrupa yakası',anadolu:'Anadolu yakası',iki:'İki yakayı bağlayan',vapur:'Vapur hatları'};
+let D=null,editing=false,selId=null;const L_={};
+const map=L.map('map',{zoomControl:true}).setView([41.075,29.02],12);
+L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:'© OpenStreetMap katkıcıları'}).addTo(map);
+const msg=t=>{const m=document.getElementById('msg');m.textContent=t;m.style.display='block';clearTimeout(msg.t);msg.t=setTimeout(()=>m.style.display='none',1800);};
+const xy=p=>[p[1]*KX,-p[0]*KY];
+function polyArea(c){let s=0;for(let i=0;i<c.length;i++){const a=xy(c[i]),b=xy(c[(i+1)%c.length]);s+=a[0]*b[1]-b[0]*a[1];}return Math.abs(s)/2/1e6;}
+function lineLen(c){let s=0;for(let i=1;i<c.length;i++){const a=xy(c[i-1]),b=xy(c[i]);s+=Math.hypot(b[0]-a[0],b[1]-a[1]);}return s;}
+// şerit: çizginin iki yanına genislik/2 kaydırılmış çokgen
+function buffer(c,w){const h=w/2,P=c.map(xy),Lf=[],Rt=[];
+ for(let i=0;i<P.length;i++){const a=P[Math.max(0,i-1)],b=P[Math.min(P.length-1,i+1)];let dx=b[0]-a[0],dy=b[1]-a[1];const l=Math.hypot(dx,dy)||1;dx/=l;dy/=l;
+  Lf.push([P[i][0]-dy*h,P[i][1]+dx*h]);Rt.push([P[i][0]+dy*h,P[i][1]-dx*h]);}
+ return Lf.concat(Rt.reverse()).map(p=>[-p[1]/KY,p[0]/KX]);}
+const area=b=>b.tur==='alan'?polyArea(b.koordinatlar):b.tur==='serit'?lineLen(b.cizgi)*b.genislik/1e6:0;
+const col=b=>b.mevcut?RENK.mevcut:b.tur==='vapur'?RENK.vapur:RENK[b.yaka]||'#fff';
+function save(){try{localStorage.setItem(ANAH,JSON.stringify(D));}catch(e){}}
+function draw(b){const o=L_[b.id];if(o){o.layers.forEach(l=>map.removeLayer(l));}const ls=[],c=col(b),on=b.dahil!==false;
+ if(b.tur==='alan'){const p=L.polygon(b.koordinatlar,{color:c,weight:2,fillOpacity:on?(b.mevcut?0.12:0.22):0.03,dashArray:on?null:'4 6',opacity:on?1:0.5});p.bindTooltip(b.ad,{className:'lbl',sticky:true});ls.push(p);p.on('pm:edit',()=>{b.koordinatlar=p.getLatLngs()[0].map(q=>[+q.lat.toFixed(5),+q.lng.toFixed(5)]);save();list();});
+  if(b.mevcut)p.options.pmIgnore=true;}
+ else if(b.tur==='serit'){const z=L.polygon(buffer(b.cizgi,b.genislik),{color:c,weight:1,fillOpacity:on?0.2:0.03,dashArray:'5 5',opacity:on?0.9:0.4,pmIgnore:true});z.bindTooltip(b.ad+' · '+b.genislik+' m şerit',{className:'lbl',sticky:true});
+  const ln=L.polyline(b.cizgi,{color:c,weight:3,opacity:on?1:0.5});ln.bindTooltip(b.ad,{className:'lbl',sticky:true});ln.on('pm:edit',()=>{b.cizgi=ln.getLatLngs().map(q=>[+q.lat.toFixed(5),+q.lng.toFixed(5)]);z.setLatLngs(buffer(b.cizgi,b.genislik));save();list();});ls.push(z,ln);}
+ else{const ln=L.polyline(b.cizgi,{color:c,weight:2,dashArray:'2 7',opacity:on?0.9:0.35});ln.bindTooltip(b.ad,{className:'lbl',sticky:true});ln.on('pm:edit',()=>{b.cizgi=ln.getLatLngs().map(q=>[+q.lat.toFixed(5),+q.lng.toFixed(5)]);save();});ls.push(ln);}
+ ls.forEach(l=>{l.addTo(map);l.on('click',()=>select(b.id,false));});L_[b.id]={layers:ls};}
+function select(id,fly){selId=id;document.querySelectorAll('.row').forEach(r=>r.classList.toggle('sel',r.dataset.id===id));if(fly){const ls=L_[id].layers;map.fitBounds(L.featureGroup(ls).getBounds(),{padding:[40,40],maxZoom:15});}}
+function list(){const el=document.getElementById('list');const groups={};for(const b of D.bolgeler){const k=b.mevcut?'mevcut':b.tur==='vapur'?'vapur':b.yaka;(groups[k]||(groups[k]=[])).push(b);}
+ let h='';for(const k of['mevcut','avrupa','iki','anadolu','vapur']){if(!groups[k])continue;h+='<div class="grp">'+(k==='mevcut'?'Şu an oyunda':YAKA[k])+'</div>';
+  for(const b of groups[k]){const a=area(b);h+='<div class="row'+(b.id===selId?' sel':'')+'" data-id="'+b.id+'">'+(b.mevcut?'<span style="width:13px"></span>':'<input type="checkbox" '+(b.dahil!==false?'checked':'')+'>')+'<span class="sw" style="background:'+col(b)+'"></span><span class="nm">'+b.ad+'<small>'+(b.tur==='vapur'?'deniz hattı · '+(lineLen(b.cizgi)/1000).toFixed(1)+' km':(b.tur==='serit'?'şerit · '+(lineLen(b.cizgi)/1000).toFixed(1)+' km × '+b.genislik+' m · ':'')+'≈ '+a.toFixed(1)+' km²')+'</small></span></div>';}}
+ el.innerHTML=h;
+ el.querySelectorAll('.row').forEach(r=>{r.onclick=e=>{const b=D.bolgeler.find(q=>q.id===r.dataset.id);if(e.target.tagName==='INPUT'){b.dahil=e.target.checked;draw(b);if(editing)setEdit(true);save();list();return;}select(b.id,true);};});
+ const cur=D.bolgeler.filter(b=>b.mevcut).reduce((s,b)=>s+area(b),0),neu=D.bolgeler.filter(b=>!b.mevcut&&b.dahil!==false).reduce((s,b)=>s+area(b),0);
+ document.getElementById('tot').innerHTML='Yeni eklenecek: <b>≈ '+neu.toFixed(1)+' km²</b><br><span style="color:#9aa4b0;font-size:12.5px">Şu anki harita ≈ '+cur.toFixed(1)+' km² (karada daha az). Yeni alanlar kabaca <b style="font-size:13px">'+(neu/cur).toFixed(1)+' kat</b> ekliyor; alanlar birbirine biraz taşıyor, gerçek toplam biraz daha az.</span>';}
+function setEdit(on){editing=on;document.getElementById('bEdit').classList.toggle('on',on);
+ for(const b of D.bolgeler){if(b.mevcut)continue;for(const l of L_[b.id].layers){if(l.options.pmIgnore)continue;if(on&&b.dahil!==false)l.pm.enable({allowSelfIntersection:false,snappable:false});else l.pm.disable();}}}
+document.getElementById('bEdit').onclick=()=>{setEdit(!editing);msg(editing?'Köşeleri sürükleyebilirsin':'Düzenleme kapandı');};
+document.getElementById('bCopy').onclick=async()=>{try{await navigator.clipboard.writeText(JSON.stringify(D,null,1));msg('JSON panoya kopyalandı');}catch(e){msg('Kopyalanamadı');}};
+document.getElementById('bReset').onclick=async()=>{try{localStorage.removeItem(ANAH);}catch(e){}await load(true);msg('Taslak geri yüklendi');};
+window.BOLGELER=()=>D;
+async function load(fresh){let saved=null;if(!fresh){try{saved=JSON.parse(localStorage.getItem(ANAH)||'null');}catch(e){}}
+ D=saved||await (await fetch('bolgeler.json',{cache:'no-store'})).json();
+ for(const id in L_){L_[id].layers.forEach(l=>map.removeLayer(l));delete L_[id];}
+ for(const b of D.bolgeler)draw(b);list();if(editing)setEdit(true);}
+load(false).catch(e=>{document.getElementById('tot').textContent='bolgeler.json okunamadı: sayfayı yerel sunucuyla aç (python -m http.server).';});
+}
+</script>
+</body>
+</html>
