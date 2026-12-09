@@ -186,6 +186,8 @@ body.touch #ytchase{bottom:auto;top:150px;left:12px;width:204px}body.touch .yt-f
 <div id="loading">İSTANBUL YÜKLENİYOR…<small>36 bin gerçek bina, 8 bin sokak işleniyor</small></div>
 <script src="https://cdn.jsdelivr.net/npm/three@0.149.0/build/three.min.js"></script>
 <script src="data.js" charset="utf-8"></script>
+<script src="assets/topo/yukseklik.js" charset="utf-8"></script>
+<script src="yolpayi.js" charset="utf-8"></script>
 <script>
 'use strict';
 // =============================================================== temel
@@ -360,7 +362,10 @@ function makeMosque(pts,h,m,k){
   if(n===1)sp.push(C(elong?L/2-Wm-1:-Lh,-Wh));
   else if(n===2)sp.push(elong?C(L/2-Wm-1,Wh):C(-Lh,Wh),elong?C(L/2-Wm-1,-Wh):C(-Lh,-Wh));
   else if(n>=4){sp.push(C(Lh,Wh),C(Lh,-Wh),C(-Lh,Wh),C(-Lh,-Wh));if(n===6){if(elong)sp.push(C(L/2-Wm-1,Wh),C(L/2-Wm-1,-Wh));else sp.push(C(-Lh-24,Wh),C(-Lh-24,-Wh));}}
-  sp.forEach((p,i)=>ps.push(...minaret(p[0],p[1],aya&&i===0?38:mh,big?big[2]:1,aya&&i===2?[180,104,82]:wall)));}
+  // tahmini minare yeri yola düşerse caminin merkezine doğru 1 m'lik adımlarla çekilir; 8 m'de yer bulunamazsa minare konmaz (yolpayi.js)
+  const yerAl=p=>{if(!window.YOLPAYI)return p;const dx=cx-p[0],dy=cy-p[1],L=Math.hypot(dx,dy)||1;
+   for(let k=0;k<=8;k++){const q=[p[0]+dx/L*k,p[1]+dy/L*k];if(!YOLPAYI.yolda(q[0],q[1],1.4))return q;}return null;};
+  sp.forEach((p0,i)=>{const p=yerAl(p0);if(p)ps.push(...minaret(p[0],p[1],aya&&i===0?38:mh,big?big[2]:1,aya&&i===2?[180,104,82]:wall));});}
  addR(ps);
  if(name)NAMED.push({n:name,x:cx,y:cy,r:Math.max(L,Wm)/2+12,d:k===2?'Kilise':'Cami'});}
 
@@ -2393,20 +2398,27 @@ function init3d(){if(!HAS3D)return;
  }catch(e){console.error('3D başlatılamadı',e);R3=null;}}
 
 
-// ---------------- topoğrafya: yedi tepe + Galata yamacı (yaklaşık gerçek yükseklikler, metre)
-// Galata sırtının tepesi Tünel'de: Galip Dede Caddesi Tünel'den (≈64 m) Galata Kulesi'ne (≈39 m; kulenin kaidesi ≈35 m) iner.
+// ---------------- topoğrafya
+// Gerçek arazi: assets/topo/yukseklik.js (GEDTM30 çıplak arazi modeli, ≈30 m çözünürlük, deniz seviyesine göre metre;
+// tools/topo/yukseklik.mjs ile üretilir). Izgara HG ile birebir aynıdır. Dosya yoksa aşağıdaki HILLS yaklaşık modeline düşülür
+// (yedi tepe + Galata sırtı, tahmini tepe yükseklikleri).
 const HILLS=[[41.0082,28.9795,36,330],[41.0088,28.9712,50,300],[41.0128,28.9632,60,380],[41.0162,28.9640,56,260],
  [41.0192,28.9495,66,420],[41.0262,28.9482,70,360],[41.0308,28.9350,78,520],[41.0055,28.9345,62,560],[41.0130,28.9230,64,700],
  [41.0285,28.9745,58,300],[41.0322,28.9715,72,420],[41.0345,28.9620,48,400]].map(h=>{const[x,y]=P(h[0],h[1]);return[x,y,h[2],h[3]];});
 const HG={S:16,w:0,h:0,a:null};
 function hillH(x,y){let s=0;for(const[hx,hy,hh,r]of HILLS){const d2=((x-hx)**2+(y-hy)**2)/(r*r);if(d2<9)s+=(hh*Math.exp(-d2*0.5))**3;}return 10+Math.cbrt(s)*0.86;}
+function topoVeri(w,h,S){const T=window.TOPOVERI;if(!T||T.S!==S||T.w!==w||T.h!==h)return null;
+ const b=atob(T.veri),u=new Uint8Array(b.length);for(let i=0;i<b.length;i++)u[i]=b.charCodeAt(i);
+ const q=new Int16Array(u.buffer),A=new Float32Array(q.length);for(let i=0;i<q.length;i++)A[i]=q[i]*T.olcek;return A;}
 function buildHG(){const S=HG.S,w=Math.ceil(WX/S)+2,h=Math.ceil(WY/S)+2;HG.w=w;HG.h=h;
  const c=document.createElement('canvas');c.width=w;c.height=h;const x=c.getContext('2d');x.setTransform(1/S,0,0,1/S,0,0);x.fillStyle='#fff';x.fill(LANDPATH);
  const px=x.getImageData(0,0,w,h).data,D=new Float32Array(w*h);for(let i=0;i<w*h;i++)D[i]=px[i*4]>127?1e6:0;
  // kıyıya uzaklık (chamfer)
  for(let j=0;j<h;j++)for(let i=0;i<w;i++){const k=j*w+i;if(!D[k])continue;let v=D[k];if(i>0)v=Math.min(v,D[k-1]+S);if(j>0){v=Math.min(v,D[k-w]+S);if(i>0)v=Math.min(v,D[k-w-1]+S*1.414);if(i<w-1)v=Math.min(v,D[k-w+1]+S*1.414);}D[k]=v;}
  for(let j=h-1;j>=0;j--)for(let i=w-1;i>=0;i--){const k=j*w+i;if(!D[k])continue;let v=D[k];if(i<w-1)v=Math.min(v,D[k+1]+S);if(j<h-1){v=Math.min(v,D[k+w]+S);if(i<w-1)v=Math.min(v,D[k+w+1]+S*1.414);if(i>0)v=Math.min(v,D[k+w-1]+S*1.414);}D[k]=v;}
- const A=new Float32Array(w*h);for(let j=0;j<h;j++)for(let i=0;i<w;i++){const k=j*w+i,d=D[k];if(!d){A[k]=0;continue;}const t=Math.min(1,d/260),ss=t*t*(3-2*t);A[k]=0.5+(hillH(i*S,j*S)-0.5)*ss;}
+ const A=new Float32Array(w*h),TV=topoVeri(w,h,S);
+ // gerçek veride kıyı zaten alçak: kıyıdan 40 m içeride tam değere ulaş (tahmini modelde 260 m'lik yumuşak geçiş)
+ for(let j=0;j<h;j++)for(let i=0;i<w;i++){const k=j*w+i,d=D[k];if(!d){A[k]=0;continue;}const t=Math.min(1,d/(TV?40:260)),ss=t*t*(3-2*t);A[k]=0.5+((TV?Math.max(0.5,TV[k]):hillH(i*S,j*S))-0.5)*ss;}
  // biraz yumuşat
  const B=new Float32Array(A);for(let j=1;j<h-1;j++)for(let i=1;i<w-1;i++){const k=j*w+i;if(!D[k])continue;B[k]=(A[k]*4+A[k-1]+A[k+1]+A[k-w]+A[k+w])/8;}
  // suya bitişik kara hücreleri 0: yoksa ara değerleme kıyıdaki suyu 0,5 m'ye kadar kaldırır, tekne gövdeleri ve yüzenler zeminin altında kalır
@@ -2942,16 +2954,23 @@ function init(){
  for(const m of D.min)OSMMIN.push({x:m[0]/10,y:m[1]/10,h:m[3]});
  i=0;let mi=0;const B=D.B;
  while(i<B.length){const k=B[i],h=B[i+1]/10,id=B[i+2];let pts;[pts,i]=dec(B,i+3);if(pts.length<3)continue;
-  if(k===1||k===2)makeMosque(pts,h,D.M[mi++],k);else makeBuilding(pts,k,h,id);}
+  // cami ve kilisenin ana gövdesi de kırpılır; kırpılamazsa (pasaj, avlu yolu) özgün çokgen kalır. Kubbe ve minare yerleri D.M'den.
+  if(k===1||k===2){const q=window.YOLPAYI?YOLPAYI.bina(pts):pts;makeMosque(q||pts,h,D.M[mi++],k);continue;}
+  // yolpayi.js: bina çokgeninin yol şeridine giren kısmı geri çekilir (Galata Kulesi hariç)
+  if(k!==3&&window.YOLPAYI){for(const q of YOLPAYI.parcalar(pts))makeBuilding(q,k,h,id);continue;}
+  makeBuilding(pts,k,h,id);}
  for(const q of OSMMIN)if(!q.used)addR(minaret(q.x,q.y,q.h?Math.min(q.h,40):28,1));
  // surlar & su kemeri, ağaçlar
  for(const w of D.walls){const[pts]=dec(w,1);if(pts.length<2)continue;if(w[0]===1)wallLine(pts,4.5,17,[178,152,116],{overRoad:1,arch:1,step:7,roof:[150,140,110]});else wallLine(pts,4.5,11,[192,168,128],{tower:55,ts:9,th:16});}
- for(let k=0;k<D.trees.length;k+=2){const x=D.trees[k]/10,y=D.trees[k+1]/10;const t=Tree(x,y,R(2,3.4),R(6,10));t.sokak=1;addR([t]);}
+ for(let k=0;k<D.trees.length;k+=2){let x=D.trees[k]/10,y=D.trees[k+1]/10;
+  if(window.YOLPAYI){const q=YOLPAYI.agac(x,y);if(!q)continue;[x,y]=q;}   // gövde yolda olmasın: kaldırıma it
+  const t=Tree(x,y,R(2,3.4),R(6,10));t.sokak=1;addR([t]);}
+ const yolda=(x,y,r)=>(mb(x,y)&2)||(window.YOLPAYI&&YOLPAYI.yolda(x,y,r));
  for(const gr of D.green){const[pts]=dec(gr,1);const b=bbox(pts),area=(b[2]-b[0])*(b[3]-b[1]);const n=gr[0]===2?0:Math.min(160,area/(gr[0]===1?140:170));
-  for(let k=0;k<n;k++){const x=R(b[0],b[2]),y=R(b[1],b[3]);if(!pip(x,y,pts)||(mb(x,y)&2))continue;const q=pushCircle(x,y,1.5);if(q[0]||q[1])continue;
+  for(let k=0;k<n;k++){const x=R(b[0],b[2]),y=R(b[1],b[3]);if(!pip(x,y,pts)||yolda(x,y,0.6))continue;const q=pushCircle(x,y,1.5);if(q[0]||q[1])continue;
    addR(gr[0]===1?[Tree(x,y,R(1,1.5),R(8,12),0,1)]:[Tree(x,y,R(2.2,3.8),R(7,11))]);}
   // çalılar (çarpışmasız): parklarda ve çimenlikte
-  if(gr[0]!==1){const nb=Math.min(90,area/(gr[0]===2?260:150));for(let k=0;k<nb;k++){const x=R(b[0],b[2]),y=R(b[1],b[3]);if(!pip(x,y,pts)||(mb(x,y)&2))continue;const r=R(0.5,1.2);addR([{t:'bush',x,y,r,z:r*1.2,top:r*1.2,k:rnd(),nc:1}]);}}}
+  if(gr[0]!==1){const nb=Math.min(90,area/(gr[0]===2?260:150));for(let k=0;k<nb;k++){const x=R(b[0],b[2]),y=R(b[1],b[3]);const r=R(0.5,1.2);if(!pip(x,y,pts)||yolda(x,y,r))continue;addR([{t:'bush',x,y,r,z:r*1.2,top:r*1.2,k:rnd(),nc:1}]);}}}
  // yol grafiği (yalnız trafiğe açık yollar)
  NODES=[];for(let k=0;k<D.nodes.length;k+=2)NODES.push([D.nodes[k]/10,D.nodes[k+1]/10]);ADJ=NODES.map(()=>[]);
  i=0;const G=D.G;while(i<G.length){const a=G[i],b=G[i+1],o=G[i+2]-1,c=G[i+3];let pts;[pts,i]=dec(G,i+4);if(pts.length<2)continue;
@@ -3002,7 +3021,7 @@ setTimeout(()=>{try{init();}catch(e){document.getElementById('loading').innerHTM
 <script src="barikat.js" charset="utf-8"></script>
 <script src="makineli.js" charset="utf-8"></script>
 <script src="galata.js" charset="utf-8"></script>
-<script src="galipdede.js" charset="utf-8"></script>
+<script src="kulecaddeleri.js" charset="utf-8"></script>
 <script src="donati.js" charset="utf-8"></script>
 <script src="zemin.js" charset="utf-8"></script>
 <script src="agaclar.js" charset="utf-8"></script>
