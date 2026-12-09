@@ -20,7 +20,7 @@ const doluMu=(x,y)=>{try{const p=pushCircle(x,y,0.3);return !!(p[0]||p[1]);}catc
 const hs=(a,b,k)=>{let h=Math.imul((a*73.13|0)^Math.imul(b*91.7|0,0x27d4eb2d)^(k*0x9e3779b1|0),0x85ebca6b);h^=h>>>13;h=Math.imul(h,0xc2b2ae35);return((h^h>>>16)>>>0)/4294967296;};
 // gerçek fotoğraflardaki cephe renkleri
 const RENK=[[198,112,116],[214,158,148],[224,182,98],[234,212,146],[164,186,146],[182,204,184],[232,222,198],[154,166,178],[194,186,172],[188,116,86],[238,232,222],[206,140,96]];
-const KULE=[4975.1,1153.9];   // Galata Kulesi ekseni (galata.js)
+const KULE=P(41.0256344,28.9742133);   // Galata Kulesi ekseni (galata.js); enlem/boylamla: harita sınırı değişince kaymaz
 
 // ---------------------------------------------------------------- 3. dokular (tuvalde)
 const cv=(w,h)=>{const c=document.createElement('canvas');c.width=w;c.height=h;return[c,c.getContext('2d')];};

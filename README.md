@@ -1,6 +1,6 @@
 # İstanbulmaca
 
-İstanbul'un Tarihi Yarımada'sında (Eminönü, Sultanahmet, Fatih, Balat, Galata…) geçen, gerçek sokak haritası üzerinde serbest dolaşımlı bir tarayıcı oyunu. Three.js ile 3D, ayrıca 2D kuşbakışı görünümü var.
+İstanbul'un Tarihi Yarımada'sında ve Beyoğlu'nda (Eminönü, Sultanahmet, Fatih, Balat, Galata, Karaköy, İstiklal, Taksim, Cihangir…) geçen, gerçek sokak haritası üzerinde serbest dolaşımlı bir tarayıcı oyunu. Three.js ile 3D, ayrıca 2D kuşbakışı görünümü var.
 
 Oyunun eski çalışma adı "Tarihi Yarımada"ydı; depo ve yayın adresi bu adla (`tarihi-yarimada`) duruyor.
 
@@ -283,6 +283,8 @@ Dokunmatik ekranlarda ekran düğmeleri otomatik çıkar. Silah varken **SİLAH*
 1. `osm_raw/q_main.txt` ve `osm_raw/q_coast.txt` sorgularını <https://overpass-turbo.eu> (veya Overpass API) ile çalıştırıp sonuçları `osm_raw/main.json` ve `osm_raw/coast.json` olarak kaydet. (Bu dosyalar büyük olduğu için depoda tutulmuyor.)
 2. `pip install shapely`
 3. `python -I tools/build_map.py osm_raw data.js`
+
+Harita sınırı (S, W, N, E = 40.990, 28.915, 41.049, 28.997) `tools/build_map.py`, `tools/isiklar.py` ve `osm_raw/q_*.txt` içinde aynı yazılır. Oyun koordinatının başlangıcı haritanın kuzeybatı köşesidir (`lat0`, `lon0`): kuzey sınırı büyüyünce bütün oyun koordinatları aşağı kayar. O zaman sabit koordinat tutan dosyalar (`eminonu.js`, `yaris.js`) aynı farkla kaydırılır, `node tools/topo/yukseklik.mjs` ile yükseklik ızgarası yeniden üretilir; kayıttaki GPS hedefi `index.html`'deki `state.koken` dönüşümüyle kendiliğinden düzelir. Sonraki bölgelerin sınırları `tools/bolgeler/` içinde.
 
 ### Levha modellerini yeniden üretmek
 

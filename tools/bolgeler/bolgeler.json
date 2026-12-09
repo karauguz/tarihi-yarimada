@@ -1,0 +1,53 @@
+{
+  "aciklama": "Harita genişletme sınırları (taslak). Koordinatlar [enlem, boylam]. tur: alan = tam ayrıntılı semt alanı, serit = bir yol boyunca 'genislik' metrelik şerit, vapur = deniz hattı (veri değil, bağlantı). Sayfa: tools/bolgeler/index.html",
+  "surum": 1,
+  "bolgeler": [
+    {"id": "tarihi", "ad": "Tarihi Yarımada (mevcut)", "yaka": "avrupa", "tur": "alan", "mevcut": true,
+     "koordinatlar": [[41.036, 28.915], [41.036, 28.99], [40.99, 28.99], [40.99, 28.915]]},
+
+    {"id": "beyoglu", "ad": "Beyoğlu – Galata – Taksim – Cihangir", "yaka": "avrupa", "tur": "alan",
+     "koordinatlar": [[41.036, 28.96], [41.0455, 28.9645], [41.0485, 28.98], [41.0445, 28.993], [41.0375, 28.9965], [41.03, 28.9905], [41.024, 28.9855], [41.0205, 28.976], [41.023, 28.965]]},
+
+    {"id": "besiktas", "ad": "Dolmabahçe – Beşiktaş – Ortaköy – Nişantaşı", "yaka": "avrupa", "tur": "alan",
+     "koordinatlar": [[41.0445, 28.993], [41.056, 28.988], [41.06, 29], [41.058, 29.018], [41.0535, 29.03], [41.047, 29.0305], [41.042, 29.012], [41.0375, 28.999]]},
+
+    {"id": "sisli", "ad": "Şişli – Mecidiyeköy – Zincirlikuyu – Esentepe", "yaka": "avrupa", "tur": "alan",
+     "koordinatlar": [[41.056, 28.98], [41.07, 28.982], [41.08, 28.995], [41.0795, 29.015], [41.068, 29.0175], [41.06, 29], [41.056, 28.988]]},
+
+    {"id": "levent", "ad": "Levent – Maslak – Maslak Sanayi (Ayazağa)", "yaka": "avrupa", "tur": "alan",
+     "koordinatlar": [[41.0795, 29], [41.095, 28.999], [41.115, 29.001], [41.1235, 29.012], [41.1205, 29.03], [41.105, 29.0325], [41.09, 29.0235], [41.0795, 29.018]]},
+
+    {"id": "buyukdere", "ad": "Maslak → Sarıyer yolu (Büyükdere Cd. devamı)", "yaka": "avrupa", "tur": "serit", "genislik": 300,
+     "cizgi": [[41.12, 29.025], [41.129, 29.027], [41.138, 29.032], [41.148, 29.038], [41.156, 29.043], [41.163, 29.05], [41.167, 29.056]]},
+
+    {"id": "sahil", "ad": "Boğaz sahil yolu: Ortaköy → Bebek → Emirgan → Tarabya → Sarıyer", "yaka": "avrupa", "tur": "serit", "genislik": 350,
+     "cizgi": [[41.0475, 29.027], [41.059, 29.036], [41.068, 29.044], [41.077, 29.044], [41.085, 29.056], [41.095, 29.053], [41.106, 29.056], [41.114, 29.059], [41.121, 29.07], [41.13, 29.064], [41.138, 29.057], [41.145, 29.052], [41.159, 29.046], [41.167, 29.057]]},
+
+    {"id": "sariyer", "ad": "Sarıyer merkez", "yaka": "avrupa", "tur": "alan",
+     "koordinatlar": [[41.1625, 29.048], [41.17, 29.047], [41.1735, 29.056], [41.17, 29.064], [41.163, 29.063], [41.16, 29.055]]},
+
+    {"id": "kopru", "ad": "Boğaziçi Köprüsü bağlantısı (Zincirlikuyu → Altunizade, O-1)", "yaka": "iki", "tur": "serit", "genislik": 250,
+     "cizgi": [[41.068, 29.011], [41.06, 29.017], [41.052, 29.025], [41.0478, 29.03], [41.0452, 29.0408], [41.04, 29.045], [41.032, 29.046], [41.025, 29.046]]},
+
+    {"id": "uskudar", "ad": "Üsküdar – Salacak – Kuzguncuk – Beylerbeyi – Çamlıca", "yaka": "anadolu", "tur": "alan",
+     "koordinatlar": [[41.015, 29.005], [41.03, 29.01], [41.038, 29.027], [41.046, 29.04], [41.06125, 29.05455], [41.0606, 29.06381], [41.0356, 29.05043], [41.02666, 29.04889], [41.01708, 29.05266], [41.013, 29.045], [41.00017, 29.03013], [41.008, 29.02]]},
+
+    {"id": "kadikoy", "ad": "Kadıköy – Moda – Haydarpaşa – Bahariye", "yaka": "anadolu", "tur": "alan",
+     "koordinatlar": [[41.008, 29.012], [41.013, 29.03], [41.002, 29.045], [40.988, 29.045], [40.976, 29.032], [40.979, 29.02], [40.994, 29.015]]},
+
+    {"id": "v_em_kad", "ad": "Vapur: Eminönü – Kadıköy", "tur": "vapur",
+     "cizgi": [[41.0175, 28.973], [41.01, 28.995], [40.9925, 29.022]]},
+
+    {"id": "v_em_usk", "ad": "Vapur: Eminönü – Üsküdar", "tur": "vapur",
+     "cizgi": [[41.0175, 28.973], [41.023, 28.995], [41.0265, 29.014]]},
+
+    {"id": "v_kar_kad", "ad": "Vapur: Karaköy – Kadıköy", "tur": "vapur",
+     "cizgi": [[41.0215, 28.977], [41.008, 29.005], [40.9925, 29.022]]},
+
+    {"id": "v_bes_usk", "ad": "Vapur: Beşiktaş – Üsküdar", "tur": "vapur",
+     "cizgi": [[41.042, 29.007], [41.034, 29.012], [41.0265, 29.014]]},
+
+    {"id": "v_bes_kad", "ad": "Vapur: Beşiktaş – Kadıköy", "tur": "vapur",
+     "cizgi": [[41.042, 29.007], [41.02, 29.01], [40.9925, 29.022]]}
+  ]
+}

@@ -1,7 +1,7 @@
 [out:json][timeout:90];
 (
-  node["highway"="traffic_signals"](40.990,28.915,41.036,28.990);
-  node["crossing"="traffic_signals"](40.990,28.915,41.036,28.990);
-  node["crossing:signals"="yes"](40.990,28.915,41.036,28.990);
+  node["highway"="traffic_signals"](40.990,28.915,41.049,28.997);
+  node["crossing"="traffic_signals"](40.990,28.915,41.049,28.997);
+  node["crossing:signals"="yes"](40.990,28.915,41.049,28.997);
 );
 out qt;
