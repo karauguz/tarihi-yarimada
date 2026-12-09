@@ -1577,7 +1577,7 @@ function showTitle(){MODE='title';scrEl.innerHTML=`<div class="panel" style="tex
 <div class="sub" style="margin:12px 0 14px">İstanbul'un gerçek sokaklarında serbest dolaşım.<br>Sür, keşfet, taksicilik ve kuryelik yap, kavga et, polisten kaç.</div>
 <button class="btn" data-act="play" style="font-size:22px;padding:12px 36px">${hasSave()?'DEVAM ET':'OYNA'}</button><br>
 <button class="btn dark" data-act="controls">KONTROLLER</button>${hasSave()?'<button class="btn dark" data-act="reset">YENİ OYUN</button>':''}
-${window.netTitleHtml?netTitleHtml():''}<div class="sub" style="margin-top:14px;margin-bottom:0">Harita verisi © OpenStreetMap katkıcıları (ODbL)</div></div>`;scrEl.classList.add('on');}
+${window.netTitleHtml?netTitleHtml():''}<div class="sub" style="margin-top:14px;margin-bottom:0">Harita verisi © OpenStreetMap katkıcıları (ODbL)<br>3B modeller (CC BY 4.0, Sketchfab): Ayasofya — Iron Furkan 7 · Kız Kulesi — Erbay Çelik</div></div>`;scrEl.classList.add('on');}
 function startGame(){scrEl.classList.remove('on');scrEl.innerHTML='';MODE='world';FARE.iste();CX=BX=VX=player.x;CY=BY=VY=player.y;
  if(hasSave())toast('Kayıt yüklendi: ₺'+state.money+' · '+Object.keys(state.disc).length+' keşif · '+state.cars.length+' araç','good');
  else toast('Hoş geldin! Saat '+clockStr()+'. İlk motor 09:00\'da Galata Kulesi önünde çıkacak.','moto');}
@@ -2605,7 +2605,7 @@ function buildBld(i,j){const list=R3.bt[j*TW+i];if(!list||!list.length)return nu
    if(!map.has(key))map.set(key,0.78+hf(map.size*7+v*131,v)*0.4);const f=map.get(key);pa.setXYZ(k,pa.getX(k)*f,pa.getY(k)*f,pa.getZ(k)*f);}
    const g1=g0.toNonIndexed();g1.computeVertexNormals();return g1;})});
  for(const r of list){let bh=binaH(r),lo=hAt((r.x0+r.x1)/2,(r.y0+r.y1)/2);if(TOPO3)for(const q of[[r.x0,r.y0],[r.x1,r.y0],[r.x0,r.y1],[r.x1,r.y1]])lo=Math.min(lo,hAt(q[0],q[1]));
- for(const p0 of r.parts){const p=p0;if(window.GALATA&&GALATA.gizle(r))continue;   // Galata Kulesi ayrıntılı modeli galata.js'te
+ for(const p0 of r.parts){const p=p0;if((window.GALATA&&GALATA.gizle(r))||(window.SIMGE&&SIMGE.gizle(r)))continue;   // Galata Kulesi galata.js'te, Ayasofya simgeler.js'te
   if(p.t==='box'){const c=p.c,n=c.length,z0=p.z0?p.z0+bh:lo-0.6,h=p.h+bh,wcol=rgb3(p.wall),rcol=rgb3(p.roof);let run=0;
    const zs=p.shop&&!p.z0&&h-bh>6?bh+3.6:0; // dükkân katının tavanı
    // bina tipi (makeBuilding): kat yüksekliği, pencere aralığı, atlas hücresi; tipsiz pencereli kutu yap-satçı apartman cephesini alır
@@ -3142,6 +3142,7 @@ setTimeout(()=>{try{init();}catch(e){document.getElementById('loading').innerHTM
 <script src="makineli.js" charset="utf-8"></script>
 <script src="galata.js" charset="utf-8"></script>
 <script src="kulecaddeleri.js" charset="utf-8"></script>
+<script src="simgeler.js" charset="utf-8"></script>
 <script src="donati.js" charset="utf-8"></script>
 <script src="zemin.js" charset="utf-8"></script>
 <script src="agaclar.js" charset="utf-8"></script>

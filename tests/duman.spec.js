@@ -102,3 +102,16 @@ test('oyuncu yanındaki araca biner', async () => {
   expect(await page.evaluate(() => player.car === window.__testAraci), 'oyuncu test aracının içinde olmalı').toBe(true);
   await ilerlet(1, true);
 });
+
+test('Ayasofya ve Kız Kulesi hazır modelleri yüklenir', async () => {
+  await ilerlet(1, true);                                    // ilk sync3 modelleri istemeye başlar
+  await page.waitForFunction(() => { render3d(0.033); return window.SIMGE && SIMGE.S.aya.o && SIMGE.S.kiz.o; }, null, { timeout: 60000, polling: 1000 });
+  const s = await page.evaluate(() => {
+    const A = SIMGE.S.aya, K = SIMGE.S.kiz;
+    return { min: A.r.parts.filter(p => p.t === 'cyl' && p.z0 === 0).length, kubbe: Math.max(...A.r.parts.map(p => p.top)), gizli: SIMGE.gizle(A.r), kizS: K.o.scale.x };
+  });
+  expect(s.min, 'Ayasofya kaydında dört minare olmalı').toBe(4);
+  expect(s.kubbe, 'parçalar modelin yüksekliğine çekilmeli').toBeGreaterThan(50);
+  expect(s.gizli, 'OSM kütlesi 3B\'de çizilmemeli').toBe(true);
+  expect(s.kizS, 'Kız Kulesi uzak manzara olarak küçültülmeli').toBeLessThan(1);
+});
