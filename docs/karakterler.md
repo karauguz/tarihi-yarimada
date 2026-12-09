@@ -68,6 +68,23 @@ Aynı hatla üretildi (önden kare yaşı ve kıyafeti tarif eder, yandan ve ark
 
 Yalnız `oyuncu` modelinde `yumruk` klibi var: `animate_model` ile rig görevine `action_id: 210` (Boxing Guard, Prep Straight Punch) uygulandı, 3 kredi. İş kimliği `01a25a51-eaf7`. GLB `oyuncu_yumruk.glb` adıyla öteki kliplerin yanına konup Blender betiğiyle aktarılır (betik bu klibi varsa alır). Klipte 0–40. kareler boks duruşu, 46 hazırlık, 57 kol en ileride, 86 yeniden duruş. `yumruk.js` klibi `p.ustKlip` ile yürüme kliplerinin üstüne karıştırır (`KARAKTER.poz`: `w` üst gövde, `wa` kalça ve bacak ağırlığı).
 
+## Düşme ve ölüm klipleri
+
+Her tipe iki tek seferlik klip eklenir: `olum` (vurulunca, 1,25 s: dizler çöker, sırtüstü düşer, kollar savrulur) ve `dusme` (araç çarpınca, 0,8 s: sert geriye savrulma, kollar başın üstünde). `karakterler.js` içindeki `yerKlip`, ezilen yaya (`p.ezik`) ya da bayılan için `dusme`, ölü için `olum` seçer. Klip son karesinde durur; ayağa kalkan yaya `p.down`'ın son 0,9 saniyesinde klibi geri oynatır.
+
+Şimdilik iki klip de **prosedürel**: `yigilma()` her tipin `dur` klibinin ilk karesinden, kemiklere model uzayında dönüş vererek kurulur (Meshy hesabında kredi yoktu).
+
+Meshy klibine geçiş hazır:
+
+1. `animate_model` ile oyuncu rig görevine (`01a25745-03a5`) iki klip uygula: `183` Shot and Fall Backward → `olum`, `366` Falling Down → `dusme`. 2 × 3 = **6 kredi**.
+2. İndirilen GLB'leri `olum.glb` ve `dusme.glb` adıyla bir klasöre koy, sonra:
+   ```powershell
+   & "C:\Program Files\Blender Foundation\Blender 3.3\blender.exe" -b -P tools/blender/ortak_klip.py -- <glb klasörü> assets/karakterler/klipler.json
+   ```
+3. `karakterler.js`'te `ORTAK_VAR=true` yap. Klip tek rig'den gelir; `aktar()` dinlenme duruşu farkıyla (yerel = dinlenme_hedef · dinlenme_kaynak⁻¹ · yerel_kaynak) 10 tipe aktarır, kalça yüksekliğini Hips dinlenme boyu oranıyla ölçekler.
+
+Aktarım ölçüldü: oyuncunun `Idle 3` klibi başka tiplere aktarılıp tipin kendi klibiyle kıyaslandığında ortalama sapma amca 3,3°, çocuk 3,6°, polis 2,4°, teyze 8,2° (teyzede en çok 37°).
+
 ## Kredi
 
 - Higgsfield: 30 × 7 = **210** (10 önden, 10 yandan, 10 arkadan).
@@ -95,7 +112,7 @@ Yalnız `oyuncu` modelinde `yumruk` klibi var: `animate_model` ile rig görevine
 ## Bilinen sınırlar
 
 - **Saldırı ve vurulma kliplerinde** kemik animasyonu yok; kavga eski sistemle sürer.
-- **Yere düşme** yalnızca yatırılmış bekleme duruşu.
+- **Düşme ve ölüm** klipleri Meshy klibi gelene dek prosedürel (yukarıya bak).
 - **Performans:** 150 m içinde ~143 iskeletli insan masaüstünde bir karede ~4,6 ms çizim tutuyor (310 bin üçgen, gölge dahil). Telefonda ölçülmedi.
 - **2D görünüm** prosedürel kalır (`drawPed`).
 - **Dövüş ekranında** bu tiplerin salon oyunu tarzı 2D sprite'ları kullanılır (`docs/dovus.md`).

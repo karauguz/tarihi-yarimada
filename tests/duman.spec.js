@@ -90,6 +90,59 @@ test('tabanca çekilir ve ateş edilir', async () => {
   expect(await page.evaluate(() => SILAH.S.elde)).toBeNull();
 });
 
+test('keskin nişancı: 5 tuşu, sağ tık 8× dürbün, insana isabette mermi kamerası, ölüm ve düşme klibi', async () => {
+  // 5 ile tüfeği çek, sağ tuşa bas: dürbün (dar görüş açısı, düşük fare hassasiyeti)
+  const d = await page.evaluate(() => {
+    wanted = 0; if (SILAH.S.elde) SILAH.cek(SILAH.S.elde);
+    dispatchEvent(new KeyboardEvent('keydown', { code: 'Digit5', key: '5', bubbles: true }));
+    const elde = SILAH.S.elde;
+    // önünde 30 m boyunca yürünebilir bir doğrultu, oraya bir yaya; kamera göğsüne baksın
+    let a = 0; for (let k = 0; k < 72; k++) { const b = k / 72 * TAU; let ok = true; for (let s = 1; s < 32; s += 0.5) if (!walk(player.x + Math.cos(b) * s, player.y + Math.sin(b) * s)) { ok = false; break; } if (ok) { a = b; break; } }
+    const p = mkPed(player.x + Math.cos(a) * 30, player.y + Math.sin(a) * 30); p.v = 0; p.t = 99; p.keep = true; p.kt = 'oyuncu'; p.a = a + Math.PI; window.__keskinYaya = p;
+    cam3.yaw = a; cam3.uYaw = 0; player.a = a;
+    const ap = Math.atan2(hAt(player.x, player.y) + 1.62 - (hAt(p.x, p.y) + 1.2), 29.7); cam3.mP = (ap - 0.03) / 0.8;
+    dispatchEvent(new MouseEvent('mousedown', { button: 2, buttons: 2, bubbles: true }));
+    return { elde };
+  });
+  expect(d.elde, '5 tuşu keskin nişancı tüfeğini çekmeli').toBe('sniper');
+  await ilerlet(2, true);
+  const z = await page.evaluate(() => ({ durbun: KESKIN.durbunde(), fov: R3.camera.fov, hassas: FARE.hassas, katman: document.body.classList.contains('durbunde') }));
+  expect(z.durbun, 'sağ tık dürbünü açmalı').toBe(true);
+  expect(z.fov, '8× yakınlaştırma: görüş açısı ~7,5°').toBeLessThan(9);
+  expect(z.hassas, 'dürbünde fare hassasiyeti düşmeli').toBeLessThan(0.5);
+  expect(z.katman).toBe(true);
+  // ateş: mermi kamerası başlar, vuruş mermi varınca işler
+  const m = await page.evaluate(() => {
+    dispatchEvent(new MouseEvent('mousedown', { button: 0, buttons: 3, bubbles: true })); update(0.033);
+    dispatchEvent(new MouseEvent('mouseup', { button: 0, buttons: 2, bubbles: true }));
+    return { mermi: !!AGIR.A.mermi, olu: !!window.__keskinYaya.olu };
+  });
+  expect(m.mermi, 'insana isabette mermi kamerası başlamalı').toBe(true);
+  expect(m.olu, 'mermi varmadan yaya ölmemeli').toBe(false);
+  await ilerlet(45);
+  await ilerlet(1, true);
+  const v = await page.evaluate(() => { const o = R3.peds.get(window.__keskinYaya), K = o && o.userData.kr; return { olu: !!window.__keskinYaya.olu, faz: AGIR.A.mermi && AGIR.A.mermi.faz, klip: K && K.yer && K.yer.ad }; });
+  expect(v.olu, 'mermi varınca yaya ölmeli').toBe(true);
+  expect(v.faz, 'sahne yığılma bölümüne geçmeli').toBe(1);
+  expect(v.klip, 'ölen yaya ölüm klibini oynamalı').toBe('olum');
+  // sağ tuş bırakılınca normale döner; sahne biter
+  await page.evaluate(() => dispatchEvent(new MouseEvent('mouseup', { button: 2, buttons: 0, bubbles: true })));
+  await ilerlet(110);
+  await ilerlet(1, true);
+  const n = await page.evaluate(() => ({ durbun: KESKIN.durbunde(), fov: R3.camera.fov, hassas: FARE.hassas, sahne: AGIR.sahnede() }));
+  expect(n.durbun).toBe(false);
+  expect(n.fov, 'görüş açısı normale dönmeli').toBeGreaterThan(40);
+  expect(n.hassas).toBe(1);
+  expect(n.sahne, 'sinematik bitmeli').toBe(false);
+  // araç çarpan yaya düşme klibini oynar
+  const e = await page.evaluate(() => { const p = mkPed(player.x + 3, player.y + 3); p.kt = 'oyuncu'; p.keep = true; window.__ezik = p; return 1; });
+  await ilerlet(1, true);
+  await page.evaluate(() => { window.__ezik.down = 3; window.__ezik.ezik = 1; });
+  await ilerlet(1, true);
+  expect(await page.evaluate(() => { const o = R3.peds.get(window.__ezik); return o && o.userData.kr && o.userData.kr.yer && o.userData.kr.yer.ad; }), 'ezilen yaya düşme klibini oynamalı').toBe('dusme');
+  await page.evaluate(() => { if (SILAH.S.elde) SILAH.cek(SILAH.S.elde); wanted = 0; });
+});
+
 test('oyuncu yanındaki araca biner', async () => {
   await page.evaluate(() => {
     wanted = 0;                                              // önceki testlerin suçu araca binmeyi etkilemesin

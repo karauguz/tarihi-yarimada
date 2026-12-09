@@ -6,6 +6,9 @@
 // index.html pedMesh/poseHuman buraya sorar; model yüklenmemişse eski kutu insan çizilir.
 // Animasyon: yürüme ve koşu, insanın aldığı yola göre ilerler (ayak kaymasın diye); hıza göre klip seçilir, geçişler yumuşatılır.
 // Boya: bazı tiplerin beyaz giysisi (tişört, eşofman, kapüşonlu, kazak, başörtüsü) insanın rengini alır.
+// Yere düşüş: vurulan ya da ezilen insan tek seferlik bir klip oynar ve son karede kalır ('olum' vurulup ölenlerde, 'dusme' araç
+// çarpanlarda ve sersemleyip kalkanlarda; kalkarken klip geri oynar). Klip assets/karakterler/klipler.json'da varsa (Meshy, tek rig'den bütün tiplere
+// dinlenme duruşuna göre aktarılır) o, yoksa bekleme duruşundan kemiklere model uzayında dönme uygulanarak kurulan prosedürel klip.
 (()=>{
 const U='assets/karakterler/';
 // boya: beyaz giysinin boyanacağı yükseklik aralığı (m, dinlenme duruşunda; 1,75 m boy)
@@ -25,14 +28,17 @@ const SIVIL=[['amca',2],['teyze',2],['carsafli',1.2],['genckadin',2],['takim',1.
 const SIVIL_T=SIVIL.reduce((s,x)=>s+x[1],0);
 const MOD={},YUK={},MAT={};
 let surum=0;
+// ortak tek seferlik klipler (tools/blender/ortak_klip.py yazar); dosya eklenince true yapılır (yoksa 404 istemesin)
+const ORTAK_VAR=false;let ORTAK=null;
+const ortakYukle=()=>ORTAK||(ORTAK=ORTAK_VAR?fetch(U+'klipler.json').then(r=>r.ok?r.json():null).catch(()=>null):Promise.resolve(null));
 
 function b64(s,T){const b=atob(s),u=new Uint8Array(b.length);for(let i=0;i<b.length;i++)u[i]=b.charCodeAt(i);return new T(u.buffer);}
 
 function yukle(ad){if(YUK[ad])return;YUK[ad]=1;
- Promise.all([fetch(U+ad+'.json').then(r=>r.json()),doku(ad)]).then(([j,D])=>{MOD[ad]=hazirla(j,D);surum++;yenile();})
+ Promise.all([fetch(U+ad+'.json').then(r=>r.json()),doku(ad),ortakYukle()]).then(([j,D,O])=>{MOD[ad]=hazirla(j,D,O);surum++;yenile();})
   .catch(e=>console.warn('karakter yüklenemedi: '+ad,e));}
 
-function hazirla(j,D){
+function hazirla(j,D,O){
  const p=b64(j.p,Int16Array),n=b64(j.n,Int8Array),uv=b64(j.uv,Int16Array),ix=b64(j.i,Uint16Array),si=b64(j.si,Uint8Array),sw=b64(j.sw,Uint8Array);
  const pf=new Float32Array(p.length);for(let i=0;i<p.length;i++)pf[i]=p[i]/1000;
  const nf=new Float32Array(n.length);for(let i=0;i<n.length;i++)nf[i]=n[i]/127;
@@ -49,7 +55,51 @@ function hazirla(j,D){
   for(let f=1;f<c.n;f++)for(let b=0;b<B;b++){const o=(f*B+b)*4,o0=o-B*4;if(qf[o]*qf[o0]+qf[o+1]*qf[o0+1]+qf[o+2]*qf[o0+2]+qf[o+3]*qf[o0+3]<0)for(let e=0;e<4;e++)qf[o+e]=-qf[o+e];}
   const hy=b64(c.hy,Int16Array),hf=new Float32Array(hy.length);for(let i=0;i<hy.length;i++)hf[i]=hy[i]/1000;
   const sure=c.n/c.fps;klip[k]={n:c.n,q:qf,hy:hf,sure,adim:c.adim>0.2?c.adim:sure*(k==='kos'?3.4:1.3)};}
+ for(const k of['olum','dusme'])if(!klip[k])klip[k]=(O&&aktar(O,k,j.kemik))||yigilma(j.kemik,klip.dur,k);
  return{g,kemik:j.kemik,klip,D};}
+
+// ------------------------------------------------------------ tek seferlik yere düşme klipleri
+// ortak klibi bu iskelete aktar: yerel = dinlenme_hedef · dinlenme_kaynak⁻¹ · yerel_kaynak (kemikler adla eşlenir); kalça yüksekliği boy oranıyla
+function aktar(O,k,kemik){const c=O.klip&&O.klip[k];if(!c)return null;const B=kemik.length,SB=O.kemik.length,ix={};O.kemik.forEach((b,i)=>ix[b.ad]=i);
+ const q=new Float32Array(c.n*B*4),hy=new Float32Array(c.n),src=b64(c.q,Int16Array),hs=b64(c.hy,Int16Array),a=new THREE.Quaternion(),b=new THREE.Quaternion(),e=new THREE.Quaternion();
+ const oran=kemik[0].p[1]/(O.kemik[0].p[1]||1);
+ for(let f=0;f<c.n;f++){hy[f]=hs[f]/1000*oran;
+  for(let i=0;i<B;i++){const s=ix[kemik[i].ad],o=(f*B+i)*4;e.fromArray(kemik[i].q);
+   if(s!=null){const so=(f*SB+s)*4;a.set(src[so]/32767,src[so+1]/32767,src[so+2]/32767,src[so+3]/32767).normalize();b.fromArray(O.kemik[s].q).invert();e.multiply(b.multiply(a));}
+   e.toArray(q,o);}}
+ for(let f=1;f<c.n;f++)for(let i=0;i<B;i++){const o=(f*B+i)*4,o0=o-B*4;if(q[o]*q[o0]+q[o+1]*q[o0+1]+q[o+2]*q[o0+2]+q[o+3]*q[o0+3]<0)for(let x=0;x<4;x++)q[o+x]=-q[o+x];}
+ return{n:c.n,q,hy,sure:c.n/c.fps,adim:1,tek:1};}
+
+// prosedürel yığılma: bekleme duruşunun ilk karesinden. Model uzayı: y yukarı, model +z'ye bakar, +x modelin solu.
+// Bir kemiğe model uzayında R uygulamak: yerel' = A⁻¹·R·A·yerel (A: atanın model uzayındaki dönmesi). Önce uzuvlar (dik gövdede),
+// en son kalça döner ve bütün gövdeyi sırtüstü yatırır. olum: dizler çözülür, gövde öne çöker, sonra hızlanarak sırtüstü düşer,
+// kollar savrulur, baş yana düşer (1,25 sn). dusme: çarpmayla sertçe geriye, kollar başın üstüne savrulur (0,8 sn).
+function yigilma(kemik,dur,tur){const B=kemik.length,ad={};kemik.forEach((k,i)=>ad[k.ad.replace(/^.*:/,'')]=i);
+ const sure=tur==='olum'?1.25:0.8,n=Math.round(sure*30)+1,q=new Float32Array(n*B*4),hy=new Float32Array(n);
+ const q0=dur?dur.q.subarray(0,B*4):Float32Array.from(kemik.flatMap(k=>k.q)),hy0=dur?dur.hy[0]:kemik[0].p[1];
+ const L=kemik.map(()=>new THREE.Quaternion()),Wq=kemik.map(()=>new THREE.Quaternion()),R_=new THREE.Quaternion(),A_=new THREE.Quaternion(),X=new THREE.Vector3(1,0,0),Y=new THREE.Vector3(0,1,0),Z=new THREE.Vector3(0,0,1);
+ const dunya=()=>{for(let i=0;i<B;i++){const a=kemik[i].ata;if(a>=0)Wq[i].multiplyQuaternions(Wq[a],L[i]);else Wq[i].copy(L[i]);}};
+ const don=(nm,eks,aci)=>{const i=ad[nm];if(i==null||!aci)return;const a=kemik[i].ata;R_.setFromAxisAngle(eks,aci);
+  if(a<0){L[i].premultiply(R_);}else{A_.copy(Wq[a]);L[i].premultiply(A_.clone().invert().multiply(R_).multiply(A_));}dunya();};
+ const ez=x=>x<=0?0:x>=1?1:x*x*(3-2*x);
+ for(let f=0;f<n;f++){const t=f/(n-1)*sure;for(let i=0;i<B;i++)L[i].fromArray(q0,i*4);dunya();let h;
+  if(tur==='olum'){const k1=ez(t/0.35),k2=Math.pow(ez((t-0.22)/0.78),1.5),y1=k1*(1-k2);
+   don('LeftUpLeg',X,-0.62*y1-0.22*k2);don('RightUpLeg',X,-0.5*y1-0.3*k2);don('LeftLeg',X,1.05*y1+0.3*k2);don('RightLeg',X,0.9*y1+0.45*k2);
+   don('RightUpLeg',Z,-0.12*k2);don('LeftUpLeg',Z,0.08*k2);
+   don('Spine',X,0.22*y1-0.08*k2);don('Spine1',X,0.15*y1);don('Neck',X,0.25*y1);don('Head',X,0.2*y1);don('Head',Y,0.55*k2);don('Head',Z,0.3*k2);
+   don('LeftArm',Z,0.25*y1+1.25*k2);don('LeftArm',X,-0.25*k2);don('RightArm',Z,-0.2*y1-0.95*k2);don('RightArm',X,0.2*k2);
+   don('LeftForeArm',Z,0.35*k2);don('RightForeArm',Z,-0.55*k2);
+   don('Hips',Z,0.1*k2);don('Hips',X,-1.5*k2);
+   h=(hy0*(1-0.27*k1))*(1-k2)+0.13*k2;}
+  else{const k1=ez(t/0.12),k2=Math.pow(ez((t-0.06)/0.62),1.3),y1=k1*(1-k2);
+   don('LeftUpLeg',X,-0.75*k1*(1-0.6*k2));don('RightUpLeg',X,-0.35*k1-0.15*k2);don('LeftLeg',X,0.5*k1*(1-0.4*k2));don('RightLeg',X,0.25*k1+0.2*k2);
+   don('Spine',X,-0.15*k1);don('Neck',X,-0.3*y1+0.1*k2);don('Head',Y,-0.4*k2);
+   don('LeftArm',Z,0.6*k1+1.55*k2);don('RightArm',Z,-0.6*k1-1.35*k2);don('LeftArm',X,-0.4*k2);don('RightArm',X,-0.25*k2);
+   don('LeftForeArm',Z,0.5*k2);don('RightForeArm',Z,-0.4*k2);
+   don('Hips',Z,-0.18*k2);don('Hips',X,-1.52*k2);
+   h=hy0*(1-0.1*k1)*(1-k2)+0.13*k2;}
+  for(let i=0;i<B;i++)L[i].toArray(q,(f*B+i)*4);hy[f]=h;}
+ return{n,q,hy,sure,adim:1,tek:1};}
 
 // doku + boya maskesi: parlak ve doygunluğu düşük pikseller (beyaz giysi) = 1 (araclar.js ile aynı yol)
 function doku(ad){return new Promise((tamam,hata)=>{
@@ -89,7 +139,8 @@ function kur(p,oyuncu){const ad=tipSec(p,oyuncu),M=MOD[ad];if(!M){yukle(ad);retu
  M.kemik.forEach((k,i)=>{if(k.ata<0)me.add(kem[i]);});
  me.updateMatrixWorld(true);me.bind(new THREE.Skeleton(kem));ic.add(me);
  const B=kem.length,kok=M.kemik.findIndex(k=>k.ata<0);
- grp.userData={kr:{ad,M,kem,kok,kp:kem[kok].position.clone(),A:new Float32Array(B*4),Bf:new Float32Array(B*4),klip:'dur',faz:Math.random(),on:null,onFaz:0,kar:1,sonT:-1,sonAdim:0,hiz:0},legs:[],arms:[]};
+ grp.userData={kr:{ad,M,kem,kok,kp:kem[kok].position.clone(),A:new Float32Array(B*4),Bf:new Float32Array(B*4),klip:'dur',faz:Math.random(),on:null,onFaz:0,kar:1,sonT:-1,sonAdim:0,hiz:0,
+  yer:p.down>0?{ad:yerKlip(p),t:99,w:1}:null},legs:[],arms:[]};   // model zaten yerdeyken kurulduysa düşüşü yeniden oynatma
  poz(grp,p,0);return grp;}
 
 // klipten bir an örnekle (faz 0..1) → dst (kemik başına dördey)
@@ -102,6 +153,7 @@ function poz(o,p,zorla){const K=o.userData.kr,M=K.M,now=typeof T==='number'?T:pe
  if(dt>0.25||dt<0)dt=0;
  if(dt>0){const v=Math.min(12,Math.max(0,ds/dt));K.hiz+=(v-K.hiz)*Math.min(1,dt*8);}
  else if(!zorla&&!(p.down>0)&&K.sonPoz)return;   // aynı karede ikinci çağrı
+ if(yerde(K,p,dt))return;
  // klip seçimi (biraz gecikmeli, titremesin)
  let ist=p.down>0?'dur':K.hiz<0.35?'dur':K.hiz<(K.klip==='kos'?2.4:2.9)?'yuru':'kos';
  if(!M.klip[ist])ist=M.klip.yuru?'yuru':Object.keys(M.klip)[0];
@@ -123,11 +175,23 @@ function poz(o,p,zorla){const K=o.userData.kr,M=K.M,now=typeof T==='number'?T:pe
  if(c||K.on||c3)for(let b=0;b<B;b++)K.kem[b].quaternion.fromArray(K.A,b*4);
  K.kem[K.kok].position.set(K.kp.x,hy,K.kp.z);K.sonPoz=1;}
 
+// yere düşen: tek seferlik klip (son karede kalır); sersemleyip kalkan son 0,9 sn'de klibi geri oynar. Klip yoksa false.
+const yerKlip=p=>p.ezik||!p.olu?'dusme':'olum';   // p.ezik: araç çarptı (index.html arabaCarp)
+function yerde(K,p,dt){if(!(p.down>0)){K.yer=null;if(p.ezik)p.ezik=0;return false;}
+ const ad=yerKlip(p),c=K.M.klip[ad];if(!c)return false;
+ if(!K.yer||K.yer.ad!==ad)K.yer={ad,t:0,w:0};const Y=K.yer;Y.t+=dt;Y.w=Math.min(1,Y.w+dt/0.1);
+ let t=Y.t;if(!p.olu&&p.down<0.9)t=Math.min(t,c.sure*p.down/0.9);
+ const B=K.kem.length,f=clamp(t/c.sure,0,1)*(c.n-1),h=ornek(c,f/c.n,K.Bf,B),kp=K.kem[K.kok].position;
+ if(Y.w<1){for(let b=0;b<B;b++)THREE.Quaternion.slerpFlat(K.A,b*4,K.A,b*4,K.Bf,b*4,Y.w);kp.set(K.kp.x,kp.y+(h-kp.y)*Y.w,K.kp.z);}
+ else{K.A.set(K.Bf);kp.set(K.kp.x,h,K.kp.z);}
+ for(let b=0;b<B;b++)K.kem[b].quaternion.fromArray(K.A,b*4);
+ K.on=null;K.kar=1;K.klip='dur';K.sonPoz=1;return true;}
+
 // model yüklenince kutu insanları kaldır; sync3 bir sonraki karede yenilerini kurar
 function yenile(){if(typeof R3==='undefined'||!R3.scene)return;
  if(R3.peds)for(const[p,o]of[...R3.peds])if(!o.userData.kr){R3.scene.remove(o);R3.peds.delete(p);}
  if(R3.player&&!R3.player.userData.kr){R3.scene.remove(R3.player);R3.player=null;}
  if(typeof OTHERS!=='undefined')for(const o of OTHERS.values())if(!o.car)o.rebuild=1;}
 
-window.KARAKTER={kur,poz,yukle,modeller:MOD,tipler:Object.keys(TIP)};
+window.KARAKTER={kur,poz,yukle,modeller:MOD,tipler:Object.keys(TIP),yigilma,aktar};
 })();

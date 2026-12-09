@@ -1,7 +1,7 @@
 'use strict';
 // =============================================================== silahlar: tabanca, M16, nişangâh; silahlı polis ve kabadayılar; bıçaklı çocuk
 // Oyuncu silahı yerden alır: ezilen ya da vurulan polisin tabancası (özel harekâtçının M16'sı), vurulan kabadayının tabancası düşer.
-// Masaüstü: 1 tabanca, 2 M16, 3 el bombası, 4 RPG (aynı tuş kaldırır); fareyle bakış (imleç kilitli: nişangâh ortada), sol tık ateş. Cephane sınırsız.
+// Masaüstü: 1 tabanca, 2 M16, 3 el bombası, 4 RPG, 5 keskin nişancı tüfeği (aynı tuş kaldırır; dürbün ve 3B ışın keskin.js, mermi kamerası agircekim.js); fareyle bakış (imleç kilitli: nişangâh ortada), sol tık ateş. Cephane sınırsız.
 // Oyuna her girişte tabanca, M16, 5 el bombası, RPG (4 roket) ve kurşun geçirmez yelekle (100 zırh) doğulur. Zırh kurşun ve patlama
 // hasarını candan önce yer; polisten yelek düşer. El bombası nişanın düştüğü yere kavisle atılır, 2,4 sn sonra patlar; RPG roketi ilk
 // değdiği yerde patlar. Patlama 7,5 m içini yaralar, 4,5 m içindeki araçları havaya uçurur.
@@ -16,9 +16,12 @@ const TUR={
  tabanca:{ad:'TABANCA',hasar:40,aralik:0.28,oto:false,sarjor:12,dolum:1.3,menzil:55,sapma:0.018,geri:0.45,ses:[0.13,0.42,180]},
  m16:{ad:'M16',hasar:30,aralik:0.095,oto:true,sarjor:30,dolum:2.1,menzil:95,sapma:0.03,geri:0.2,ses:[0.1,0.36,120]},
  bomba:{ad:'EL BOMBASI',firlat:1,aralik:0.7,oto:false,sarjor:1,dolum:0.5,menzil:30,sapma:0,geri:0,ses:[0.05,0.12,300]},
- rpg:{ad:'RPG',roket:1,aralik:0.6,oto:false,sarjor:1,dolum:2.6,menzil:160,sapma:0,geri:0,ses:[0.35,0.5,90]}};
-const SIRA=['tabanca','m16','bomba','rpg'],TUS={Digit1:'tabanca',Digit2:'m16',Digit3:'bomba',Digit4:'rpg'};
-const TEHIZAT={tabanca:[12,48],m16:[30,90],bomba:[1,4],rpg:[1,3]};
+ rpg:{ad:'RPG',roket:1,aralik:0.6,oto:false,sarjor:1,dolum:2.6,menzil:160,sapma:0,geri:0,ses:[0.35,0.5,90]},
+ // sürgülü keskin nişancı tüfeği (marka yok): tek atış, her atıştan sonra sürgü çekilir; dürbünsüz atış savruktur (sapma keskin.js'te)
+ sniper:{ad:'ŞAHİN .338',hasar:200,aralik:1.35,oto:false,sarjor:5,dolum:3.2,menzil:240,sapma:0.002,geri:1.2,ses:[0.26,0.75,62]}};
+const SIRA=['tabanca','m16','bomba','rpg','sniper'],TUS={Digit1:'tabanca',Digit2:'m16',Digit3:'bomba',Digit4:'rpg',Digit5:'sniper'};
+const TEHIZAT={tabanca:[12,48],m16:[30,90],bomba:[1,4],rpg:[1,3],sniper:[5,30]};
+const uzunluk=t=>t==='sniper'?2:t==='m16'?1:0;   // namlu ucu ne kadar önde (namlu())
 const S={elde:null,cool:0,dol:0,yay:0,ates:false,tetik:false,mx:-1,my:-1,ax:0,ay:0,az:null,kilit:null,zirhT:0,patT:0,isabet:0,olum:0,flas:0,aci:0,sucT:0,cocT:40,cocuk:null,kenarT:0};
 const DUSEN=[],IZ=[],KAN=[],UCAN=[],PATLA=[],DUMAN=[];
 const sahip=t=>!!(state.silah&&state.silah[t]);
@@ -68,11 +71,12 @@ function nisan(){const px=player.x,py=player.y;S.kilit=null;S.az=null;
  if(Math.hypot(S.ax-px,S.ay-py)>0.6)player.a=Math.atan2(S.ay-py,S.ax-px);}
 
 // ---------------------------------------------------------------- ışın: (x0,y0)'dan a yönüne ilk bina / insan / araç
-function isin(x0,y0,a,R,haric){const fx=Math.cos(a),fy=Math.sin(a);let t=R;
+// insansiz: yalnız bina ve araç (keskin.js insanları 3B ışınla kendi bulur)
+function isin(x0,y0,a,R,haric,insansiz){const fx=Math.cos(a),fy=Math.sin(a);let t=R;
  const yuk=haric==='oyuncu'&&player.jz>1&&window.ULASIM&&ULASIM.catiZ?hAt(x0,y0)+player.jz+1.2:null;   // çatıdan ateş: yalnız daha yüksek bina keser
  for(let s=0.5;s<R;s+=0.5){const x=x0+fx*s,y=y0+fy*s;if(yuk!==null?ULASIM.catiZ(x,y)>yuk:!walk(x,y)){t=s;break;}}
  let ped=null,car=null;
- for(const p of peds){if(p===haric||p.olu||p.cocuk)continue;const dx=p.x-x0,dy=p.y-y0,u=dx*fx+dy*fy;if(u<0.3||u>t)continue;const v=Math.abs(-dx*fy+dy*fx);if(v<(p.down>0?0.5:0.42)){t=u;ped=p;}}
+ if(!insansiz)for(const p of peds){if(p===haric||p.olu||p.cocuk)continue;const dx=p.x-x0,dy=p.y-y0,u=dx*fx+dy*fy;if(u<0.3||u>t)continue;const v=Math.abs(-dx*fy+dy*fx);if(v<(p.down>0?0.5:0.42)){t=u;ped=p;}}
  for(const c of cars){if(c===player.car&&haric==='oyuncu')continue;const dx=x0-c.x,dy=y0-c.y;if(Math.abs(dx)>R+c.L||Math.abs(dy)>R+c.L)continue;
   const cx=Math.cos(c.a),cy=Math.sin(c.a),ox=dx*cx+dy*cy,oy=-dx*cy+dy*cx,dl=fx*cx+fy*cy,dw=-fx*cy+fy*cx,hl=c.L/2,hw=c.Wd/2;
   let t0=-1e9,t1=1e9;for(const[o,d,h]of[[ox,dl,hl],[oy,dw,hw]]){if(Math.abs(d)<1e-6){if(Math.abs(o)>h){t0=1e9;break;}continue;}let a1=(-h-o)/d,a2=(h-o)/d;if(a1>a2)[a1,a2]=[a2,a1];t0=Math.max(t0,a1);t1=Math.min(t1,a2);}
@@ -85,7 +89,7 @@ function aracHasar(c,v){if(!c||c.wreck||!(v>0))return;const once=c.hp;c.hp=Math.
  if(c===player.car){shake=Math.max(shake,0.08);if(once>=40&&c.hp<40)toast('⚠ Araç ağır hasarlı!','bad');if(once>0&&c.hp<=0)toast('🔥 Araç yanıyor, patlamadan in!','bad');}
  else if(c.hp<=0&&c.ai)c.ai.v=0;}
 function ses(D,d){const k=Math.max(0.05,1-d/140);noise(D.ses[0],D.ses[1]*k);tone([D.ses[2]],0.08,'sawtooth',0.05*k);}
-function namlu(x,y,a,uzun){const g=hAt(x,y)+(x===player.x&&y===player.y&&player.jz>0?player.jz:0);return[x+Math.cos(a)*(uzun?0.95:0.6)-Math.sin(a)*0.18,g+1.38,y+Math.sin(a)*(uzun?0.95:0.6)+Math.cos(a)*0.18];}
+function namlu(x,y,a,uzun){const g=hAt(x,y)+(x===player.x&&y===player.y&&player.jz>0?player.jz:0),u=uzun===2?1.42:uzun?0.95:0.6;return[x+Math.cos(a)*u-Math.sin(a)*0.18,g+1.38,y+Math.sin(a)*u+Math.cos(a)*0.18];}
 function atesEt(){const D=TUR[S.elde],w=state.silah[S.elde];
  if(S.cool>0||S.dol>0)return;
  w.s=D.sarjor;
@@ -94,10 +98,14 @@ function atesEt(){const D=TUR[S.elde],w=state.silah[S.elde];
  S.cool=D.aralik;S.flas=0.05;
  const mv=Math.hypot(player.x-(S.lpx??player.x),player.y-(S.lpy??player.y))>0.02;
  const a=player.a+(rnd()*2-1)*D.sapma*(1+S.yay*2.5+(mv?0.8:0));S.yay=Math.min(1.6,S.yay+D.geri);
- const[mx,mh,my]=namlu(player.x,player.y,player.a,S.elde==='m16');const h=isin(player.x,player.y,a,D.menzil,'oyuncu');
- IZ.push({x0:mx,z0:mh,y0:my,x1:h.x,z1:hAt(h.x,h.y)+(h.ped?1.1:1.25),y1:h.y,t:0.07});
- ses(D,0);shake=Math.max(shake,S.elde==='m16'?0.12:0.18);
- if(h.ped){S.isabet=0.22;vur(h.ped,D.hasar*(R(0.85,1.15)),'oyuncu',a);}
+ const[mx,mh,my]=namlu(player.x,player.y,player.a,uzunluk(S.elde));
+ // keskin nişancı: kameradan 3B ışın (kafa/gövde ayrımı); olmazsa düz ışın
+ const k3=S.elde==='sniper'&&window.KESKIN?KESKIN.isin(D.menzil,mv):null,h=k3||isin(player.x,player.y,a,D.menzil,'oyuncu');
+ IZ.push({x0:mx,z0:mh,y0:my,x1:h.x,z1:h.z??hAt(h.x,h.y)+(h.ped?1.1:1.25),y1:h.y,t:S.elde==='sniper'?0.16:0.07});
+ ses(D,0);shake=Math.max(shake,S.elde==='sniper'?0.3:S.elde==='m16'?0.12:0.18);
+ if(S.elde==='sniper'&&window.KESKIN)KESKIN.atildi(h);
+ // keskin nişancı insana değdiyse mermi kamerası (agircekim.js) mermiyi götürür, vuruş mermi varınca işler
+ if(h.ped){S.isabet=0.22;if(!(S.elde==='sniper'&&window.AGIR&&AGIR.mermi&&AGIR.mermi(h,[mx,mh,my],a)))vur(h.ped,D.hasar*(R(0.85,1.15)),'oyuncu',a);}
  else if(h.car){kivilcim(h.x,h.y,hAt(h.x,h.y)+0.9);aracHasar(h.car,D.hasar*0.16);if(h.car.ai&&rnd()<0.3)h.car.ai.v=0;}
  else kivilcim(h.x,h.y,hAt(h.x,h.y)+1.2);
  // ses: 45 m içindeki yayalar kaçar, silahlı kabadayılar kızar, polis duyar
@@ -274,7 +282,7 @@ HOOK.tick.push(dt=>{if(MODE!=='world')return;
 const B=document.body;
 
 // ---------------------------------------------------------------- girdi
-// 1 tabanca, 2 M16, 3 el bombası, 4 RPG; eldeki silahın tuşuna yeniden basmak kaldırır (G yiyecek tuşu olarak kalır)
+// 1 tabanca, 2 M16, 3 el bombası, 4 RPG, 5 keskin nişancı; eldeki silahın tuşuna yeniden basmak kaldırır (G yiyecek tuşu olarak kalır)
 HOOK.key.push(code=>{const t=TUS[code];if(t)cek(t);});
 addEventListener('pointermove',e=>{if(e.pointerType==='touch')return;S.mx=e.clientX;S.my=e.clientY;},{passive:true});
 // imleç kilitli değilse ilk tık kilitler (ateş etmez; index.html kilidi ister)
@@ -312,10 +320,10 @@ const hud=document.createElement('div');hud.id='silahHud';document.body.appendCh
 // zırh çipi: can çipinin hemen yanında, yelek varken görünür (kalkan simgesi CSS maskesi)
 const hz=document.createElement('div');hz.className='chip';hz.id='hZirh';{const h=document.getElementById('hHp');if(h)h.after(hz);else document.body.appendChild(hz);}
 function zirhDom(){const z=Math.round(state.zirh||0);hz.style.display=z>0&&MODE!=='title'?'':'none';hz.innerHTML='<b>'+z+'</b>';hz.classList.toggle('vur',S.zirhT>0);}
-// oyuna her girişte: tabanca, M16, el bombası, RPG ve yelek (eksikse tamamlanır)
+// oyuna her girişte: tabanca, M16, el bombası, RPG, keskin nişancı tüfeği ve yelek (eksikse tamamlanır)
 function techizat(){if(!state.silah)state.silah={};for(const t in TEHIZAT){const w=state.silah[t]||(state.silah[t]={s:0,y:0});const[a,b]=TEHIZAT[t];w.s=Math.max(w.s,a);w.y=Math.max(w.y,b);}
  state.zirh=Math.max(state.zirh||0,100);save();dom();zirhDom();
- setTimeout(()=>toast(isTouch?'🔫 Tabanca, M16, el bombası, RPG (cephane sınırsız) ve kurşun geçirmez yelekle çıktın. SİLAH düğmesi silahları sırayla çeker.':'🔫 Tabanca, M16, el bombası, RPG (cephane sınırsız) ve kurşun geçirmez yelekle çıktın. 1–4 silah çeker, fareyle bak, sol tık ateş.','good'),900);}
+ setTimeout(()=>toast(isTouch?'🔫 Tabanca, M16, el bombası, RPG, keskin nişancı tüfeği (cephane sınırsız) ve kurşun geçirmez yelekle çıktın. SİLAH düğmesi silahları sırayla çeker.':'🔫 Tabanca, M16, el bombası, RPG, keskin nişancı tüfeği (cephane sınırsız) ve kurşun geçirmez yelekle çıktın. 1–5 silah çeker, fareyle bak, sol tık ateş; tüfekte sağ tık dürbün.','good'),900);}
 const eskiBasla=window.startGame;window.startGame=function(){const r=eskiBasla.apply(this,arguments);techizat();return r;};
 function dom(){if(!S.elde||player.car){hud.classList.remove('on');return;}const w=state.silah[S.elde],D=TUR[S.elde];hud.classList.add('on');hud.classList.remove('bos');
  // masaüstünde sağ üstteki durum kutusunun (seviye, saat, para, aranma yıldızları) hemen altında; kutunun boyu yıldızlarla değişir
@@ -342,7 +350,7 @@ HOOK.overlay.push(is3d=>{if(MODE!=='world')return;
   if(c.cd==='tehdit'){const k=clamp(c.cdT/7,0,1);g.lineWidth=4;g.strokeStyle='rgba(0,0,0,.6)';g.beginPath();g.arc(sx,sy+8,15,0,TAU);g.stroke();g.strokeStyle='#ff3b3b';g.beginPath();g.arc(sx,sy+8,15,-Math.PI/2,-Math.PI/2+TAU*k);g.stroke();
    g.font='400 13px Bungee,Impact,sans-serif';const t=(isTouch?'BİN':'E')+' · ₺'+Math.min(state.money,c.miktar)+' VER';g.lineWidth=4;g.strokeStyle='#000';g.strokeText(t,sx,sy+38);g.fillStyle='#ffc61a';g.fillText(t,sx,sy+38);}
   g.restore();}}
- if(!aktif())return;
+ if(!aktif()||(window.KESKIN&&KESKIN.durbunde())||(window.AGIR&&AGIR.sahnede()))return;   // dürbün kendi artısını çizer; sinematikte nişangâh yok
  // nişangâh: dört çizgi, araları sapmayla açılır; hedefin üstündeyken kırmızı; isabette çarpı, öldürünce büyük çarpı
  let x=S.mx,y=S.my;
  if(isTouch||x<0||S.kilit){const t=S.kilit;let wx=S.ax,wy=S.ay,wz=hAt(wx,wy)+1.2;if(t){wx=t.x;wy=t.y;wz=hAt(t.x,t.y)+(t.down>0?0.3:1.15);}
@@ -365,13 +373,13 @@ HOOK.overlay.push(is3d=>{if(MODE!=='world')return;
 HOOK.dyn.push(dyn=>{for(const u of UCAN)dyn(u.x,u.y,1,()=>{g.save();g.translate(u.x,u.y);if(u.tur==='bomba'){g.fillStyle='#3d4a2a';g.beginPath();g.arc(0,0,0.22,0,TAU);g.fill();g.strokeStyle='#ffc61a';g.lineWidth=0.06;g.stroke();}
   else{g.rotate(Math.atan2(u.vy,u.vx));g.fillStyle='#5c6238';g.fillRect(-0.4,-0.08,0.8,0.16);g.fillStyle='#ff8a00';g.fillRect(-0.7,-0.06,0.3,0.12);}g.restore();},null);});
 HOOK.dyn.push(dyn=>{for(const d of DUSEN)dyn(d.x,d.y,1,()=>{g.save();g.translate(d.x,d.y);g.rotate(d.a);g.fillStyle='#ffc61a';g.globalAlpha=0.35+0.25*Math.sin(T*5);g.beginPath();g.arc(0,0,0.9,0,TAU);g.fill();g.globalAlpha=1;
- if(d.tur==='zirh'){g.fillStyle='#1d2a3c';g.fillRect(-0.3,-0.35,0.6,0.7);}else{g.fillStyle='#1c1d20';g.fillRect(-0.35,-0.07,d.tur==='m16'||d.tur==='rpg'?0.95:0.45,0.14);}g.restore();},null);});
+ if(d.tur==='zirh'){g.fillStyle='#1d2a3c';g.fillRect(-0.3,-0.35,0.6,0.7);}else{g.fillStyle='#1c1d20';g.fillRect(-0.35,-0.07,d.tur==='sniper'?1.25:d.tur==='m16'||d.tur==='rpg'?0.95:0.45,0.14);}g.restore();},null);});
 
 // ---------------------------------------------------------------- 3D: eldeki silah, kol duruşu, yerdeki silahlar, mermi izi, ağız ateşi, kan
 const M3={};
 function malz(){if(M3.metal)return;M3.metal=new THREE.MeshLambertMaterial({color:0x1d1e22});M3.metal2=new THREE.MeshLambertMaterial({color:0x34363c});M3.agac=new THREE.MeshLambertMaterial({color:0x2a2b2e});
  M3.bicak=new THREE.MeshLambertMaterial({color:0xd0d4da,emissive:0x222428});M3.sap=new THREE.MeshLambertMaterial({color:0x3a2416});
- M3.haki=new THREE.MeshLambertMaterial({color:0x4b5530});M3.haki2=new THREE.MeshLambertMaterial({color:0x3a4426});M3.yelek=new THREE.MeshLambertMaterial({color:0x1d2a3c});M3.serit=new THREE.MeshLambertMaterial({color:0x3a4a60});
+ M3.haki=new THREE.MeshLambertMaterial({color:0x4b5530});M3.haki2=new THREE.MeshLambertMaterial({color:0x3a4426});M3.yelek=new THREE.MeshLambertMaterial({color:0x1d2a3c});M3.zeytin=new THREE.MeshLambertMaterial({color:0x4c5a34});M3.zeytin2=new THREE.MeshLambertMaterial({color:0x3b4628});M3.mercek=new THREE.MeshLambertMaterial({color:0x0c1118,emissive:0x0a2a3a});M3.serit=new THREE.MeshLambertMaterial({color:0x3a4a60});
  M3.kure=new THREE.SphereGeometry(1,10,8);M3.silindir=new THREE.CylinderGeometry(1,1,1,12);M3.koni=new THREE.ConeGeometry(1,1,12);}
 // silindir / koni +x boyunca (uzunluk l, yarıçap r)
 const boru=(gr,m,geo,r,l,x,y,z=0)=>{const b=new THREE.Mesh(geo,m);b.scale.set(r,l,r);b.rotation.z=-Math.PI/2;b.position.set(x,y,z);b.castShadow=true;gr.add(b);return b;};
@@ -387,6 +395,15 @@ function silahMesh(tur){malz();const gr=new THREE.Group();
  else if(tur==='rpg'){// orijin arka kabza; boru 1 m, ucunda savaş başlığı
   boru(gr,M3.haki,M3.silindir,0.045,1.0,0.05,0.13);boru(gr,M3.haki2,M3.silindir,0.06,0.1,-0.47,0.13);boru(gr,M3.haki2,M3.silindir,0.075,0.14,0.6,0.13);boru(gr,M3.haki2,M3.koni,0.075,0.26,0.8,0.13);
   kutu(gr,M3.metal,0.04,0.12,0.035,0,0.05,0,0.2);kutu(gr,M3.metal,0.04,0.1,0.035,0.32,0.06,0,0.2);kutu(gr,M3.metal,0.06,0.05,0.02,0.15,0.19,-0.03);}
+ else if(tur==='sniper'){// orijin kabza: zeytin yeşili kundak ve dipçik, uzun namlu ve namlu freni, üstte dürbün, sürgü kolu, katlı çatal ayak
+  kutu(gr,M3.zeytin,0.62,0.085,0.06,0.12,0.03,0);kutu(gr,M3.zeytin,0.34,0.13,0.055,-0.33,0.0,0,-0.06);kutu(gr,M3.zeytin2,0.05,0.15,0.058,-0.5,-0.005,0);
+  kutu(gr,M3.zeytin2,0.1,0.045,0.05,-0.22,-0.075,0,0.5);kutu(gr,M3.metal,0.045,0.1,0.035,-0.02,-0.06,0,0.25);kutu(gr,M3.metal,0.07,0.1,0.04,0.12,-0.06,0);
+  kutu(gr,M3.metal2,0.3,0.05,0.045,0.06,0.08,0);boru(gr,M3.metal,M3.silindir,0.017,0.78,0.78,0.07);boru(gr,M3.metal2,M3.silindir,0.03,0.1,1.2,0.07);
+  boru(gr,M3.metal,M3.silindir,0.034,0.34,0.08,0.165);boru(gr,M3.metal,M3.silindir,0.046,0.08,0.28,0.165);boru(gr,M3.metal,M3.silindir,0.042,0.07,-0.1,0.165);
+  {const c=new THREE.Mesh(M3.silindir,M3.mercek);c.scale.set(0.04,0.01,0.04);c.rotation.z=-Math.PI/2;c.position.set(0.325,0.165,0);gr.add(c);}
+  kutu(gr,M3.metal2,0.03,0.05,0.03,0.04,0.12,0);kutu(gr,M3.metal2,0.03,0.05,0.03,0.17,0.12,0);
+  kutu(gr,M3.metal,0.015,0.015,0.09,-0.05,0.08,0.05);{const t=new THREE.Mesh(M3.kure,M3.metal2);t.scale.setScalar(0.02);t.position.set(-0.05,0.08,0.1);gr.add(t);}
+  kutu(gr,M3.metal,0.32,0.012,0.012,0.52,-0.005,0.025);kutu(gr,M3.metal,0.32,0.012,0.012,0.52,-0.005,-0.025);}
  else if(tur==='zirh'){kutu(gr,M3.yelek,0.42,0.14,0.5,0,0,0);kutu(gr,M3.serit,0.44,0.15,0.06,0,0,0.12);kutu(gr,M3.serit,0.44,0.15,0.06,0,0,-0.12);}
  else{kutu(gr,M3.sap,0.12,0.034,0.03,0,0,0);kutu(gr,M3.metal2,0.015,0.05,0.04,0.065,0,0);kutu(gr,M3.bicak,0.22,0.045,0.008,0.18,0.006,0);}
  return gr;}
@@ -418,6 +435,10 @@ function kolDurus(o,p,tur){const K=o.userData.kr;if(!K)return null;const ix=kemi
   kolIK(K,ix.ra,ix.rf,ix.rh,kab.clone(),asagi.clone().add(sg.clone().multiplyScalar(0.9)));
   if(ix.la>=0)kolIK(K,ix.la,ix.lf,ix.lh,kab.clone().add(f.clone().multiplyScalar(0.32)).add(new THREE.Vector3(0,0.01,0)),asagi.clone().add(sg.clone().multiplyScalar(-0.9)));
   return yerel(kab);}
+ if(tur==='sniper'){const sil=ra.clone().add(f.clone().multiplyScalar(0.28)).add(sg.clone().multiplyScalar(-0.07)).add(new THREE.Vector3(0,-0.06,0));
+  kolIK(K,ix.ra,ix.rf,ix.rh,sil.clone().add(f.clone().multiplyScalar(0.06)).add(new THREE.Vector3(0,-0.06,0)),asagi.clone().add(sg.clone().multiplyScalar(0.9)));
+  if(ix.la>=0)kolIK(K,ix.la,ix.lf,ix.lh,sil.clone().add(f.clone().multiplyScalar(0.5)).add(new THREE.Vector3(0,-0.04,0)),asagi.clone().add(sg.clone().multiplyScalar(-0.9)));
+  return yerel(sil);}
  if(tur==='m16'){const sil=ra.clone().add(f.clone().multiplyScalar(0.3)).add(sg.clone().multiplyScalar(-0.07)).add(new THREE.Vector3(0,-0.05,0));
   kolIK(K,ix.ra,ix.rf,ix.rh,sil.clone().add(f.clone().multiplyScalar(0.07)).add(new THREE.Vector3(0,-0.06,0)),asagi.clone().add(sg.clone().multiplyScalar(0.9)));
   if(ix.la>=0)kolIK(K,ix.la,ix.lf,ix.lh,sil.clone().add(f.clone().multiplyScalar(0.36)).add(new THREE.Vector3(0,-0.04,0)),asagi.clone().add(sg.clone().multiplyScalar(-0.9)));
@@ -456,7 +477,7 @@ HOOK.sync3.push(sc=>{
    if(k.c){c[i*3]=0.55;c[i*3+1]=0.02;c[i*3+2]=0.02;}else{c[i*3]=1;c[i*3+1]=0.85;c[i*3+2]=0.4;}i++;}kan3.geometry.attributes.position.needsUpdate=true;kan3.geometry.attributes.color.needsUpdate=true;}
  // ağız ateşi: oyuncu ve ateş eden düşmanlar
  let fi=0;const yak=(x,y,a,uzun)=>{if(fi>=flas3.length)return;const[mx,mh,my]=namlu(x,y,a,uzun),s=flas3[fi++];s.visible=true;s.position.set(mx,mh,my);const k=R(0.45,0.8);s.scale.set(k,k,1);};
- if(S.flas>0&&aktif())yak(player.x,player.y,player.a,S.elde==='m16');
+ if(S.flas>0&&aktif())yak(player.x,player.y,player.a,uzunluk(S.elde));
  for(const p of peds)if(p.flas>0&&p.silah)yak(p.x,p.y,p.a,p.silah==='m16');
  for(let i=fi;i<flas3.length;i++)flas3[i].visible=false;
  // yerdeki silahlar: dönen sarı halka ve silah
@@ -497,5 +518,5 @@ HOOK.tick.push(dt=>{if(!window.ULASIM||!ULASIM.parcacik)return;for(const c of ca
 // araç patlayınca 3D ateş topu (index.html explode yalnız 2D parçacık atar)
 {const eskiPatla=window.explode;window.explode=function(c){eskiPatla(c);if(!window.ULASIM||!ULASIM.parcacik||Math.hypot(c.x-CX,c.y-CY)>200)return;const g=hAt(c.x,c.y);
  for(let i=0;i<22;i++)ULASIM.parcacik('f',c.x+R(-1.8,1.8),c.y+R(-1.8,1.8),g+R(0.3,2.2),R(2,3.8),R(0.5,1.0),R(2,6));for(let i=0;i<10;i++)ULASIM.parcacik('d',c.x+R(-2,2),c.y+R(-2,2),g+R(1,3),R(2,3),R(3,5),R(2,4));};}
-window.SILAH={S,TUR,DUSEN,UCAN,PATLA,IZ,kivilcim,aracHasar,hedefNokta,namlu,ses,patla,techizat,cek,al,doldur:()=>aktif()?(doldur(),true):false,atesEt,vur,oldur,ezildi,dus,yarala,dusmanAtes,cocukVer,cocukDogur,aktif,kolIK,kemikler};
+window.SILAH={S,TUR,DUSEN,UCAN,PATLA,IZ,isin,kan,kivilcim,aracHasar,hedefNokta,namlu,ses,patla,techizat,cek,al,doldur:()=>aktif()?(doldur(),true):false,atesEt,vur,oldur,ezildi,dus,yarala,dusmanAtes,cocukVer,cocukDogur,aktif,kolIK,kemikler};
 })();
