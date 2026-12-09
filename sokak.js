@@ -1,6 +1,6 @@
 'use strict';
 // =============================================================== sokak işleri: balık, su, simit, kapkaç
-// Yeni karakter ₺0 ve silahsız başlar (state.eko===2, index.html). İlk para sermayesiz işlerden gelir:
+// Yeni karakter ₺0 ile başlar (state.eko===2, index.html); silahlar her doğuşta verilir (silahlar.js). İlk para sermayesiz işlerden gelir:
 //  🎣 Galata Köprüsü'nde olta (T): bekle, "VURUYOR!" çıkınca T'ye bas. Balığı Eminönü'ndeki balık-ekmek teknesine
 //     ya da daha iyi fiyata Kumkapı balıkçılarına sat (halkaya girince kendiliğinden satılır).
 //  💧 Tahtakale'deki toptancıdan koli su al (T), sokakta T ile "Buz gibi su!" diye bağır: yakındaki yayalar alır.
@@ -91,7 +91,7 @@ HOOK.overlay.push(is3d=>{if(!O.on||MODE!=='world')return;let sx,sy;
 // ---------------------------------------------------------------- yeni karaktere ilk yol gösterme
 const eskiBasla=window.startGame;window.startGame=function(){const r=eskiBasla.apply(this,arguments);
  if(state.eko===2&&!SK().hosgeldin){state.sokak.hosgeldin=1;save();
-  setTimeout(()=>toast('Cebinde beş kuruş yok, silahın da yok. 🎣 Galata Köprüsü\'nde balık tut, Kumkapı\'da sat; parayla 💧 su ya da 🥯 simit alıp sokakta sat. Silahı bugünün semt pazarında tezgâh altından alırsın (haritada 🧺).','moto'),2600);}
+  setTimeout(()=>toast('Cebinde beş kuruş yok. 🎣 Galata Köprüsü\'nde balık tut, Kumkapı\'da sat; parayla 💧 su ya da 🥯 simit alıp sokakta sat.','moto'),2600);}
  hudMal();return r;};
 window.SOKAK={O,SK,oltaAt,tut,bagir,kapkac,koliAl,balikSat};
 })();

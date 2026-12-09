@@ -55,7 +55,7 @@ Oyun yayında: <https://karauguz.github.io/tarihi-yarimada/>
 
 ## Sokak ekonomisi: sıfırdan başla
 
-Yeni karakter **₺0 ile ve silahsız** başlar (`state.eko = 2`). Bu kuraldan önce açılmış kayıtlar olduğu gibi kalır (`state.eko = 1`). Para sokakta kazanılır (`sokak.js`):
+Yeni karakter **₺0 ile** başlar (`state.eko = 2`). Silahlar herkese her doğuşta verilir: tabanca, M16, el bombası, RPG, keskin nişancı tüfeği ve yelek, cephane sınırsız. Bu kuraldan önce açılmış kayıtlar olduğu gibi kalır (`state.eko = 1`). Para sokakta kazanılır (`sokak.js`):
 
 - **🎣 Balık:** Galata Köprüsü'ndeki olta halkasında **T** ile oltayı at. "VURUYOR!" çıkınca 1 saniye içinde yeniden **T**'ye bas. Hamsi ₺4, istavrit ₺6, mezgit ₺10, lüfer ₺25, levrek ₺45. Sermaye istemez. Balığı Eminönü'ndeki balık-ekmek teknesine ya da 1,5 katı fiyata Kumkapı balıkçılarına sat; halkaya girince kendiliğinden satılır.
 - **💧 Su:** Tahtakale toptancıdan 12'lik koli ₺18. Sokakta **T** ile bağır, 7 m içindeki yayalar alır (tanesi ₺5, bir bağırışta en çok 3). Öğleden sonra (11–18) daha çok gider.
