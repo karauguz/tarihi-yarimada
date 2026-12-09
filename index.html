@@ -459,11 +459,12 @@ for(const w of new Set(RW)){layer('closed'+w,'#c4b38c','stroke',w);layer('closed
 for(const w of new Set(RW)){layer('curb'+w,'#aaa18c','stroke',w+4.4);layer('curb'+w,'PAV','pat',w+4.4);}  // kaldırım
 for(const w of new Set(RW))layer('curb'+w,'#e2ddd0','stroke',w+0.8);                                     // bordür taşı
 for(const w of new Set(RW)){layer('road'+w,'#424348','stroke',w);layer('road'+w,'ASF','pat',w);}         // asfalt
-for(const w of new Set(RW))if(w>=10)layer('road'+w,'rgba(240,236,226,0.85)','stroke',w-0.9);             // kenar çizgisi
+for(const w of new Set(RW))if(w>=10){layer('road'+w,'rgba(240,236,226,0.85)','stroke',w-0.9);LAYERS[LAYERS.length-1].boya3=1;} // kenar çizgisi
+// boya3: 3D zeminde bu katmanlar tuvale çizilmez, yolcizgi.js keskin şerit olarak koyar (2D haritada yine tuvalde)
 for(const w of new Set(RW))if(w>=10){layer('road'+w,'#424348','stroke',w-1.25);layer('road'+w,'ASF','pat',w-1.25);}
 layer('bus8','#6a4040','stroke',8);layer('bus8','ASF','pat',8);
 layer('closedline','rgba(120,104,80,0.55)','stroke',0.35,[1.2,1.2]);
-layer('center','rgba(244,240,228,0.9)','stroke',0.24,[3,4]);
+layer('center','rgba(244,240,228,0.9)','stroke',0.24,[3,4]);LAYERS[LAYERS.length-1].boya3=1;
 layer('rail','#55504a','stroke',1.6);layer('railin','#c4baa3','stroke',0.9);
 
 // =============================================================== hareketli nesneler
@@ -2567,7 +2568,8 @@ function buildGround(i,j){const S=TS*GPX,c=document.createElement('canvas');c.wi
  x.fillStyle='#2a6584';x.fillRect(0,0,S,S);x.setTransform(GPX,0,0,GPX,-i*TS*GPX,-j*TS*GPX);x.fillStyle=desen(x,'WAV');x.fillRect(i*TS,j*TS,TS,TS);
  x.fillStyle='#c2b8a1';x.fill(LANDPATH);x.fillStyle=desen(x,'GRN');x.fill(LANDPATH);
  x.lineCap='round';x.lineJoin='round';const t=TILES[j*TW+i];
- for(const L of LAYERS){const p=t[L.key];if(!p)continue;if(L.kind==='fill'){x.fillStyle=L.col;x.fill(p);}else if(L.kind==='patfill'){x.fillStyle=desen(x,L.col);x.fill(p);}
+ const boya3=!!window.YOLCIZGI;
+ for(const L of LAYERS){const p=t[L.key];if(!p||(boya3&&L.boya3))continue;if(L.kind==='fill'){x.fillStyle=L.col;x.fill(p);}else if(L.kind==='patfill'){x.fillStyle=desen(x,L.col);x.fill(p);}
   else{x.strokeStyle=L.kind==='pat'?desen(x,L.col):L.col;x.lineWidth=L.w;x.setLineDash(L.dash||[]);x.stroke(p);x.setLineDash([]);}}
  if(window.KOPRU)KOPRU.suBoya(x);
  x.strokeStyle='#6f6552';x.lineWidth=1.2;x.stroke(LANDPATH);
@@ -2575,7 +2577,7 @@ function buildGround(i,j){const S=TS*GPX,c=document.createElement('canvas');c.wi
  const tex=new THREE.CanvasTexture(c);tex.anisotropy=R3.maxAniso;
  const NS=32,geo=new THREE.PlaneGeometry(TS,TS,NS,NS).rotateX(-Math.PI/2),pa=geo.attributes.position;for(let k=0;k<pa.count;k++){const gx=pa.getX(k)+i*TS+TS/2,gz=pa.getZ(k)+j*TS+TS/2;pa.setY(k,hAt0(gx,gz));}geo.computeVertexNormals();
  const m=new THREE.Mesh(geo,new THREE.MeshLambertMaterial({map:tex,color:0xd0d0d0}));m.position.set(i*TS+TS/2,0,j*TS+TS/2);m.receiveShadow=true;
- R3.scene.add(m);return m;}
+ R3.scene.add(m);if(boya3)YOLCIZGI.kur(m,i,j);return m;}
 
 // ---------------- bina döşemesi: tüm parçaları tek bir geometride birleştir
 function buildBld(i,j){const list=R3.bt[j*TW+i];if(!list||!list.length)return null;
@@ -3145,6 +3147,7 @@ setTimeout(()=>{try{init();}catch(e){document.getElementById('loading').innerHTM
 <script src="eminonu.js" charset="utf-8"></script>
 <script src="donati.js" charset="utf-8"></script>
 <script src="zemin.js" charset="utf-8"></script>
+<script src="yolcizgi.js" charset="utf-8"></script>
 <script src="agaclar.js" charset="utf-8"></script>
 <script src="suspansiyon.js" charset="utf-8"></script>
 <script src="yumruk.js" charset="utf-8"></script>
