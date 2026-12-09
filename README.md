@@ -62,7 +62,31 @@ Yeni karakter **₺0 ile ve silahsız** başlar (`state.eko = 2`). Bu kuraldan �
 - **🥯 Simit:** Hocapaşa fırınından 10'luk tabla ₺35, tanesi ₺8. Sabah (06–11) daha çok gider.
 - **👜 Kapkaç:** masaüstünde **K**, dokunmatikte yayanın dibinde GÖREV'e iki kez. Arkadan yaklaşınca tutma şansı artar. Suçtur: tanık polis varsa yıldız gelir, itibar her durumda düşer.
 
-Taşınan mal HUD'da çip olarak görünür. Sıradaki adım: gerçek haftanın gününe göre kurulan semt pazarları (silah dahil alışveriş) ve oyuncunun kendi tezgâhı.
+Taşınan mal HUD'da çip olarak görünür.
+
+### Semt pazarları (`pazar.js`)
+
+Her gün, **gerçek haftanın gününe göre** (Türkiye saati) yarımadada bir semtte pazar kurulur. Haritada 🧺 PAZAR olarak görünür; çevrimiçi herkes aynı günün pazarını görür.
+
+| Gün | Pazar |
+|---|---|
+| Pazartesi | Kocamustafapaşa |
+| Salı | Langa |
+| Çarşamba | Fatih Çarşamba Pazarı |
+| Perşembe | Vefa |
+| Cuma | Karagümrük |
+| Cumartesi | Balat |
+| Pazar | Kadırga |
+
+Çarşamba Pazarı gerçektir; öteki günlerin semtleri oyun için seçilmiştir. Her pazarda 8 tezgâh vardır, tezgâha yaklaşıp **T**'ye basınca alışveriş ekranı açılır:
+
+- **Manav:** elma, peynir ekmek, su böreği, simit, çay (can doldurur).
+- **Giyimci, Ayakkabıcı, Tuhafiye, Hırdavatçı:** üst, ayak, takı ve eldiven, sopa ve muşta gibi eşyalar. Kapalıçarşı'dan ucuzdur. Malı o gün herkes için aynıdır ve alınan mal o gün için tükenir.
+- **Eskici:** çantadaki kuşanılabilir eşyaları satın alır.
+- **Tezgâh altı:** tabanca ₺900, M16 ₺3.200, 2 el bombası ₺500, RPG ₺6.000, yelek ₺350. 45 m içinde polis varsa satıcı mal göstermez. Her alışveriş itibarı biraz düşürür.
+- **Kiralık tezgâh (₺20/gün):** balık, su, simit ve çantadaki eşyaları koyarsın. Tezgâhına 30 m içinde dolaştıkça müşteriler 5–10 sn'de bir alır. Tezgâh fiyatı sokaktan iyidir (su ₺6, simit ₺10, balık 1,3 katı). Gün bitince kalan mal sana döner.
+
+Test için adrese `?pazargun=3` gibi bir gün (0 Pazar … 6 Cumartesi) eklenebilir. Şimdilik kiralık tezgâhı yalnız oyun içi müşteriler görür; başka oyuncuların görmesi sunucuda yeni bir tablo ister.
 
 ## Kapalıçarşı, dünya bossu ve günlük görevler
 
@@ -123,7 +147,7 @@ Dokunmatik ekranlarda ekran düğmeleri otomatik çıkar. Silah varken **SİLAH*
 
 **5 yıldız: ordu** (`asker.js`): Aranma 5 yıldıza çıkınca ≈20 sn'de bir (aynı anda en çok iki) haki askerî helikopter gelir. Haritada kırmızı H ile görünür. Sana 18-48 m uzaklıkta açık bir yer bulur, alçalıp yerden 1 m yükseklikte asılı kalır, yan kapıdan dört asker indirir (kasklı, M16'lı, 150 can), sonra kalkıp uzaklaşır. Askerler polis gibi peşine düşer ve ateş eder; arabada, teknede ya da helikopterde olsan da savaşırlar: yayan kovalar, aralarda yana kayarak yer değiştirir, 9 m'den yakına gelmez, arabayı ya da helikopteri tarar (havadaki helikopteri yerden de vururlar). Aranma bitince geri çekilir, uzakta kalınca kaybolurlar. Helikopteri vurabilirsin: RPG roketi önündeki helikoptere kilitlenir ve tek atışta düşürür, el bombası yakında patlarsa düşürür, tabanca ya da M16'yla ≈4 sn sürekli ateş gerekir. Vurulan helikopter dönerek düşer ve patlar. Asker inmişken pilot kabinine binip helikopteri kaçırabilirsin.
 
-**Silahlar** (`silahlar.js`): tabanca (40 hasar), M16 (otomatik, 30 hasar), el bombası ve RPG. **Cephane sınırsız**: şarjör boşalmaz, doldurmak gerekmez (HUD'da ∞). Yeni karakter silahsız başlar; bu kural gelmeden açılmış eski kayıtlar oyuna her girişte dört silah ve kurşun geçirmez yelekle doğmaya devam eder. Silah dükkânda satılmaz, sokaktan da alınır:
+**Silahlar** (`silahlar.js`): tabanca (40 hasar), M16 (otomatik, 30 hasar), el bombası ve RPG. **Cephane sınırsız**: şarjör boşalmaz, doldurmak gerekmez (HUD'da ∞). Yeni karakter silahsız başlar ve silahı yerden ya da semt pazarında tezgâh altından bulur; bu kural gelmeden açılmış eski kayıtlar oyuna her girişte dört silah ve kurşun geçirmez yelekle doğmaya devam eder. Silah dükkânda satılmaz, sokaktan da alınır:
 - **El bombası:** nişangahın yerde gösterdiği noktaya (en çok 30 m) kavisle atılır; turuncu kesikli halka öldürücü alanı gösterir. Seker, duvardan ve arabadan döner, 2,4 sn sonra patlar. Yere düşünce çevredekiler kaçar.
 - **RPG:** roket omuzdan nişana düz gider, ilk değdiği yerde (bina, yer, insan, araç) patlar. Doldurma yok; iki atış arası 0,6 sn.
 - **Vurulan kalkmaz:** kurşun ya da patlamayla vurulan yaya, polis ve kabadayı yere yığılır ve bir daha kalkmaz (çocuk hariç; o yalnız düşer ve kaçar).
@@ -202,6 +226,7 @@ Dokunmatik ekranlarda ekran düğmeleri otomatik çıkar. Silah varken **SİLAH*
 | `index.html` | Oyunun kendisi (HTML + CSS + JS) |
 | `mmo.js` | Seviye, stat, eşya, tehlikeli semtler, çeteler, itibar, Kapalıçarşı, dünya bossu, günlük görevler, semt hâkimiyeti |
 | `sokak.js` | Sokak ekonomisi: olta, balıkçılar, su ve simit satıcılığı, kapkaç, yeni karakter karşılaması |
+| `pazar.js` | Gerçek güne göre semt pazarları: tezgâhlar, esnaf, tezgâh altı silah, eskici, oyuncunun kiralık tezgâhı |
 | `mobil.js` | Telefon düzeni: sağ altta duruma göre beliren düğmeler, üstte simge çubuğu, sırayla tek bildirim, ilk seferde joystick ipucu, tam ekran + yatay |
 | `online.js` | Çevrimiçi kısım: Google ile giriş, bulut kaydı, oyuncular, sohbet, oyuncu pazarı, boss canı (Supabase) |
 | `arayuz.js` | Arayüz kiti "gece dolmuşu": yüzen HUD, nazar halkalı mini harita, kamyon yazısı başlıklar, İŞ TAMAM / ENSELENDİN afişleri, sahneli başlık ekranı (bkz. `docs/arayuz-kiti.md`) |

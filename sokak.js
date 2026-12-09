@@ -91,7 +91,7 @@ HOOK.overlay.push(is3d=>{if(!O.on||MODE!=='world')return;let sx,sy;
 // ---------------------------------------------------------------- yeni karaktere ilk yol gösterme
 const eskiBasla=window.startGame;window.startGame=function(){const r=eskiBasla.apply(this,arguments);
  if(state.eko===2&&!SK().hosgeldin){state.sokak.hosgeldin=1;save();
-  setTimeout(()=>toast('Cebinde beş kuruş yok, silahın da yok. 🎣 Galata Köprüsü\'nde balık tut, Kumkapı\'da sat; parayla 💧 su ya da 🥯 simit alıp sokakta sat. Silah lazımsa yere düşenleri alabilirsin.','moto'),2600);}
+  setTimeout(()=>toast('Cebinde beş kuruş yok, silahın da yok. 🎣 Galata Köprüsü\'nde balık tut, Kumkapı\'da sat; parayla 💧 su ya da 🥯 simit alıp sokakta sat. Silahı bugünün semt pazarında tezgâh altından alırsın (haritada 🧺).','moto'),2600);}
  hudMal();return r;};
 window.SOKAK={O,SK,oltaAt,tut,bagir,kapkac,koliAl,balikSat};
 })();
