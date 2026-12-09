@@ -155,11 +155,16 @@ test('keskin nişancı: 5 tuşu, sağ tık 8× dürbün, insana isabette mermi k
   expect(n.hassas).toBe(1);
   expect(n.sahne, 'sinematik bitmeli').toBe(false);
   // araç çarpan yaya düşme klibini oynar
-  const e = await page.evaluate(() => { const p = mkPed(player.x + 3, player.y + 3); p.kt = 'oyuncu'; p.keep = true; window.__ezik = p; return 1; });
-  await ilerlet(1, true);
-  await page.evaluate(() => { window.__ezik.down = 3; window.__ezik.ezik = 1; });
-  await ilerlet(1, true);
-  expect(await page.evaluate(() => { const o = R3.peds.get(window.__ezik); return o && o.userData.kr && o.userData.kr.yer && o.userData.kr.yer.ad; }), 'ezilen yaya düşme klibini oynamalı').toBe('dusme');
+  // tek adımda: arada trafik ya da yapay zekâ yayaya dokunamasın (yaya hareketsiz, oyuncu modeli zaten yüklü)
+  const ez = await page.evaluate(() => {
+    const p = mkPed(player.x + 3, player.y + 3); p.kt = 'oyuncu'; p.keep = true; p.v = 0; p.t = 99; window.__ezik = p;
+    render3d(0.033);
+    p.down = 3; p.ezik = 1; update(0.033); render3d(0.033);
+    const o = R3.peds.get(p);
+    return { model: !!(o && o.userData.kr), klip: o && o.userData.kr && o.userData.kr.yer && o.userData.kr.yer.ad };
+  });
+  expect(ez.model, 'yaya iskeletli modelle çizilmeli').toBe(true);
+  expect(ez.klip, 'ezilen yaya düşme klibini oynamalı').toBe('dusme');
   // klipler Mixamo'dan (klipler.json) aktarılmış olmalı; yavaş araç, yumruk ve arkadan vurulma kendi klibini seçer
   const ky = await page.evaluate(() => {
     const ps = [0, 1, 2].map(i => { const p = mkPed(player.x - 3 + i * 2, player.y - 3); p.v = 0; p.t = 99; p.keep = true; p.kt = 'oyuncu'; p.a = 0; return p; });
