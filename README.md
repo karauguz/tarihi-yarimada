@@ -104,6 +104,8 @@ Test için adrese `?pazargun=3` gibi bir gün (0 Pazar … 6 Cumartesi) eklenebi
 
 Bu sistemler `mmo.js`'dedir ve çevrimdışı da çalışır; ilerleme kayda (`state.rpg`) yazılır.
 
+**Envanter (I):** Knight Online tarzı pencere. Solda karakter silüeti ve çevresinde Takı, Üst, Eller, Silah, Ayak yuvaları, altında yelek çubuğu, silah kemeri ve statlar; sağda 6×4 çanta. Eşyayı çantadan yuvaya sürükleyince kuşanılır (dolu yuvadakiyle yer değiştirir), yuvadan çantaya sürükleyince çıkar, çanta içinde sürükleyince yer değiştirir. Çift tık varsayılan işi yapar (kuşan, ye, çıkar); tek tık altta ayrıntıyı ve kuşanılana göre farkı gösterir. Masaüstünde fare üstüne gelince bilgi balonu çıkar. Dokunmatikte HUD'daki SV rozetine dokun. Duraklatma menüsündeki KARAKTER sekmesi de durur.
+
 ## Sokak yarışı
 
 - **Parkurlar:** **Sahil Yolu** (Kennedy Caddesi, Ahırkapı → Yenikapı, 2,2 km) ve **Haliç** (Eminönü → Unkapanı → Balat, 2 km). Haritada 🏁 ile görünür. Menüdeki **YARIŞ** sekmesi ızgarayı işaretler, rekorları gösterir.
@@ -128,9 +130,9 @@ Bu sistemler `mmo.js`'dedir ve çevrimdışı da çalışır; ilerleme kayda (`s
 | C | kamera: 3D → dönen 2D → klasik 2D |
 | F | dururken kavga, yürürken / koşarken yumruk; helikopterde ağır makineli |
 | Sol tık | silahsızken yumruk; silah eldeyken ateş |
-| T | görev (taksi, kurye, polis, otobüs); olta yerinde balık tut, toptancı ve fırında mal al, mal taşırken sokakta bağırıp sat |
+| T | görev (taksi, kurye, polis, otobüs); olta yerinde balık tut, toptancı ve fırında mal al, mal taşırken sokakta bağırıp sat; pazarda tezgâha yaklaşınca alışveriş |
 | K | kapkaç: dibindeki yayanın parasını kapar (suç) |
-| I | karakter: seviye, stat puanı, eşyalar, itibar |
+| I | envanter: karakter yuvaları, 24 gözlü çanta, silah kemeri, statlar (sürükle-bırak ile kuşan; I ya da Esc kapatır) |
 | G | çantadaki yiyecekle can doldur |
 | O | sohbet (Google ile giriş yapınca) |
 | Fare | 3D'de kamera fareyi izler: oyuna girince imleç kilitlenir, fareyi kaydırdıkça bakış döner, W baktığın yöne yürütür. Araçta serbest bakış, fare durunca kamera arkaya döner |
@@ -225,6 +227,7 @@ Dokunmatik ekranlarda ekran düğmeleri otomatik çıkar. Silah varken **SİLAH*
 |---|---|
 | `index.html` | Oyunun kendisi (HTML + CSS + JS) |
 | `mmo.js` | Seviye, stat, eşya, tehlikeli semtler, çeteler, itibar, Kapalıçarşı, dünya bossu, günlük görevler, semt hâkimiyeti |
+| `envanter.js` | I ile açılan Knight Online tarzı envanter penceresi (yalnız arayüz; veri `mmo.js`'teki `state.rpg`) |
 | `sokak.js` | Sokak ekonomisi: olta, balıkçılar, su ve simit satıcılığı, kapkaç, yeni karakter karşılaması |
 | `pazar.js` | Gerçek güne göre semt pazarları: tezgâhlar, esnaf, tezgâh altı silah, eskici, oyuncunun kiralık tezgâhı |
 | `mobil.js` | Telefon düzeni: sağ altta duruma göre beliren düğmeler, üstte simge çubuğu, sırayla tek bildirim, ilk seferde joystick ipucu, tam ekran + yatay |
