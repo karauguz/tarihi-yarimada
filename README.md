@@ -269,7 +269,7 @@ Dokunmatik ekranlarda ekran düğmeleri otomatik çıkar. Silah varken **SİLAH*
 | `donati.js` | Sokak donatısı ve cephe ayrıntıları: kuralla yerleşim, tür başına tek InstancedMesh, oyuncu çevresinde doldurma, gece ışık halesi |
 | `assets/donati.json`, `assets/donati.jpg` | Donatı modelleri (`tools/blender/donati.py` ile Blender'da) ve ortak doku atlası (Higgsfield · GPT Image 2.6) |
 | `assets/binalar/` | Bina cephe atlası (15 tip, 16 karo) ve gece camları: Higgsfield → `tools/binalar/cephe_atlas.ps1` (bkz. `docs/binalar.md`) |
-| `assets/kadikoy/` | Kadıköy (Yeldeğirmeni) cephe atlası (10 tip + sağır duvar), gece camları ve 12 özgün mural: Higgsfield → `tools/kadikoy/` (bkz. `docs/kadikoy.md`); henüz oyuna bağlı değil |
+| `assets/kadikoy/` | Kadıköy (Yeldeğirmeni) cephe atlası (10 tip + sağır duvar), gece camları ve 12 özgün mural: Higgsfield → `tools/kadikoy/` (bkz. `docs/kadikoy.md`); `kadikoy.js` ile Kadıköy binalarında |
 | `zemin.js` | Zemin malzemeleri: döşeme başına ağırlık haritası, dünya koordinatıyla tekrarlanan dokular (shader), uzakta sönme |
 | `assets/zemin/` | Zemin dokuları (asfalt, kilit, arnavut, cim, tas, beton): Higgsfield → `tools/zemin/dikissiz.ps1` |
 | `yolcizgi.js` | Yol boyası: kenar ve orta çizgi, yaya geçidi, dur çizgisi; zemin döşemesine bağlı dokulu şeritler |

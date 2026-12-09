@@ -191,6 +191,7 @@ body.touch #ytchase{bottom:auto;top:150px;left:12px;width:204px}body.touch .yt-f
 <script src="data.js" charset="utf-8"></script>
 <script src="assets/topo/yukseklik.js" charset="utf-8"></script>
 <script src="yolpayi.js" charset="utf-8"></script>
+<script src="kadikoy.js" charset="utf-8"></script>
 <script>
 'use strict';
 // =============================================================== temel
@@ -339,12 +340,25 @@ const BT_SEMT={'Sultanahmet':'turistik','Cankurtaran':'turistik','Eminönü':'ti
  'Çarşamba':'eski','Fener':'fener','Balat':'balat','Ayvansaray':'eski','Edirnekapı':'eski','Karagümrük':'eski','Topkapı':'kenar','Fındıkzade':'kenar',
  'Cerrahpaşa':'kenar','Samatya':'samatya','Yedikule':'kenar','Kocamustafapaşa':'kenar','Karaköy':'pera','Galata':'pera','Tophane':'pera',
  'Kasımpaşa':'kasimpasa','Azapkapı':'pera'};
-const BT_ANIT=[3,6,8,11,13],BT_KUCUK=[0,1,2,12,14];   // büyük tabanlı yapıya uyan tipler / küçük tabana uyan tipler
+// Kadıköy (kadikoy.js, docs/kadikoy.md): 10 tip BTIP'in sonuna eklenir (15-24); hücreleri ikinci atlasta, cephe malzemesinde 16 ve üstü.
+// Kadıköy semtlerine (KADIKOY.SEMT) en yakın binalar Kadıköy profilinden, ötekiler BT_GRUP'tan seçilir.
+const BT_K0=BTIP.length,KDK=window.KADIKOY||null,KSAGIR=KDK?16+KDK.SAGIR:-1;
+const KSEMT=KDK?KDK.SEMT.map(([n,a,b,g])=>{const[x,y]=P(a,b);return{n,x,y,g};}):[];
+if(KDK)for(const T of KDK.TIP)BTIP.push(Object.assign({},T,{hc:T.hc.map(c=>c+16),renk:T.renk.length===1&&T.renk[0][0]===1?TASR:T.renk.map(c=>c.map(v=>Math.round(v*255)))}));
+// mural binaları: OSM tabanının merkezi oyun koordinatında; boyalı kenarın orta noktası ve yönü (oyun tabanı OSM'den biraz farklı olabilir)
+const KMURAL=KDK?KDK.MURAL.map((M,i)=>{const t=M.taban.map(([a,b])=>P(a,b)),n=t.length-1;let cx=0,cy=0;for(let k=0;k<n;k++){cx+=t[k][0];cy+=t[k][1];}
+ const A=t[M.kenar],B=t[(M.kenar+1)%n];return{i,M,cx:cx/n,cy:cy/n,mx:(A[0]+B[0])/2,my:(A[1]+B[1])/2,dx:B[0]-A[0],dy:B[1]-A[1]};}):[];
+function kMural(pts){const b=bbox(pts);for(const m of KMURAL)if(m.cx>b[0]&&m.cx<b[2]&&m.cy>b[1]&&m.cy<b[3]&&pip(m.cx,m.cy,pts))return m;return null;}
+// boyalı kenar: orta noktası mural kenarına 4 m'den yakın, yönü paralel olan en yakın kenar
+function kMuralKenar(c,m){let bi=-1,bd=4;const L=Math.hypot(m.dx,m.dy);for(let i=0;i<c.length;i++){const a=c[i],q=c[(i+1)%c.length],ex=q[0]-a[0],ey=q[1]-a[1],l=Math.hypot(ex,ey);if(l<2)continue;
+ if(Math.abs(ex*m.dx+ey*m.dy)/(l*L)<0.9)continue;const d=Math.hypot((a[0]+q[0])/2-m.mx,(a[1]+q[1])/2-m.my);if(d<bd){bd=d;bi=i;}}return bi;}
+const BT_ANIT=[3,6,8,11,13],BT_KUCUK=[0,1,2,12,14,BT_K0+3,BT_K0+4];   // büyük tabanlı yapıya uyan tipler / küçük tabana uyan tipler
 function binaTipi(cx,cy,f,area,id){
  // semt: nokta ±120 m oynatılır ki semt sınırları cetvelle çizilmiş gibi görünmesin
  const jx=cx+(hf(id,21)-0.5)*240,jy=cy+(hf(id,22)-0.5)*240;let sd=null,dd=1e18;
  for(const d of DISTRICTS){const q=(d.x-jx)**2+(d.y-jy)**2;if(q<dd){dd=q;sd=d;}}
- const W=BT_GRUP[(sd&&BT_SEMT[sd.n])||'konut'];let top=0;
+ for(const d of KSEMT){const q=(d.x-jx)**2+(d.y-jy)**2;if(q<dd){dd=q;sd=d;}}
+ const W=sd&&sd.g?Array(BT_K0).fill(0).concat(KDK.GRUP[sd.g]):BT_GRUP[(sd&&BT_SEMT[sd.n])||'konut'];let top=0;
  const w=W.map((v,i)=>{const T=BTIP[i];let k=v;
   if(f<T.f[0])k*=f<T.f[0]-1?0.02:0.3;else if(f>T.f[1])k*=f>T.f[1]+1?0.02:0.3;
   if(area>700&&BT_ANIT.indexOf(i)<0)k*=0.35;if(area<45&&BT_KUCUK.indexOf(i)<0)k*=0.5;top+=k;return k;});
@@ -356,22 +370,25 @@ function makeBuilding(pts,k,h,id){
  h=Math.min(h,42);
  const b=bbox(pts),area=(b[2]-b[0])*(b[3]-b[1]);
  // OSM yükseklikleri birkaç değerde toplanıyor (7, 10, 13, 17, 20 m): kat sayısını biraz oynat, sonra tipin kat yüksekliğine oturt
- const f0=h>=6?Math.max(2,Math.round(h*(0.86+r5*0.34)/3.1)):1;
- const ti=binaTipi(cx,cy,f0,area,id),T=BTIP[ti];
+ let f0=h>=6?Math.max(2,Math.round(h*(0.86+r5*0.34)/3.1)):1;
+ const mu=KMURAL.length?kMural(pts):null;   // Yeldeğirmeni mural binası: tipi ve kat sayısı kadikoy.js'ten
+ if(mu)f0=mu.M.kat;
+ const ti=mu?BT_K0+mu.M.tip:binaTipi(cx,cy,f0,area,id),T=BTIP[ti];
  const rect=isRect(pts),kisa=rect?Math.min(Math.hypot(pts[1][0]-pts[0][0],pts[1][1]-pts[0][1]),Math.hypot(pts[2][0]-pts[1][0],pts[2][1]-pts[1][1])):99;
- const hip=rect&&kisa<22&&r3<T.cat;
+ const hip=!mu&&rect&&kisa<22&&r3<T.cat;
  if(h>=6)h=f0*T.kat+(hip?0:0.6);else h=Math.max(h,Math.min(T.kat,h+0.6));
  const wall=T.renk[(r1*T.renk.length)|0],roof=hip?RT[(r3*7%1*RT.length)|0]:RF[(r3*7%1*RF.length)|0];
  const big=h>=6&&area>30;
  const shop=big&&r4<T.dukkan;
  const ps=[mkBox(pts,h,wall,roof,{rs:hip?'hip':'flat',win:1})];const p0=ps[0];
  Object.assign(p0,{shop,tip:ti,hc:T.hc,kat:T.kat,bay:T.bay,tohum:(hf(id,8)*997)|0,par:hip||h<6?0:0.6,sacak:hip?T.sacak||0:0,korn:big&&!hip?T.korn||0:0,balk:T.balkon&&f0>=3?1:0});
+ if(mu){const k_=kMuralKenar(p0.c,mu);if(k_>=0){p0.sagir=k_;p0.mural=mu.M.resim;}}   // sağır kenar: penceresiz sıva, üstünde mural
  const cephe=q=>Object.assign(q,{tip:ti,hc:T.hc,kat:T.kat,bay:T.bay,tohum:p0.tohum});
  const inR=(x,y)=>pip(x,y,pts);
  if(big&&pts.length<=12){
   // cumba (ahşap/kâgir kapalı çıkma) ya da erker (betonarme çıkma): en uzun sokak cephesinde
   if(T.cumba&&h>=6&&h<=30&&r6<T.cumba){let bi=-1,bl=0;const c=p0.c,nr=p0.nr;for(let i=0;i<c.length;i++){const a=c[i],q=c[(i+1)%c.length],l=Math.hypot(q[0]-a[0],q[1]-a[1]);
-    const mx=(a[0]+q[0])/2+nr[i*2]*4,my=(a[1]+q[1])/2+nr[i*2+1]*4;if(l>bl&&l>5&&walk(mx,my)){const pp=pushCircle(mx,my,1.5);if(Math.abs(pp[0])+Math.abs(pp[1])<1e-3){bl=l;bi=i;}}}
+    const mx=(a[0]+q[0])/2+nr[i*2]*4,my=(a[1]+q[1])/2+nr[i*2+1]*4;if(l>bl&&l>5&&i!==p0.sagir&&walk(mx,my)){const pp=pushCircle(mx,my,1.5);if(Math.abs(pp[0])+Math.abs(pp[1])<1e-3){bl=l;bi=i;}}}
    if(bi>=0){const a=c[bi],q=c[(bi+1)%c.length],nx=nr[bi*2],ny=nr[bi*2+1],er=T.erker,L=er?Math.min(bl*0.5,T.bay*2):Math.min(bl*0.42,T.bay*1.7),d=er?1.0:0.75;
     const z0=(shop?3.6:T.kat)-0.1,top=er?h-(p0.par||0):h-0.7;
     if(top-z0>2)ps.push(cephe(Box((a[0]+q[0])/2+nx*d/2,(a[1]+q[1])/2+ny*d/2,L,d,top,sh(wall,er?1.0:1.04).match(/\d+/g).map(Number),roof,Math.atan2(q[1]-a[1],q[0]-a[0]),{z0,win:1,rs:'flat'})));}}
@@ -2432,21 +2449,25 @@ function cepheMalzeme(renderer){
  const gl2=renderer.capabilities.isWebGL2,an=Math.min(isTouch?4:8,renderer.capabilities.getMaxAnisotropy()),tl=new THREE.TextureLoader();
  tl.load('assets/binalar/cephe.jpg',t=>{t.anisotropy=an;m.map=t;m.needsUpdate=true;});
  tl.load('assets/binalar/cephe_gece.jpg',t=>{m.emissiveMap=t;m.needsUpdate=true;});
+ // Kadıköy atlası (assets/kadikoy): aynı 4×4 düzen, hücre 16-31
+ const k2={cMap2:{value:bos(255)},cEm2:{value:bos(0)}};
+ if(window.KADIKOY){tl.load(KADIKOY.DOKU.cephe,t=>{t.anisotropy=an;k2.cMap2.value=t;});tl.load(KADIKOY.DOKU.gece,t=>{k2.cEm2.value=t;});}
  if(gl2)m.defines={CEPHE_GRAD:''};
- m.onBeforeCompile=sh=>{
+ m.onBeforeCompile=sh=>{Object.assign(sh.uniforms,k2);
   sh.vertexShader=sh.vertexShader.replace('#include <common>','#include <common>\nattribute vec3 aCephe;\nvarying vec3 vCephe;')
    .replace('#include <begin_vertex>','#include <begin_vertex>\nvCephe=aCephe;');
-  sh.fragmentShader=sh.fragmentShader.replace('#include <common>','#include <common>\nvarying vec3 vCephe;\nfloat cHash(float x){return fract(sin(x)*43758.5453);}')
-   .replace('#include <map_fragment>',`float cTint=1.0,cYak=0.0;vec2 cL=vec2(0.0),cDx=vec2(0.0),cDy=vec2(0.0);
+  sh.fragmentShader=sh.fragmentShader.replace('#include <common>','#include <common>\nvarying vec3 vCephe;\nuniform sampler2D cMap2;\nuniform sampler2D cEm2;\nfloat cHash(float x){return fract(sin(x)*43758.5453);}')
+   .replace('#include <map_fragment>',`float cTint=1.0,cYak=0.0,cK=0.0;vec2 cL=vec2(0.0),cDx=vec2(0.0),cDy=vec2(0.0);
 #ifdef USE_MAP
  if(vCephe.x>-0.5){vec2 bb=floor(vUv);float cTo=floor(vCephe.z+0.5)*0.0731;
   cYak=step(0.38,cHash(bb.x*12.9898+bb.y*78.233+cTo*391.7));
   float cell=floor(((vCephe.y>-0.5&&cHash(bb.x*12.9898+cTo*78.233)<0.4)?vCephe.y:vCephe.x)+0.5);
+  cK=step(15.5,cell);cell-=16.0*cK;
   cL=vec2(mod(cell,4.0),3.0-floor(cell/4.0))*0.25+0.015625+fract(vUv)*0.21875;
   #ifdef CEPHE_GRAD
-  cDx=dFdx(vUv)*0.21875;cDy=dFdy(vUv)*0.21875;vec4 tx=textureGrad(map,cL,cDx,cDy);
+  cDx=dFdx(vUv)*0.21875;cDy=dFdy(vUv)*0.21875;vec4 tx=mix(textureGrad(map,cL,cDx,cDy),textureGrad(cMap2,cL,cDx,cDy),cK);
   #else
-  vec4 tx=texture2D(map,cL);
+  vec4 tx=mix(texture2D(map,cL),texture2D(cMap2,cL),cK);
   #endif
   diffuseColor*=tx;cTint=smoothstep(0.30,0.70,dot(tx.rgb,vec3(0.3,0.59,0.11)));}
 #endif`)
@@ -2456,13 +2477,13 @@ function cepheMalzeme(renderer){
    .replace('#include <emissivemap_fragment>',`#ifdef USE_EMISSIVEMAP
  if(vCephe.x>-0.5){
   #ifdef CEPHE_GRAD
-  totalEmissiveRadiance*=textureGrad(emissiveMap,cL,cDx,cDy).rgb*cYak;
+  totalEmissiveRadiance*=mix(textureGrad(emissiveMap,cL,cDx,cDy).rgb,textureGrad(cEm2,cL,cDx,cDy).rgb,cK)*cYak;
   #else
-  totalEmissiveRadiance*=texture2D(emissiveMap,cL).rgb*cYak;
+  totalEmissiveRadiance*=mix(texture2D(emissiveMap,cL).rgb,texture2D(cEm2,cL).rgb,cK)*cYak;
   #endif
  }else totalEmissiveRadiance*=0.0;
 #endif`);};
- m.customProgramCacheKey=()=>'cephe-atlas';
+ m.customProgramCacheKey=()=>'cephe-atlas2';
  return m;}
 function init3d(){if(!HAS3D)return;
  try{
@@ -2492,8 +2513,11 @@ function init3d(){if(!HAS3D)return;
  const tx_=c=>{const t=new THREE.CanvasTexture(c);t.wrapS=t.wrapT=THREE.RepeatWrapping;t.anisotropy=renderer.capabilities.getMaxAnisotropy();return t;};
  const stex=tx_(sc_),setex=tx_(ecs);
  const bmat=cepheMalzeme(renderer);
+ // Yeldeğirmeni muralları (assets/kadikoy/mural.jpg, 4×3 atlas): sağır duvarın önünde ayrı yüzey
+ const mmat=new THREE.MeshLambertMaterial({color:0xffffff,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-2});
+ if(window.KADIKOY)new THREE.TextureLoader().load(KADIKOY.DOKU.mural,t=>{t.anisotropy=Math.min(8,renderer.capabilities.getMaxAnisotropy());mmat.map=t;mmat.needsUpdate=true;});
  const smat=new THREE.MeshLambertMaterial({vertexColors:true,map:stex,emissive:0x000000,emissiveMap:setex});
- R3={renderer,scene,camera,hemi,sun,sea,bmat,smat,ground:{},bld:{},dyn:new Map(),peds:new Map(),marks:{},route:null,routeKey:'',maxAniso:renderer.capabilities.getMaxAnisotropy(),bt:null,lastT:0};
+ R3={renderer,scene,camera,hemi,sun,sea,bmat,smat,mmat,ground:{},bld:{},dyn:new Map(),peds:new Map(),marks:{},route:null,routeKey:'',maxAniso:renderer.capabilities.getMaxAnisotropy(),bt:null,lastT:0};
  // binaları 3D döşemelere ayır
  R3.bt={};for(const r of STATIC){const i=clamp(Math.floor((r.x0+r.x1)/2/TS),0,TW-1),j=clamp(Math.floor((r.y0+r.y1)/2/TS),0,THh-1),k=j*TW+i;(R3.bt[k]||(R3.bt[k]=[])).push(r);}
  // ortak geometriler
@@ -2590,9 +2614,9 @@ function buildGround(i,j){const S=TS*GPX,c=document.createElement('canvas');c.wi
 
 // ---------------- bina döşemesi: tüm parçaları tek bir geometride birleştir
 function buildBld(i,j){const list=R3.bt[j*TW+i];if(!list||!list.length)return null;
- // iki tampon: 0 cephe (pencere dokusu), 1 zemin kat dükkânları (vitrin dokusu)
+ // üç tampon: 0 cephe (pencere dokusu), 1 zemin kat dükkânları (vitrin dokusu), 2 mural
  // köşe başına aCephe (T): cephe atlas hücresi; NOT = dokusuz yüzey. CT o an çizilen yüzeyin hücresi.
- const BF=[{P:[],N:[],C:[],U:[],T:[]},{P:[],N:[],C:[],U:[],T:[]}],P=BF[0].P,N=BF[0].N,C=BF[0].C,U=BF[0].U;const WU=[0.06,0.06],NOT=[-1,-1,0];let CT=NOT;
+ const BF=[{P:[],N:[],C:[],U:[],T:[]},{P:[],N:[],C:[],U:[],T:[]},{P:[],N:[],C:[],U:[],T:[]}],P=BF[0].P,N=BF[0].N,C=BF[0].C,U=BF[0].U;const WU=[0.06,0.06],NOT=[-1,-1,0];let CT=NOT;
  const tri=(a,b,c,n,col,ua,ub,uc,bi=0)=>{const F=BF[bi],t_=bi?NOT:CT;F.P.push(a[0],a[1],a[2],b[0],b[1],b[2],c[0],c[1],c[2]);for(let k=0;k<3;k++){F.N.push(n[0],n[1],n[2]);F.C.push(col.r,col.g,col.b);F.T.push(t_[0],t_[1],t_[2]);}
   ua=ua||WU;ub=ub||WU;uc=uc||WU;F.U.push(ua[0],ua[1],ub[0],ub[1],uc[0],uc[1]);};
  const nrm=(a,b,c)=>{const ux=b[0]-a[0],uy=b[1]-a[1],uz=b[2]-a[2],vx=c[0]-a[0],vy=c[1]-a[1],vz=c[2]-a[2];let nx=uy*vz-uz*vy,ny=uz*vx-ux*vz,nz=ux*vy-uy*vx;const l=Math.hypot(nx,ny,nz)||1;return[nx/l,ny/l,nz/l];};
@@ -2626,14 +2650,21 @@ function buildBld(i,j){const list=R3.bt[j*TW+i];if(!list||!list.length)return nu
     // kenara tam sayıda pencere aralığı sığdır (köşede yarım pencere kalmasın); kenarlar farklı tam sayı ötelemesi alır, gece ışık deseni tekrarlanmaz.
     // kısa kenarlar (eğri tabanların parçaları) kesintisiz akar
     let u0,u1;if(len>=BAY*0.55){u0=k*37;u1=u0+Math.max(1,Math.round(len/BAY));}else{u0=r0/BAY;u1=run/BAY;}
-    const duvar=(za,zb,v0,v1,cc)=>{if(zb-za<0.03)return;const w=p.win&&v1>v0;CT=w?cT:NOT;
+    const sag=k===p.sagir,cTk=sag?[KSAGIR,-1,cT[2]]:cT;   // mural binasının sağır kenarı: penceresiz sıva hücresi, dükkânsız
+    const duvar=(za,zb,v0,v1,cc)=>{if(zb-za<0.03)return;const w=p.win&&v1>v0;CT=w?cTk:NOT;
      quad([a[0],za,a[1]],[b[0],za,b[1]],[b[0],zb,b[1]],[a[0],zb,a[1]],N_,cc||col,w?[u0,v0]:WU,w?[u1,v0]:WU,w?[u1,v1]:WU,w?[u0,v1]:WU);CT=NOT;};
-    if(zs){const bd=bh-z0;if(bd>3.4&&p.win){duvar(z0,bh-0.5,-(bd-0.5)/KAT,0,col.clone().multiplyScalar(0.9));duvar(bh-0.5,bh,0,0,col.clone().multiplyScalar(0.72));}
+    if(zs&&!sag){const bd=bh-z0;if(bd>3.4&&p.win){duvar(z0,bh-0.5,-(bd-0.5)/KAT,0,col.clone().multiplyScalar(0.9));duvar(bh-0.5,bh,0,0,col.clone().multiplyScalar(0.72));}
      else duvar(z0,bh,0,0,col.clone().multiplyScalar(0.72));
      const s0=r0/4.2,s1=run/4.2,sc=col.clone().lerp(WHT,0.35);quad([a[0],bh,a[1]],[b[0],bh,b[1]],[b[0],zs,b[1]],[a[0],zs,a[1]],N_,sc,[s0,0],[s1,0],[s1,1],[s0,1],1);
      duvar(zs,ht,0,(ht-zs)/KAT);}
     else if(p.win&&ht-z0>2.6){const v1=(ht-bh-(p.z0||0))/KAT;duvar(z0,ht,v1-(ht-z0)/KAT,v1);}
     else duvar(z0,ht,0,0);
+    // mural: zemin katın üstünden çatıya 0,4 m kalana dek, oranı korunarak kenarın ortasında; resim dışarıdan bakana düz okunur
+    if(sag&&p.mural!=null&&window.KADIKOY){const za=bh+(p.shop?3.6:KAT)+0.2,hh=ht-0.4-za,w=Math.min(len-0.6,hh*KADIKOY.MURAL_ORAN);
+     if(w>2){const mh=w/KADIKOY.MURAL_ORAN,zb=za+(hh-mh)/2,ux=(b[0]-a[0])/len,uy=(b[1]-a[1])/len,s0=(len-w)/2,o=0.05;
+      const pa=[a[0]+ux*s0+nx*o,a[1]+uy*s0+ny*o],pb=[pa[0]+ux*w,pa[1]+uy*w],[mu0,mv0,mu1,mv1]=KADIKOY.MURAL_UV(p.mural),sol=ux*ny-uy*nx>0;
+      const ua=sol?mu0:mu1,ub=sol?mu1:mu0;
+      quad([pa[0],zb,pa[1]],[pb[0],zb,pb[1]],[pb[0],zb+mh,pb[1]],[pa[0],zb+mh,pa[1]],N_,WHT,[ua,mv0],[ub,mv0],[ub,mv1],[ua,mv1],2);}}
     if(par>0)duvar(ht,h,0,0);
     // balkon döşemesi (ellilerin modern apartmanı): her kat hizasında sokağa taşan ince beton şerit
     if(p.balk&&len>=3){const zb=zs||bh,d=0.95,ao=[a[0]+nx*d,a[1]+ny*d],bo=[b[0]+nx*d,b[1]+ny*d],sc=wcol.clone().lerp(WHT,0.3),sa=sc.clone().multiplyScalar(0.6);
@@ -2666,11 +2697,11 @@ function buildBld(i,j){const list=R3.bt[j*TW+i];if(!list||!list.length)return nu
     const nb=isTouch?1:2+((k*7)|0)%2;for(let i=0;i<nb;i++){const a=fr(3.7+i*2.31)*TAU,d=r*(0.45+fr(5.1+i)*0.25),sr=r*(0.55+fr(9.3+i)*0.2);
      blob(p.x+Math.cos(a)*d,bh+zc+(fr(2.9+i)-0.35)*r*0.7,p.y+Math.sin(a)*d,sr,sr*0.85,sr,i%2?dark.clone().lerp(base,0.5):base.clone().lerp(WHT,0.08),i+1);}}}}}
  if(!P.length&&!BF[1].P.length)return null;
- const n0=P.length/3,F1=BF[1],cat=(a,b)=>{for(let i=0;i<b.length;i++)a.push(b[i]);return a;};
- const geo=new THREE.BufferGeometry();geo.setAttribute('position',new THREE.Float32BufferAttribute(cat(P,F1.P),3));geo.setAttribute('normal',new THREE.Float32BufferAttribute(cat(N,F1.N),3));
- geo.setAttribute('color',new THREE.Float32BufferAttribute(cat(C,F1.C),3));geo.setAttribute('uv',new THREE.Float32BufferAttribute(cat(U,F1.U),2));geo.setAttribute('aCephe',new THREE.Float32BufferAttribute(cat(BF[0].T,F1.T),3));geo.computeBoundingSphere();
- geo.addGroup(0,n0,0);if(F1.P.length)geo.addGroup(n0,F1.P.length/3,1);
- const m=new THREE.Mesh(geo,[R3.bmat,R3.smat]);m.castShadow=true;m.receiveShadow=true;R3.scene.add(m);return m;}
+ const n0=P.length/3,F1=BF[1],F2=BF[2],n1=F1.P.length/3,cat=(a,...b)=>{for(const x of b)for(let i=0;i<x.length;i++)a.push(x[i]);return a;};
+ const geo=new THREE.BufferGeometry();geo.setAttribute('position',new THREE.Float32BufferAttribute(cat(P,F1.P,F2.P),3));geo.setAttribute('normal',new THREE.Float32BufferAttribute(cat(N,F1.N,F2.N),3));
+ geo.setAttribute('color',new THREE.Float32BufferAttribute(cat(C,F1.C,F2.C),3));geo.setAttribute('uv',new THREE.Float32BufferAttribute(cat(U,F1.U,F2.U),2));geo.setAttribute('aCephe',new THREE.Float32BufferAttribute(cat(BF[0].T,F1.T,F2.T),3));geo.computeBoundingSphere();
+ geo.addGroup(0,n0,0);if(n1)geo.addGroup(n0,n1,1);if(F2.P.length)geo.addGroup(n0+n1,F2.P.length/3,2);
+ const m=new THREE.Mesh(geo,[R3.bmat,R3.smat,R3.mmat]);m.castShadow=true;m.receiveShadow=true;R3.scene.add(m);return m;}
 
 // ---------------- görüş alanındaki döşemeleri yükle / boşalt
 function tiles3(cx,cy,force){const RAD=760,need=[];
