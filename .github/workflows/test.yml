@@ -1,11 +1,11 @@
-# Her PR'da ve main'e her gönderimde: söz dizimi denetimi ve tarayıcıda duman testi.
+# İki günde bir (03:00 UTC, main) ve elle (Actions → Test → Run workflow): söz dizimi denetimi ve tarayıcıda duman testi.
+# Her PR'da ve gönderimde çalışmıyor: geliştirmeyi yavaşlatıyordu. PR öncesi yerelde: node tools/test/sozdizimi.js && npx playwright test
 # Oyunun kendisi derleme gerektirmez; Node yalnız testler için kurulur.
 name: Test
 
 on:
-  pull_request:
-  push:
-    branches: [main]
+  schedule:
+    - cron: '0 3 */2 * *'
   workflow_dispatch:
 
 concurrency:

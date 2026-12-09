@@ -276,7 +276,7 @@ Dokunmatik ekranlarda ekran düğmeleri otomatik çıkar. Silah varken **SİLAH*
 | `osm_raw/q_*.txt` | Ham veriyi indirmek için Overpass sorguları |
 | `tests/duman.spec.js`, `tests/yaris.spec.js`, `playwright.config.js` | Tarayıcıda duman ve yarış testi (bkz. Testler) |
 | `tools/test/` | Testlerin statik sunucusu ve söz dizimi denetimi |
-| `.github/workflows/test.yml` | Her PR'da testleri çalıştıran GitHub Actions iş akışı |
+| `.github/workflows/test.yml` | Testleri iki günde bir ve elle çalıştıran GitHub Actions iş akışı |
 
 ### Haritayı yeniden üretmek
 
@@ -334,7 +334,7 @@ Atlas tarayıcıda WebP'ye çevrilir, kare kutuları `assets/dovus/kareler.json`
 
 ### Testler
 
-Her PR'da GitHub Actions iki denetim çalıştırır (`.github/workflows/test.yml`). PR'ı birleştirmeden önce ikisinin de yeşil olması gerekir.
+GitHub Actions iki denetimi iki günde bir main üzerinde çalıştırır; Actions → Test → Run workflow ile elle de başlatılabilir (`.github/workflows/test.yml`). Her PR'da çalışmaz: PR göndermeden önce ikisini yerelde çalıştırın (`node tools/test/sozdizimi.js`, `npx playwright test`).
 
 - **Söz dizimi denetimi** (`tools/test/sozdizimi.js`): kökteki her `.js` dosyasını, `index.html` içindeki script'leri ve `assets/` altındaki her `.json` dosyasını çalıştırmadan ayrıştırır.
 - **Duman testi** (`tests/duman.spec.js`): oyunu Playwright'la gerçek bir Chromium'da açar ve sırayla şunları dener:
