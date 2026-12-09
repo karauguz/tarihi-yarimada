@@ -1604,7 +1604,7 @@ function menuTab(tab){const st=state.st,row=(a,b)=>`<div class="row"><span>${a}<
   h+=it('🚕','Taksi işi','Herhangi bir sarı taksiye bin ve T\'ye bas.',GARAGE[0],GARAGE[1]);
   for(const l of LANDMARKS)if(!state.disc[l.n])h+=it('❔',l.n,'Keşfedilmedi · +₺100',l.x,l.y);
   return h;}
- if(tab==='garaj'){let h='<div class="sub">Sahip olduğun araçlar Sultanahmet\'teki garajda (başlangıç noktasının yanındaki yol) durur. Kaybettiklerini ya da patlattıklarını buradan yeniden çağırabilirsin (₺50).</div>';
+ if(tab==='garaj'){let h='<div class="sub">Sahip olduğun araçlar Eminönü\'ndeki garajda (başlangıç noktasının yanındaki yol) durur. Kaybettiklerini ya da patlattıklarını buradan yeniden çağırabilirsin (₺50).</div>';
   if(!state.cars.length&&!Object.keys(state.motos).length)h+='<p>Henüz aracın yok. Oto Galeri\'ye uğra ya da saatli motorları yakala!</p>';
   state.cars.forEach((o,i)=>{h+=`<div class="row"><span>🚗 ${MODELS[o.mk].n}</span><span></span></div>`;});
   MOTO_EV.forEach((e,i)=>{if(state.motos[i])h+=`<div class="row"><span>🏍 ${e.name}</span><span></span></div>`;});
@@ -2258,7 +2258,7 @@ function storyChapterDone(){const i=mission.sq.ch,ch=STORY[i];state.story.ch=i+1
  const nx=STORY[i+1];
  const h=ch.final
   ?`<div class="stEnd"><small>HEZARFEN'İN DEFTERİ</small><h2>SON</h2><p>Defter, sayfalar ve anahtar Hilmi Usta'da. Kont Ziya Galata'dan çekildi.</p>
-   <div class="row"><span>Bölüm ödülü</span><b style="color:#ffd84a">₺${ch.pay.toLocaleString('tr-TR')}</b></div><div class="row"><span>Hilmi Usta'nın hediyesi</span><b>Tufaş Şahinci · Sultanahmet garajında</b></div>
+   <div class="row"><span>Bölüm ödülü</span><b style="color:#ffd84a">₺${ch.pay.toLocaleString('tr-TR')}</b></div><div class="row"><span>Hilmi Usta'nın hediyesi</span><b>Tufaş Şahinci · Eminönü garajında</b></div>
    <div class="sub" style="margin-top:10px">Şehir hâlâ senin: motorlar, dövüş kulübü, taksi ve kurye işleri seni bekliyor.</div><button class="btn" data-act="close">ŞEHRE DÖN</button></div>`
   :`<div class="stEnd"><small>BÖLÜM ${i+1} / ${STORY.length} TAMAMLANDI</small><h2>${ch.n.toLocaleUpperCase('tr-TR')}</h2>
    <div class="row"><span>Ödül</span><b style="color:#ffd84a">₺${ch.pay.toLocaleString('tr-TR')}</b></div>
@@ -2341,7 +2341,7 @@ function drawStoryBig(ox,oy,sc){for(const k in story.npc){const p=story.npc[k];i
 function storyMenu(){const cur=state.story.ch;let h=`<div class="sub">Hezarfen'in Defteri · ${Math.min(cur,STORY.length)} / ${STORY.length} bölüm tamamlandı. Pembe ★ işaretli kişiyle konuşarak sıradaki bölümü başlat.</div>`;
  STORY.forEach((c,i)=>{const st=i<cur?'<span style="color:#4fd06a">✔ Tamamlandı</span>':i===cur?'<button class="btn" data-act="wpStory">📍 İŞARETLE</button>':'<span style="color:#7d8790">Kilitli</span>';
   h+=`<div class="row"><span><b>${i+1}. ${i<=cur?c.n:'? ? ?'}</b><br><small style="color:#aab">${i<=cur?CAST[c.who].n+' · '+c.zone+' · ₺'+c.pay:'Önceki bölümü bitir'}</small></span>${st}</div>`;});
- if(cur>=STORY.length)h+='<p>Hikâye tamamlandı. Hilmi Usta\'nın Şahinci\'si Sultanahmet garajında.</p>';return h;}
+ if(cur>=STORY.length)h+='<p>Hikâye tamamlandı. Hilmi Usta\'nın Şahinci\'si Eminönü garajında.</p>';return h;}
 ACTS.wpStory=()=>{const ch=stCh();if(!ch)return;const p=story.npc[ch.who],[x,y]=stAlive(p)?[p.x,p.y]:stSpot(ch.at);state.wp=[x,y];state.wpName=CAST[ch.who].n;gps.tx=null;gps.t=0;closeScreen();toast('📍 '+CAST[ch.who].n+' işaretlendi — mor rotayı takip et.','good');};
 
 // ---- ara sahne / diyalog arayüzü
@@ -2605,7 +2605,7 @@ function buildBld(i,j){const list=R3.bt[j*TW+i];if(!list||!list.length)return nu
    if(!map.has(key))map.set(key,0.78+hf(map.size*7+v*131,v)*0.4);const f=map.get(key);pa.setXYZ(k,pa.getX(k)*f,pa.getY(k)*f,pa.getZ(k)*f);}
    const g1=g0.toNonIndexed();g1.computeVertexNormals();return g1;})});
  for(const r of list){let bh=binaH(r),lo=hAt((r.x0+r.x1)/2,(r.y0+r.y1)/2);if(TOPO3)for(const q of[[r.x0,r.y0],[r.x1,r.y0],[r.x0,r.y1],[r.x1,r.y1]])lo=Math.min(lo,hAt(q[0],q[1]));
- for(const p0 of r.parts){const p=p0;if(window.GALATA&&GALATA.gizle(r))continue;   // Galata Kulesi ayrıntılı modeli galata.js'te
+ for(const p0 of r.parts){const p=p0;if(r.gizli||(window.GALATA&&GALATA.gizle(r)))continue;   // Galata Kulesi ayrıntılı modeli galata.js'te; r.gizli: ayrıntılı modeli başka dosyada (eminonu.js)
   if(p.t==='box'){const c=p.c,n=c.length,z0=p.z0?p.z0+bh:lo-0.6,h=p.h+bh,wcol=rgb3(p.wall),rcol=rgb3(p.roof);let run=0;
    const zs=p.shop&&!p.z0&&h-bh>6?bh+3.6:0; // dükkân katının tavanı
    // bina tipi (makeBuilding): kat yüksekliği, pencere aralığı, atlas hücresi; tipsiz pencereli kutu yap-satçı apartman cephesini alır
@@ -3100,7 +3100,7 @@ function init(){
  LANDMARKS=DISC.map(([n,la,lo,d,osm])=>{let[x,y]=P(la,lo);if(osm){const m=NAMED.find(q=>q.n===osm);if(m){x=m.x;y=m.y;}}return{n,x,y,d,r:45};});
  for(const ev of MOTO_EV){const[x,y]=P(...ev.at);ev.spot=freeSpot(x,y,1.3);}
  SHOPPOS=SHOPS.map(([la,lo])=>{const[x,y]=P(la,lo);const n=NODES[nodeNear(x,y)];return[n[0],n[1]];});
- // başlangıç: Sultanahmet Meydanı
+ // başlangıç: Eminönü, Yeni Cami'nin önündeki meydan (ayrıntılı modeli eminonu.js)
  START=freeSpot(...P(41.01735,28.97215),0.6);player.x=START[0];player.y=START[1];CX=BX=VX=player.x;CY=BY=VY=player.y;
  tram=TRAM?{s:TRAM.len*0.4,dir:1,v:0,wait:0,x:0,y:0,a:0,col:{k:1,cx:0,cy:0,ux:1,uy:0,hl:17.4,hw:1.4}}:null;if(tram){const q=at(TRAM,tram.s);tram.a=Math.atan2(q[3],q[2]);}
  FR.forEach(p=>{const P_=mkPath(LL(p));ferries.push({P:P_,s:rnd()*P_.len,dir:rnd()<0.5?1:-1,v:6,wait:0,x:0,y:0,a:0,L:45,W:12});});
@@ -3142,6 +3142,7 @@ setTimeout(()=>{try{init();}catch(e){document.getElementById('loading').innerHTM
 <script src="makineli.js" charset="utf-8"></script>
 <script src="galata.js" charset="utf-8"></script>
 <script src="kulecaddeleri.js" charset="utf-8"></script>
+<script src="eminonu.js" charset="utf-8"></script>
 <script src="donati.js" charset="utf-8"></script>
 <script src="zemin.js" charset="utf-8"></script>
 <script src="agaclar.js" charset="utf-8"></script>
