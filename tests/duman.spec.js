@@ -208,6 +208,26 @@ test('oyuncu yanındaki araca biner', async () => {
   await ilerlet(1, true);
 });
 
+test('Avrasya Tüneli: araçla Avrupa ağzına girilir, ücret düşer, araç Asya çıkışında belirir', async () => {
+  const r = await page.evaluate(() => {
+    const c = window.__testAraci, A = TUNEL.AGIZ[0];
+    wanted = 0; state.money = 100; TUNEL.T.cd = 0;
+    c.x = A.gx - Math.cos(A.ga) * 25; c.y = A.gy - Math.sin(A.ga) * 25; c.a = A.ga;
+    let girdi = false;
+    for (let i = 0; i < 80 && !girdi; i++) { c.vx = Math.cos(A.ga) * 12; c.vy = Math.sin(A.ga) * 12; update(0.05); girdi = TUNEL.gecis(); }
+    const para = state.money;
+    for (let i = 0; i < 200 && TUNEL.gecis(); i++) update(0.05);
+    return { girdi, para, bitti: !TUNEL.gecis(), uzak: Math.hypot(c.x - A.cx, c.y - A.cy), yolda: walk(c.x, c.y), hiz: Math.hypot(c.vx, c.vy) };
+  });
+  expect(r.girdi, 'araç ağza doğru sürülünce geçiş başlamalı').toBe(true);
+  expect(r.para, 'gişe ₺40 almalı').toBe(60);
+  expect(r.bitti, 'geçiş bitmeli').toBe(true);
+  expect(r.uzak, 'araç Asya çıkışında olmalı').toBeLessThan(40);
+  expect(r.yolda, 'çıkış yolun üstünde olmalı').toBe(true);
+  expect(r.hiz, 'araç hızını korumalı').toBeGreaterThan(5);
+  await ilerlet(1, true);
+});
+
 test('Ayasofya ve Kız Kulesi hazır modelleri yüklenir', async () => {
   await ilerlet(1, true);                                    // ilk sync3 modelleri istemeye başlar
   await page.waitForFunction(() => { render3d(0.033); return window.SIMGE && SIMGE.S.aya.o && SIMGE.S.kiz.o; }, null, { timeout: 200000, polling: 1000 });

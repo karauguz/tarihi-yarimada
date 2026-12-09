@@ -533,10 +533,10 @@ function spawnPed(minD,maxD){for(let k=0;k<14;k++){const an=rnd()*TAU,d=R(minD,m
  const p=mkPed(x,y);if(rnd()<0.05){p.kaba=1;p.col=[45,35,28];if(rnd()<0.45)p.silah='tabanca';}
  else if(rnd()<0.03){p.cop=1;p.devriye=1;p.col=[30,50,110];p.hair=[25,35,80];p.silah='tabanca';}return p;}}
 const FR=[
- [[41.0186,28.9760],[41.0192,28.9820],[41.0186,28.9890],[41.0215,28.9980],[41.0250,29.0080]],
- [[41.0184,28.9775],[41.0172,28.9900],[41.0100,28.9930],[40.9980,29.0080],[40.9930,29.0180]],
+ [[41.0186,28.9760],[41.0192,28.9820],[41.0186,28.9890],[41.0215,28.9980],[41.0262,29.0060],[41.0270,29.0120]],   // Eminönü – Üsküdar
+ [[41.0184,28.9775],[41.0172,28.9900],[41.0100,28.9930],[40.9980,29.0080],[40.9930,29.0180],[40.9925,29.0195]],   // Eminönü – Kadıköy
  [[41.0205,28.9718],[41.0240,28.9668],[41.0268,28.9625],[41.0305,28.9580],[41.0354,28.9520],[41.0402,28.9460],[41.0451,28.9400]],
- [[41.0212,28.9800],[41.0205,28.9880],[41.0120,28.9960],[41.0000,29.0100]]];
+ [[41.0212,28.9800],[41.0205,28.9880],[41.0120,28.9960],[41.0000,29.0100],[40.9950,29.0150]]];   // Karaköy – Haydarpaşa
 
 // =============================================================== çarpışma
 let cstamp=0;
@@ -3144,6 +3144,7 @@ setTimeout(()=>{try{init();}catch(e){document.getElementById('loading').innerHTM
 <script src="mmo.js" charset="utf-8"></script>
 <script src="envanter.js" charset="utf-8"></script>
 <script src="sokak.js" charset="utf-8"></script>
+<script src="tunel.js" charset="utf-8"></script>
 <script src="pazar.js" charset="utf-8"></script>
 <script src="online.js" charset="utf-8"></script>
 <script src="mobil.js" charset="utf-8"></script>
