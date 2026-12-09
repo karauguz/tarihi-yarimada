@@ -35,6 +35,7 @@ function kur(){
  const D=window.MAPDATA;
  // yol lambaları, büfe, durak, konteyner (yalnız araç yolları)
  EDGES.forEach((e,ei)=>{const P=e.P,L=P.len,w=RW[e.c]/2,c=e.c;if(L<8)return;
+  if(window.KULECADDELERI&&KULECADDELERI.some(C=>C.yakinNokta(EMID[ei][0],EMID[ei][1]).d<4))return;   // kuleye bakan caddelerde duvar fenerleri var (kulecaddeleri.js)
   const ana=c<=2,ara=c>=4;
   const ad=ana?31:c===3?27:30,tur=ana?'cadde':'fener';
   for(let s=ad*0.5,i=0;s<L-3;s+=ad,i++){
@@ -50,7 +51,7 @@ function kur(){
   // ana caddede belli aralıkla çöp kutusu
   if(c<=3&&L>40)for(let s=25,i=0;s<L-10;s+=85,i++){const p=kenar(P,s,i%2?-1:1,w,0.5);if(p&&!yakin('cop',p.x,p.y,50))ekle('cop',p.x,p.y,p.a);}});
  // yaya yolları: fener, bank, çöp kutusu
- for(const r of ROADS){if(r.c!==8||r.gd||!r.pts||r.pts.length<2)continue;const P=mkPath(r.pts),L=P.len,w=RW[r.c]/2;if(L<10)continue;   // r.gd: Galip Dede kendi fenerlerini koyar (galipdede.js)
+ for(const r of ROADS){if(r.c!==8||r.gd||!r.pts||r.pts.length<2)continue;const P=mkPath(r.pts),L=P.len,w=RW[r.c]/2;if(L<10)continue;   // r.gd: kuleye bakan caddeler kendi fenerlerini koyar (kulecaddeleri.js)
   for(let s=8,i=0;s<L-4;s+=22,i++){const p=kenar(P,s,i%2?1:-1,w,-0.6);if(p&&!yakin('fener',p.x,p.y,13)){ekle('fener',p.x,p.y,p.a);cember(p.x,p.y,0.16);}}
   for(let s=18,i=0;s<L-8;s+=48,i++){const p=kenar(P,s,i%2?-1:1,w,-0.4);if(!p||yakin('bank',p.x,p.y,24))continue;ekle('bank',p.x,p.y,p.a);
    const ox=Math.cos(p.a)*1.4,oy=-Math.sin(p.a)*1.4;if(bosYer(p.x+ox,p.y+oy))ekle('cop',p.x+ox,p.y+oy,p.a);}}

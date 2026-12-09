@@ -1,6 +1,7 @@
 'use strict';
-// =============================================================== Galip Dede Caddesi
-// Tünel Meydanı'ndan Galata Kulesi'ne inen dar, taş döşeli yaya caddesi. Gerçek sokak fotoğraflarına bakılarak kuruldu:
+// =============================================================== Galata Kulesi'ne bakan caddeler: Galip Dede ve Büyük Hendek
+// Kuleye bakan iki meşhur cadde gerçek sokak fotoğraflarına bakılarak kurulur. Ortak yapı (cadde()), her caddenin ayarı en altta.
+// Galip Dede Caddesi: Tünel Meydanı'ndan Galata Kulesi'ne inen dar, taş döşeli yaya caddesi:
 //  · zemin: bina dibinden bina dibine küp taş, iki yanda dar kaldırım ve bordür; cadde araç trafiğine kapalı (yol grafiğinden çıkar)
 //  · binalar: caddeye bakan her bina 4-6 katlı 19. yüzyıl apartmanı olur; pembe, hardal, açık yeşil, krem, kurşuni cepheler
 //  · cephe: zemin katta müzik aleti dükkânı vitrinleri (gitar, ud-saz, darbuka, keman, plak, hediyelik; Higgsfield atlası
@@ -8,92 +9,18 @@
 //    kornişi, cumbalar, demir balkonlar, tenteler
 //  · donatı: duvara asılı siyah fenerler, caddenin üstüne gerili ışıklı tel yıldızlar ve kırmızı bayrak dizileri; bank yok
 //  · kalabalık: cadde boyunca fazladan yaya
-// Arazi yüksekliği index.html'deki HILLS tablosunda: cadde Tünel'den (≈64 m) kuleye (≈39 m) doğru iner.
+// Büyük Hendek Caddesi: Şişhane'den kuleye dümdüz uzanan dar, arnavut kaldırımlı sokak; ucunda kule bütün boyuyla görünür.
+//  · araç trafiğine açık kalır (tek yön kısmı OSM'deki gibi) ama yaşam sokağı genişliğinde; kafe, plakçı, hediyelikçi vitrinleri;
+//    duvar fenerleri, tel yıldız yok
+// Arazi yüksekliği gerçek veriden (assets/topo/yukseklik.js): iki cadde de kuleye doğru iner.
 (()=>{
 const D=window.MAPDATA;if(!D)return;
-const AD='Galip Dede Caddesi',NI=D.names.indexOf(AD);if(NI<0)return;
 // bu noktada bina ya da başka bir engel var mı (çarpışma ızgarası)
 const doluMu=(x,y)=>{try{const p=pushCircle(x,y,0.3);return !!(p[0]||p[1]);}catch(e){return false;}};
 const hs=(a,b,k)=>{let h=Math.imul((a*73.13|0)^Math.imul(b*91.7|0,0x27d4eb2d)^(k*0x9e3779b1|0),0x85ebca6b);h^=h>>>13;h=Math.imul(h,0xc2b2ae35);return((h^h>>>16)>>>0)/4294967296;};
-
-// ---------------------------------------------------------------- 1. harita verisi (init'ten önce)
-// caddenin parçalarını yaya yolu yap (sınıf 8, araca kapalı, çift yön) ve tek bir çizgide birleştir (kuzeyden güneye)
-const parca=[];{let i=0;const R=D.R;while(i<R.length){const s=i;const n=R[i+4];let p;[p,i]=dec(R,i+5);if(n===NI&&p.length>1){R[s]=8;R[s+1]=1;R[s+2]=1;parca.push(p);}}}
-if(!parca.length)return;
-const es=(a,b)=>Math.hypot(a[0]-b[0],a[1]-b[1])<0.6;
-let CIZ=parca.shift().slice();
-for(let tur=0;tur<20&&parca.length;tur++)for(let k=parca.length-1;k>=0;k--){const p=parca[k];
- if(es(CIZ[CIZ.length-1],p[0])){CIZ=CIZ.concat(p.slice(1));parca.splice(k,1);}
- else if(es(CIZ[CIZ.length-1],p[p.length-1])){CIZ=CIZ.concat(p.slice(0,-1).reverse());parca.splice(k,1);}
- else if(es(CIZ[0],p[p.length-1])){CIZ=p.slice(0,-1).concat(CIZ);parca.splice(k,1);}
- else if(es(CIZ[0],p[0])){CIZ=p.slice(1).reverse().concat(CIZ);parca.splice(k,1);}}
-if(CIZ[0][1]>CIZ[CIZ.length-1][1])CIZ.reverse();   // Tünel başta
-const YOL=mkPath(CIZ);
-function yakinNokta(x,y){let b=1e9,bs=0,bx=0,by=0;for(let k=1;k<CIZ.length;k++){const a=CIZ[k-1],c=CIZ[k],dx=c[0]-a[0],dy=c[1]-a[1],L2=dx*dx+dy*dy||1;
-  const t=clamp(((x-a[0])*dx+(y-a[1])*dy)/L2,0,1),qx=a[0]+dx*t,qy=a[1]+dy*t,d=Math.hypot(qx-x,qy-y);if(d<b){b=d;bs=YOL.cum[k-1]+Math.sqrt(L2)*t;bx=qx;by=qy;}}
- return{d:b,s:bs,x:bx,y:by};}
-// trafik: caddenin üstünden geçen kenarları yol grafiğinden çıkar (noktalarının yarısı caddede olan kenarlar)
-{const G=D.G,yeni=[];let i=0,cik=0;while(i<G.length){const s=i;let p;[p,i]=dec(G,i+4);let yak=0;for(const q of p)if(yakinNokta(q[0],q[1]).d<4)yak++;
-  if(p.length>1&&yak/p.length>=0.5){cik++;continue;}for(let k=s;k<i;k++)yeni.push(G[k]);}
- if(cik)D.G=yeni;}
-// zemin: asfalt ve kum rengi yerine bina dibine kadar kaldırım, bordür ve koyu küp taş (zemin.js: curb→kilit/taş, closed→arnavut)
-{const GW=6.4,ix=LAYERS.findIndex(L=>L.key==='bus8');const yeni=[{key:'curbGD',col:'#9c968a',kind:'stroke',w:GW+5},{key:'curbGD',col:'#e2ddd0',kind:'stroke',w:GW+0.7},{key:'closedGD',col:'#8e8a83',kind:'stroke',w:GW}];
- LAYERS.splice(ix<0?LAYERS.length:ix,0,...yeni);const bb=bbox(CIZ);for(const k of['curbGD','closedGD'])tileAdd(bb,k,p=>toPath2D(CIZ,false,p));}
-
-// ---------------------------------------------------------------- 2. binalar: caddeye bakan cepheleri bul, kat ve rengi ayarla
 // gerçek fotoğraflardaki cephe renkleri
 const RENK=[[198,112,116],[214,158,148],[224,182,98],[234,212,146],[164,186,146],[182,204,184],[232,222,198],[154,166,178],[194,186,172],[188,116,86],[238,232,222],[206,140,96]];
-const BINA=[];let HAZIR=false;
-function cepheleriBul(){
- const bb=bbox(CIZ),PAY=24;
- for(const r of STATIC){if(r.x1<bb[0]-PAY||r.x0>bb[2]+PAY||r.y1<bb[1]-PAY||r.y0>bb[3]+PAY)continue;
-  if(window.GALATA&&GALATA.gizle&&GALATA.gizle(r))continue;
-  // cami, kule, minare atla (çatıdaki su deposu silindirleri sorun değil: onların tabanı çatıda)
-  if(r.parts.some(p=>p.t==='dome'||p.t==='cone'||p.t==='tree'||p.t==='bush'||(p.t==='cyl'&&!p.z0)))continue;
-  let ana=null,ab=0;for(const p of r.parts){if(p.t!=='box'||p.z0||!p.c||p.h<3)continue;const b=bbox(p.c),a=(b[2]-b[0])*(b[3]-b[1]);if(a>ab){ab=a;ana=p;}}
-  if(!ana||ana.c.length>24)continue;
-  const c=ana.c,n=c.length,yuz=[];
-  for(let k=0;k<n;k++){const a=c[k],b=c[(k+1)%n],L=Math.hypot(b[0]-a[0],b[1]-a[1]);if(L<2.2)continue;
-   // kenar boyunca örnekle: noktaların çoğu caddeye 9,5 m'den yakın ve cadde yönüne bakıyorsa cephedir
-   const nx=ana.nr[k*2],ny=ana.nr[k*2+1],m=Math.max(3,Math.ceil(L/3));let iyi=0,ss=0;
-   for(let t=0;t<m;t++){const f=(t+0.5)/m,mx=a[0]+(b[0]-a[0])*f,my=a[1]+(b[1]-a[1])*f,q=yakinNokta(mx,my);
-    if(q.d>9.5||q.d<1.0||(nx*(q.x-mx)+ny*(q.y-my))/q.d<0.5)continue;if((q.s<2||q.s>YOL.len-2)&&q.d>5)continue;iyi++;ss+=q.s;}
-   if(iyi<m*0.6){
-    // kıvrımda ve köşelerde caddeye dik duran ama caddeden görünen yüzler: önündeki boşluk caddeye değiyorsa
-    let gor=0,gs=0;for(let t=0;t<m;t++){const f=(t+0.5)/m,fx=a[0]+(b[0]-a[0])*f,fy=a[1]+(b[1]-a[1])*f,q=yakinNokta(fx+nx*3,fy+ny*3);
-     if(q.d<9&&q.d<yakinNokta(fx,fy).d+0.5&&!doluMu(fx+nx*2,fy+ny*2)){gor++;gs+=q.s;}}
-    if(L<3||gor<m*0.6)continue;iyi=gor;ss=gs;}
-   yuz.push({a,b,L,nx,ny,ux:(b[0]-a[0])/L,uy:(b[1]-a[1])/L,s:ss/iyi});}
-  if(!yuz.length)continue;
-  const id=(r.x0*7.1+r.y0*3.3)|0,h1=hs(id,1,1),h2=hs(id,2,2);
-  const kat=h1<0.22?4:h1<0.68?5:6;
-  const H=4.3+(kat-1)*3.4+0.9;
-  const renk=RENK[(h2*RENK.length)|0];
-  // bina kaydını değiştir: tek gövde, yeni yükseklik ve renk; dükkân ve korniş bizim katmandan gelir
-  ana.h=H;ana.top=H+(ana.pitch||0);ana.wall=renk.slice();ana.shop=false;ana.korn=false;ana.gd=1;
-  if(ana.rs==='hip'&&hs(id,3,3)<0.6){ana.rs='flat';ana.top=H;}
-  r.parts.length=0;r.parts.push(ana);r.bh=null;
-  BINA.push({r,p:ana,yuz,id,kat,renk,tip:(hs(id,4,4)*3)|0});}
- const alcak=goruKoridoru();
- // değişen döşemeleri yeniden kur
- if(typeof R3!=='undefined'&&R3){const ks=new Set();for(const B of BINA.map(B=>B.r).concat(alcak).map(r=>({r}))){const r=B.r,i=clamp(Math.floor((r.x0+r.x1)/2/TS),0,TW-1),j=clamp(Math.floor((r.y0+r.y1)/2/TS),0,THh-1);ks.add(j*TW+i);}
-  for(const k of ks)if(R3.bld[k]!==undefined){const m=R3.bld[k];if(m){R3.scene.remove(m);m.geometry.dispose();}delete R3.bld[k];}}}
-
-// Görüş koridoru: caddenin üst kısmından (Mevlevihane hizası) bakınca kule, kıvrımdaki alçak binaların üstünden caddenin
-// dibinde görünür. OSM'den gelen yükseklikler bu bakışı kapatıyor; koridordaki binalar, gözden kulenin gövde ortasına
-// giden çizgilerin altına indirilir (en az iki kat). Döndürür: alçaltılan kayıtlar.
-const KULE=[4975.1,1153.9];
-function goruKoridoru(){if(typeof hAt!=='function'||!R3)return[];
- const tb=hAt(KULE[0],KULE[1]),hedef=tb+36,cizgiler=[];
- for(const s of[45,55,65])for(const off of[0,1]){const q=at(YOL,s),x=q[0]-q[3]*off,y=q[1]+q[2]*off;cizgiler.push([x,y,hAt(x,y)+1.7]);}
- const bb=[Math.min(...cizgiler.map(c=>c[0]),KULE[0])-30,Math.min(...cizgiler.map(c=>c[1]))-5,Math.max(...cizgiler.map(c=>c[0]),KULE[0])+30,KULE[1]+5],sonuc=[];
- for(const r of STATIC){if(r.x1<bb[0]||r.x0>bb[2]||r.y1<bb[1]||r.y0>bb[3])continue;if(window.GALATA&&GALATA.gizle&&GALATA.gizle(r))continue;
-  const ana=r.parts.find(p=>p.t==='box'&&!p.z0&&p.c);if(!ana)continue;let tavan=1e9;
-  for(const[ex,ey,ez]of cizgiler){const dx=KULE[0]-ex,dy=KULE[1]-ey,L=Math.hypot(dx,dy);
-   for(let t=25;t<L-10;t+=1){const px=ex+dx*t/L,py=ey+dy*t/L;if(px<r.x0||px>r.x1||py<r.y0||py>r.y1||!pip(px,py,ana.c))continue;tavan=Math.min(tavan,ez+(hedef-ez)*t/L-0.3);}}
-  if(tavan>=1e9)continue;const bh=binaH(r),izin=Math.max(7.6,tavan-bh);if(ana.h<=izin)continue;
-  ana.h=izin;ana.top=izin+(ana.rs==='hip'?ana.pitch||0:0);r.parts.length=0;r.parts.push(ana);sonuc.push(r);}
- return sonuc;}
+const KULE=[4975.1,1153.9];   // Galata Kulesi ekseni (galata.js)
 
 // ---------------------------------------------------------------- 3. dokular (tuvalde)
 const cv=(w,h)=>{const c=document.createElement('canvas');c.width=w;c.height=h;return[c,c.getContext('2d')];};
@@ -145,12 +72,11 @@ function korkulukDokusu(){const[c,x]=cv(256,128);x.clearRect(0,0,256,128);x.stro
  for(let k=1;k<16;k++){const px=k*16;x.beginPath();x.moveTo(px,6);x.lineTo(px,125);x.stroke();}
  x.lineWidth=2.5;x.beginPath();for(let k=0;k<8;k++){const cx_=16+k*32;x.moveTo(cx_+9,64);x.arc(cx_,64,9,0,Math.PI*2);}x.stroke();x.fillStyle='#1e1e22';x.fillRect(0,0,256,10);return c;}
 // vitrin atlası: 4×2 hücre, her hücrenin tabela bandına uydurma dükkân adı yazılır
-const VIT={img:null,yuk:false};
-const DUKKAN=[['TELLİ DÜNYA','GİTAR · MÜZİK'],['MIZRAP SAZ EVİ','UD · BAĞLAMA · KANUN'],['RİTİM ATÖLYE','DARBUKA · DEF · ZİL'],['KULEDİBİ PASTANESİ','1928'],
+const DUKKAN_GD=[['TELLİ DÜNYA','GİTAR · MÜZİK'],['MIZRAP SAZ EVİ','UD · BAĞLAMA · KANUN'],['RİTİM ATÖLYE','DARBUKA · DEF · ZİL'],['KULEDİBİ PASTANESİ','1928'],
  ['YAYLI & NEFESLİ','KEMAN · KLARNET · NEY'],['ŞAHKULU PLAK','45\'LİK · LONGÇALAR'],['NAZAR HEDİYELİK','ÇİNİ · FENER'],['AMFİ USTA','ELEKTRO · TAMİR']];
 const BANT=[[0.015,0.015,0.985,0.15],[0.015,0.015,0.985,0.15],[0.015,0.015,0.985,0.15],[0.015,0.015,0.985,0.15],[0.04,0.06,0.96,0.21],[0.03,0.05,0.97,0.2],[0.04,0.06,0.96,0.21],[0.03,0.05,0.97,0.2]];
-function vitrinDokusu(img){const W=img.width,H=img.height,CW=W/4,CH=H/2,[c,x]=cv(W,H);x.drawImage(img,0,0);
- DUKKAN.forEach(([ad,alt],k)=>{const b=BANT[k],X=(k%4)*CW,Y=((k/4)|0)*CH,x0=X+b[0]*CW,y0=Y+b[1]*CH,w=(b[2]-b[0])*CW,h=(b[3]-b[1])*CH;
+function vitrinDokusu(img,adlar){const W=img.width,H=img.height,CW=W/4,CH=H/2,[c,x]=cv(W,H);x.drawImage(img,0,0);
+ adlar.forEach(([ad,alt],k)=>{const b=BANT[k],X=(k%4)*CW,Y=((k/4)|0)*CH,x0=X+b[0]*CW,y0=Y+b[1]*CH,w=(b[2]-b[0])*CW,h=(b[3]-b[1])*CH;
   x.save();x.textAlign='center';x.textBaseline='middle';const fs=Math.min(h*0.5,w/ad.length*1.45);
   x.font=`bold ${fs|0}px Georgia,'Times New Roman',serif`;x.fillStyle=k===3?'#f2e4c0':'#e9c46a';x.shadowColor='rgba(0,0,0,0.6)';x.shadowBlur=3;
   x.fillText(ad,x0+w/2,y0+h*0.42);x.font=`${(fs*0.42)|0}px Georgia,serif`;x.fillStyle='#d8d0bc';x.fillText(alt,x0+w/2,y0+h*0.8);x.restore();});
@@ -162,18 +88,111 @@ function yildizDokusu(){const[c,x]=cv(128,128);x.clearRect(0,0,128,128);x.stroke
  x.fillStyle='#fff6d8';for(let k=0;k<10;k++){const a=-Math.PI/2+k*Math.PI/5,r=k%2?24:58;x.beginPath();x.arc(64+Math.cos(a)*r,64+Math.sin(a)*r,4,0,7);x.fill();}return c;}
 
 // ---------------------------------------------------------------- 4. 3D katman: caddeye bakan cepheler
-let G3=null,MAT=null;
+let MAT=null;
 function malzemeler(){if(MAT)return MAT;const tx=(c,rep=true)=>{const t=new THREE.CanvasTexture(c);if(rep)t.wrapS=t.wrapT=THREE.RepeatWrapping;t.anisotropy=Math.min(8,R3.maxAniso||4);return t;};
  const cephe=[0,1,2].map(k=>{const[c,e]=cepheDokusu(k);return new THREE.MeshLambertMaterial({vertexColors:true,map:tx(c),emissive:0x000000,emissiveMap:tx(e)});});
- const vt=new THREE.Texture();vt.anisotropy=Math.min(8,R3.maxAniso||4);
- const vitrin=new THREE.MeshLambertMaterial({map:vt,emissive:0x000000,emissiveMap:vt});
- const img=new Image();img.onload=()=>{vt.image=vitrinDokusu(img);vt.needsUpdate=true;VIT.yuk=true;};img.src='assets/galipdede/vitrin.jpg';
  const duz=new THREE.MeshLambertMaterial({vertexColors:true,side:THREE.DoubleSide});
  const kork=new THREE.MeshLambertMaterial({map:tx(korkulukDokusu()),transparent:true,alphaTest:0.4,side:THREE.DoubleSide});
  const cam=new THREE.MeshBasicMaterial({color:0xd9cfb4});
- MAT={cephe,vitrin,duz,kork,cam,hale:tx(haleDokusu(),false),yildiz:tx(yildizDokusu(),false)};return MAT;}
+ MAT={cephe,duz,kork,cam,hale:tx(haleDokusu(),false),yildiz:tx(yildizDokusu(),false)};return MAT;}
+// vitrin malzemesi caddeye özel: aynı atlas, tabelalarda o caddenin dükkân adları
+const VITIMG=new Image();let vitYuk=false;const vitBekle=[];VITIMG.onload=()=>{vitYuk=true;for(const f of vitBekle)f();};
+function vitrinMalzeme(adlar){const vt=new THREE.Texture();vt.anisotropy=Math.min(8,R3.maxAniso||4);
+ const yap=()=>{vt.image=vitrinDokusu(VITIMG,adlar);vt.needsUpdate=true;};if(vitYuk)yap();else{vitBekle.push(yap);if(!VITIMG.src)VITIMG.src='assets/galipdede/vitrin.jpg';}
+ return new THREE.MeshLambertMaterial({map:vt,emissive:0x000000,emissiveMap:vt});}
 
-function kur3(){const M=malzemeler();
+
+
+// ================================================================ bir cadde
+function cadde(cfg){
+const AD=cfg.ad,NI=D.names.indexOf(AD);if(NI<0)return null;
+
+// ---------------------------------------------------------------- 1. harita verisi (init'ten önce)
+// caddenin parçalarını bul ve tek bir çizgide birleştir (kuzeyden güneye). cfg.duz: ana eksenden 15 m'den fazla sapan kol (yan sokak ağzı) alınmaz.
+// cfg.yaya: yaya yolu yap (sınıf 8, araca kapalı, çift yön); değilse cfg.sinif sınıfına çevir (genişlik RW'den), yönü OSM'deki gibi kalır.
+let kay=[];{let i=0;const R=D.R;while(i<R.length){const s=i;const n=R[i+4];let p;[p,i]=dec(R,i+5);if(n===NI&&p.length>1)kay.push({s,p});}}
+if(cfg.duz&&kay.length>1){const uc=kay.flatMap(k=>[k.p[0],k.p[k.p.length-1]]);let A=uc[0],B=uc[1],en=0;
+ for(const a of uc)for(const b of uc){const d=Math.hypot(a[0]-b[0],a[1]-b[1]);if(d>en){en=d;A=a;B=b;}}
+ const ux=(B[0]-A[0])/en,uy=(B[1]-A[1])/en;kay=kay.filter(k=>k.p.every(q=>Math.abs((q[0]-A[0])*uy-(q[1]-A[1])*ux)<15));}
+if(!kay.length)return null;
+for(const{s}of kay){const R=D.R;if(cfg.yaya){R[s]=8;R[s+1]=1;R[s+2]=1;}else{R[s]=cfg.sinif;R[s+1]=0;}}
+const parca=kay.map(k=>k.p);
+const es=(a,b)=>Math.hypot(a[0]-b[0],a[1]-b[1])<0.6;
+let CIZ=parca.shift().slice();
+for(let tur=0;tur<20&&parca.length;tur++)for(let k=parca.length-1;k>=0;k--){const p=parca[k];
+ if(es(CIZ[CIZ.length-1],p[0])){CIZ=CIZ.concat(p.slice(1));parca.splice(k,1);}
+ else if(es(CIZ[CIZ.length-1],p[p.length-1])){CIZ=CIZ.concat(p.slice(0,-1).reverse());parca.splice(k,1);}
+ else if(es(CIZ[0],p[p.length-1])){CIZ=p.slice(0,-1).concat(CIZ);parca.splice(k,1);}
+ else if(es(CIZ[0],p[0])){CIZ=p.slice(1).reverse().concat(CIZ);parca.splice(k,1);}}
+if(CIZ[0][1]>CIZ[CIZ.length-1][1])CIZ.reverse();   // Tünel başta
+const YOL=mkPath(CIZ);
+function yakinNokta(x,y){let b=1e9,bs=0,bx=0,by=0;for(let k=1;k<CIZ.length;k++){const a=CIZ[k-1],c=CIZ[k],dx=c[0]-a[0],dy=c[1]-a[1],L2=dx*dx+dy*dy||1;
+  const t=clamp(((x-a[0])*dx+(y-a[1])*dy)/L2,0,1),qx=a[0]+dx*t,qy=a[1]+dy*t,d=Math.hypot(qx-x,qy-y);if(d<b){b=d;bs=YOL.cum[k-1]+Math.sqrt(L2)*t;bx=qx;by=qy;}}
+ return{d:b,s:bs,x:bx,y:by};}
+// trafik: yaya caddesinde, caddenin üstünden geçen kenarları yol grafiğinden çıkar (noktalarının yarısı caddede olan kenarlar);
+// araç caddesinde bu kenarların sınıfı caddeninkine iner (şerit ofseti RW'den)
+{const G=D.G,yeni=[];let i=0,cik=0;while(i<G.length){const s=i;let p;[p,i]=dec(G,i+4);let yak=0;for(const q of p)if(yakinNokta(q[0],q[1]).d<4)yak++;
+  const ust=p.length>1&&yak/p.length>=0.5;if(ust&&cfg.yaya){cik++;continue;}if(ust)G[s+3]=cfg.sinif;for(let k=s;k<i;k++)yeni.push(G[k]);}
+ if(cik)D.G=yeni;}
+// zemin: asfalt ve kum rengi yerine bina dibine kadar kaldırım, bordür ve koyu küp taş (zemin.js: curb→kilit/taş, closed→arnavut)
+{const GW=cfg.gw,ix=LAYERS.findIndex(L=>L.key==='bus8'),kc='curb'+cfg.k,kk='closed'+cfg.k;const yeni=[{key:kc,col:'#9c968a',kind:'stroke',w:GW+5},{key:kc,col:'#e2ddd0',kind:'stroke',w:GW+0.7},{key:kk,col:'#8e8a83',kind:'stroke',w:GW}];
+ LAYERS.splice(ix<0?LAYERS.length:ix,0,...yeni);const bb=bbox(CIZ);for(const k of[kc,kk])tileAdd(bb,k,p=>toPath2D(CIZ,false,p));}
+
+// ---------------------------------------------------------------- 2. binalar: caddeye bakan cepheleri bul, kat ve rengi ayarla
+const BINA=[];let HAZIR=false;
+function cepheleriBul(){
+ const bb=bbox(CIZ),PAY=24;
+ for(const r of STATIC){if(r.x1<bb[0]-PAY||r.x0>bb[2]+PAY||r.y1<bb[1]-PAY||r.y0>bb[3]+PAY)continue;
+  if(window.GALATA&&GALATA.gizle&&GALATA.gizle(r))continue;
+  // cami, kule, minare atla (çatıdaki su deposu silindirleri sorun değil: onların tabanı çatıda)
+  if(r.parts.some(p=>p.t==='dome'||p.t==='cone'||p.t==='tree'||p.t==='bush'||(p.t==='cyl'&&!p.z0)))continue;
+  let ana=null,ab=0;for(const p of r.parts){if(p.t!=='box'||p.z0||!p.c||p.h<3)continue;const b=bbox(p.c),a=(b[2]-b[0])*(b[3]-b[1]);if(a>ab){ab=a;ana=p;}}
+  if(!ana||ana.c.length>24)continue;
+  const c=ana.c,n=c.length,yuz=[];
+  for(let k=0;k<n;k++){const a=c[k],b=c[(k+1)%n],L=Math.hypot(b[0]-a[0],b[1]-a[1]);if(L<2.2)continue;
+   // kenar boyunca örnekle: noktaların çoğu caddeye 9,5 m'den yakın ve cadde yönüne bakıyorsa cephedir
+   const nx=ana.nr[k*2],ny=ana.nr[k*2+1],m=Math.max(3,Math.ceil(L/3));let iyi=0,ss=0;
+   for(let t=0;t<m;t++){const f=(t+0.5)/m,mx=a[0]+(b[0]-a[0])*f,my=a[1]+(b[1]-a[1])*f,q=yakinNokta(mx,my);
+    if(q.d>9.5||q.d<1.0||(nx*(q.x-mx)+ny*(q.y-my))/q.d<0.5)continue;if((q.s<2||q.s>YOL.len-2)&&q.d>5)continue;iyi++;ss+=q.s;}
+   if(iyi<m*0.6){
+    // kıvrımda ve köşelerde caddeye dik duran ama caddeden görünen yüzler: önündeki boşluk caddeye değiyorsa
+    let gor=0,gs=0;for(let t=0;t<m;t++){const f=(t+0.5)/m,fx=a[0]+(b[0]-a[0])*f,fy=a[1]+(b[1]-a[1])*f,q=yakinNokta(fx+nx*3,fy+ny*3);
+     if(q.d<9&&q.d<yakinNokta(fx,fy).d+0.5&&!doluMu(fx+nx*2,fy+ny*2)){gor++;gs+=q.s;}}
+    if(L<3||gor<m*0.6)continue;iyi=gor;ss=gs;}
+   yuz.push({a,b,L,nx,ny,ux:(b[0]-a[0])/L,uy:(b[1]-a[1])/L,s:ss/iyi});}
+  if(!yuz.length)continue;
+  const id=(r.x0*7.1+r.y0*3.3)|0,h1=hs(id,1,1),h2=hs(id,2,2);
+  const kat=cfg.kat[0]+(h1<cfg.kat[1]?0:h1<cfg.kat[2]?1:2);
+  const H=4.3+(kat-1)*3.4+0.9;
+  const renk=RENK[(h2*RENK.length)|0];
+  // bina kaydını değiştir: tek gövde, yeni yükseklik ve renk; dükkân ve korniş bizim katmandan gelir
+  ana.h=H;ana.top=H+(ana.pitch||0);ana.wall=renk.slice();ana.shop=false;ana.korn=false;ana.gd=1;
+  if(ana.rs==='hip'&&hs(id,3,3)<0.6){ana.rs='flat';ana.top=H;}
+  r.parts.length=0;r.parts.push(ana);r.bh=null;
+  BINA.push({r,p:ana,yuz,id,kat,renk,tip:(hs(id,4,4)*3)|0});}
+ const alcak=goruKoridoru();
+ // değişen döşemeleri yeniden kur
+ if(typeof R3!=='undefined'&&R3){const ks=new Set();for(const B of BINA.map(B=>B.r).concat(alcak).map(r=>({r}))){const r=B.r,i=clamp(Math.floor((r.x0+r.x1)/2/TS),0,TW-1),j=clamp(Math.floor((r.y0+r.y1)/2/TS),0,THh-1);ks.add(j*TW+i);}
+  for(const k of ks)if(R3.bld[k]!==undefined){const m=R3.bld[k];if(m){R3.scene.remove(m);m.geometry.dispose();}delete R3.bld[k];}}}
+
+// Görüş koridoru: caddenin belli noktalarından (cfg.gorus, cadde başından metre) bakınca kule caddenin dibinde görünmeli.
+// Galip Dede'de üst kısımdan (Mevlevihane hizası) kule, kıvrımdaki alçak binaların üstünden görünür; OSM'den gelen yükseklikler
+// bu bakışı kapatıyor. Koridordaki binalar, gözden kulenin gövde ortasına giden çizgilerin altına indirilir (en az iki kat).
+// Döndürür: alçaltılan kayıtlar.
+function goruKoridoru(){if(typeof hAt!=='function'||!R3||!cfg.gorus)return[];
+ const tb=hAt(KULE[0],KULE[1]),hedef=tb+36,cizgiler=[];
+ for(const s of cfg.gorus)for(const off of[0,1,-1]){const q=at(YOL,s),x=q[0]-q[3]*off,y=q[1]+q[2]*off;cizgiler.push([x,y,hAt(x,y)+1.7]);}
+ const bb=[Math.min(...cizgiler.map(c=>c[0]),KULE[0])-30,Math.min(...cizgiler.map(c=>c[1]),KULE[1])-30,Math.max(...cizgiler.map(c=>c[0]),KULE[0])+30,Math.max(...cizgiler.map(c=>c[1]),KULE[1])+30],sonuc=[];
+ for(const r of STATIC){if(r.x1<bb[0]||r.x0>bb[2]||r.y1<bb[1]||r.y0>bb[3])continue;if(window.GALATA&&GALATA.gizle&&GALATA.gizle(r))continue;
+  const ana=r.parts.find(p=>p.t==='box'&&!p.z0&&p.c);if(!ana)continue;let tavan=1e9;
+  for(const[ex,ey,ez]of cizgiler){const dx=KULE[0]-ex,dy=KULE[1]-ey,L=Math.hypot(dx,dy);
+   for(let t=25;t<L-10;t+=1){const px=ex+dx*t/L,py=ey+dy*t/L;if(px<r.x0||px>r.x1||py<r.y0||py>r.y1||!pip(px,py,ana.c))continue;tavan=Math.min(tavan,ez+(hedef-ez)*t/L-0.3);}}
+  if(tavan>=1e9)continue;const bh=binaH(r),izin=Math.max(7.6,tavan-bh);if(ana.h<=izin)continue;
+  ana.h=izin;ana.top=izin+(ana.rs==='hip'?ana.pitch||0:0);r.parts.length=0;r.parts.push(ana);sonuc.push(r);}
+ return sonuc;}
+
+let G3=null,VITM=null;
+function kur3(){const M=malzemeler();if(!VITM)VITM=vitrinMalzeme(cfg.dukkan);
  // tamponlar: 0-2 cephe tipleri, 3 vitrin, 4 düz renk, 5 korkuluk, 6 fener camı
  const T=[0,1,2,3,4,5,6].map(()=>({P:[],N:[],C:[],U:[]}));
  const tri=(t,a,b,c,n,col,ua,ub,uc)=>{const F=T[t];F.P.push(...a,...b,...c);for(let k=0;k<3;k++){F.N.push(n[0],n[1],n[2]);F.C.push(col[0],col[1],col[2]);}F.U.push(ua[0],ua[1],ub[0],ub[1],uc[0],uc[1]);};
@@ -199,7 +218,7 @@ function kur3(){const M=malzemeler();
    for(let u=0;u<nu;u++){const s0=u*uw,s1=s0+uw,g=Math.min(hAt(...yer(s0+0.3,1.2)),hAt(...yer(s1-0.3,1.2)))-0.08;gz.push(g);zs=Math.max(zs,g+4.05);}
    zs+=0.3;if(top-zs<5)zs=top-5;
    for(let u=0;u<nu;u++){const s0=u*uw+0.05,s1=(u+1)*uw-0.05,g=gz[u],A=yer(s0,O),Bq=yer(s1,O);
-    const cell=(hs(B.id*13+u,f.s|0,7)*8)|0,cu=(cell%4)/4,cvv=1-((cell/4)|0)/2,du=0.25,dv=0.5;
+    const cell=cfg.hucre[(hs(B.id*13+u,f.s|0,7)*cfg.hucre.length)|0],cu=(cell%4)/4,cvv=1-((cell/4)|0)/2,du=0.25,dv=0.5;
     dort(3,[A[0],g,A[1]],[Bq[0],g,Bq[1]],[Bq[0],g+4.05,Bq[1]],[A[0],g+4.05,A[1]],[nx,0,ny],[1,1,1],[cu+0.004,cvv-dv+0.004],[cu+du-0.004,cvv-dv+0.004],[cu+du-0.004,cvv-0.004],[cu+0.004,cvv-0.004]);
     // dükkân altından yere kadar taş subasman (yokuşta)
     const ga=hAt(...yer(s0,1)),gb=hAt(...yer(s1,1)),gmin=Math.min(ga,gb,g)-0.6;
@@ -207,7 +226,7 @@ function kur3(){const M=malzemeler();
     // dükkânın üstünden birinci kata kadar duvar
     if(zs-(g+4.05)>0.02)dort(4,[A[0],g+4.05,A[1]],[Bq[0],g+4.05,Bq[1]],[Bq[0],zs,Bq[1]],[A[0],zs,A[1]],[nx,0,ny],wc.map(v=>v*0.8));
     // tente: bazı dükkânlarda
-    const ht=hs(B.id+u*7,f.s|0,8);if(ht<0.28){const tc=[[0.45,0.12,0.12],[0.16,0.3,0.2],[0.78,0.7,0.55],[0.2,0.22,0.3]][(ht*14|0)%4],dz=g+3.45,C1=yer(s0,0.06),C2=yer(s1,0.06),D1=yer(s0,1.25),D2=yer(s1,1.25);
+    const ht=hs(B.id+u*7,f.s|0,8);if(ht<cfg.tente){const tc=[[0.45,0.12,0.12],[0.16,0.3,0.2],[0.78,0.7,0.55],[0.2,0.22,0.3]][(ht*14|0)%4],dz=g+3.45,C1=yer(s0,0.06),C2=yer(s1,0.06),D1=yer(s0,1.25),D2=yer(s1,1.25);
      dort(4,[C1[0],dz,C1[1]],[C2[0],dz,C2[1]],[D2[0],dz-0.55,D2[1]],[D1[0],dz-0.55,D1[1]],[nx*0.4,0.92,ny*0.4],tc);
      dort(4,[D1[0],dz-0.55,D1[1]],[D2[0],dz-0.55,D2[1]],[D2[0],dz-0.8,D2[1]],[D1[0],dz-0.8,D1[1]],[nx,0,ny],tc.map(v=>v*0.85));}}
    // üst katlar
@@ -250,6 +269,9 @@ function kur3(){const M=malzemeler();
  const digerYol=ROADS.filter(r=>!r.gd&&r.c<=10&&r.pts.some(p=>yakinNokta(p[0],p[1]).d<30));
  const yolMu=(x,y)=>{for(const r of digerYol){const w=RW[r.c]/2+0.8;for(let k=1;k<r.pts.length;k++){const a=r.pts[k-1],c=r.pts[k],dx=c[0]-a[0],dy=c[1]-a[1],L2=dx*dx+dy*dy||1,t=clamp(((x-a[0])*dx+(y-a[1])*dy)/L2,0,1);if(Math.hypot(a[0]+dx*t-x,a[1]+dy*t-y)<w)return true;}}return false;};
  const TAS=[0.66,0.63,0.58],TAS2=[0.78,0.76,0.72];
+ // babalar: taş döşemenin iki kenarında, kaldırımın başında 2,4 m'de bir koyu demir dikme (yan sokak ağzında ve dolu yerde yok)
+ if(cfg.baba)for(const yon of[1,-1])for(let s=6;s<YOL.len-6;s+=2.4){const q=at(YOL,s),o=cfg.gw/2+0.3,x=q[0]-q[3]*yon*o,y=q[1]+q[2]*yon*o;
+  if(doluMu(x,y)||yolMu(x,y))continue;const g=hAt(x,y)-0.05;kutu(4,x,y,g,g+0.78,q[2],q[3],0.15,0.15,[0.1,0.1,0.11]);kutu(4,x,y,g+0.78,g+0.84,q[2],q[3],0.19,0.19,[0.16,0.16,0.17]);}
  for(const yon of[1,-1]){let bas=-1;const OFS=4.0;
   const bosMu=s=>{const q=at(YOL,s),px=-q[3]*yon,py=q[2]*yon;if(KESIS(q[0],q[1],px,py))return false;
    for(let o=3.5;o<=9;o+=0.75)if(doluMu(q[0]+px*o,q[1]+py*o))return false;
@@ -265,7 +287,7 @@ function kur3(){const M=malzemeler();
     bas=-1;}}}
  // caddenin üstüne gerili teller: ışıklı tel yıldızlar ve kırmızı bayrak dizileri
  const teller=[],yildiz=[],ampul=[];let tk=0;
- for(let s=16;s<YOL.len-8;s+=11,tk++){const q=at(YOL,s),l=KESIS(q[0],q[1],-q[3],q[2]),r=KESIS(q[0],q[1],q[3],-q[2]);if(!l||!r)continue;
+ if(cfg.teller)for(let s=16;s<YOL.len-8;s+=11,tk++){const q=at(YOL,s),l=KESIS(q[0],q[1],-q[3],q[2]),r=KESIS(q[0],q[1],q[3],-q[2]);if(!l||!r)continue;
   const g=hAt(q[0],q[1]),z=g+(tk%2?9.2:7.6),P0=[l.x,z,l.y],P1=[r.x,z,r.y],n=14,pts=[];
   for(let k=0;k<=n;k++){const t=k/n,sag=Math.sin(Math.PI*t)*(tk%2?0.7:0.45);pts.push([P0[0]+(P1[0]-P0[0])*t,z-sag,P0[2]+(P1[2]-P0[2])*t]);}
   teller.push(pts);
@@ -275,12 +297,12 @@ function kur3(){const M=malzemeler();
     const ddx=(p1[0]-p0[0])*0.42,ddz=(p1[2]-p0[2])*0.42,ln=Math.hypot(p1[0]-p0[0],p1[2]-p0[2])||1,nx=(p1[2]-p0[2])/ln,nz=-(p1[0]-p0[0])/ln;
     tri(4,[mx-ddx,my,mz-ddz],[mx+ddx,my,mz+ddz],[mx,my-0.45,mz],[nx,0,nz],[0.78,0.08,0.1],Z,Z,Z);}}}
  // geometriler
- const grup=new THREE.Group();grup.name='galipdede';
- const mats=[...M.cephe,M.vitrin,M.duz,M.kork,M.cam];
+ const grup=new THREE.Group();grup.name=cfg.k;
+ const mats=[...M.cephe,VITM,M.duz,M.kork,M.cam];
  T.forEach((F,t)=>{if(!F.P.length)return;const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(F.P,3));g.setAttribute('normal',new THREE.Float32BufferAttribute(F.N,3));
   g.setAttribute('color',new THREE.Float32BufferAttribute(F.C,3));g.setAttribute('uv',new THREE.Float32BufferAttribute(F.U,2));g.computeBoundingSphere();
   const m=new THREE.Mesh(g,mats[t]);m.receiveShadow=true;m.castShadow=t===4;grup.add(m);});
- {const P=[];for(const pts of teller)for(let k=1;k<pts.length;k++)P.push(...pts[k-1],...pts[k]);const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(P,3));
+ if(teller.length){const P=[];for(const pts of teller)for(let k=1;k<pts.length;k++)P.push(...pts[k-1],...pts[k]);const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(P,3));
   grup.add(new THREE.LineSegments(g,new THREE.LineBasicMaterial({color:0x2a2a2a})));}
  const nokta=(L,tex,size,op)=>{const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(L.flat(),3));
   const m=new THREE.PointsMaterial({map:tex,size,sizeAttenuation:true,transparent:true,depthWrite:false,opacity:op,blending:THREE.AdditiveBlending});const o=new THREE.Points(g,m);grup.add(o);return m;};
@@ -293,7 +315,7 @@ function sok3(){if(!G3)return;G3.grup.traverse(o=>{if(o.geometry)o.geometry.disp
 
 function gece(){if(!G3||!MAT)return;const k=typeof DARK==='number'?DARK:0;
  for(const m of MAT.cephe){m.emissive.setScalar(k>0.2?1:0);m.emissiveIntensity=k*0.85;}
- MAT.vitrin.emissive.setScalar(k>0.2?1:0);MAT.vitrin.emissiveIntensity=k*0.55;
+ VITM.emissive.setScalar(k>0.2?1:0);VITM.emissiveIntensity=k*0.55;
  MAT.cam.color.setRGB(0.85+k*0.15,0.8+k*0.18,0.66+k*0.2);
  G3.haleM.opacity=k*0.95;G3.ampulM.opacity=k*0.9;G3.yildizIsik.opacity=k*0.6;G3.yildizM.color.setRGB(0.9+k*0.1,0.88+k*0.1,0.84+k*0.04);}
 
@@ -305,16 +327,30 @@ function kalabalik(dt){pedT-=dt;if(pedT>0)return;pedT=0.6;if(typeof peds==='unde
  for(let k=0;k<6;k++){const s=clamp(q.s+(Math.random()-0.5)*120,2,YOL.len-2),t=at(YOL,s),o=(Math.random()-0.5)*4.4,x=t[0]-t[3]*o,y=t[1]+t[2]*o;
   if(Math.hypot(x-player.x,y-player.y)<25)continue;try{if(!walk(x,y))continue;const pp=pushCircle(x,y,0.4);if(pp[0]||pp[1])continue;}catch(e){continue;}
   const p=mkPed(x,y);p.a=Math.atan2(t[3],t[2])+(Math.random()<0.5?0:Math.PI);break;}}
-HOOK.tick.push(dt=>{try{kalabalik(dt||0.033);}catch(e){}});
+if(cfg.kalabalik)HOOK.tick.push(dt=>{try{kalabalik(dt||0.033);}catch(e){}});
 
 // ---------------------------------------------------------------- bağla
 const MERKEZ=at(YOL,YOL.len/2);
 HOOK.sync3.push(()=>{
- if(!HAZIR){HAZIR=true;for(const r of ROADS)if(r.n===NI)r.gd=1;try{cepheleriBul();}catch(e){console.warn('Galip Dede binaları',e);}}
+ if(!HAZIR){HAZIR=true;for(const r of ROADS)if(r.n===NI)r.gd=1;try{cepheleriBul();}catch(e){console.warn(AD+' binaları',e);}}
  if(typeof V3==='function'&&!V3()){if(G3)G3.grup.visible=false;return;}
  const pc=player.car,px=pc?pc.x:player.x,py=pc?pc.y:player.y,d=Math.hypot(px-MERKEZ[0],py-MERKEZ[1]);
- if(!G3&&d<650){try{kur3();}catch(e){console.warn('Galip Dede cepheleri',e);G3=null;}}
+ if(!G3&&d<650){try{kur3();}catch(e){console.warn(AD+' cepheleri',e);G3=null;}}
  else if(G3&&d>900)sok3();
  if(G3){G3.grup.visible=true;gece();}});
-window.GALIPDEDE={CIZ,YOL,BINA,yakinNokta,get G3(){return G3;}};
+return{ad:AD,NI,pay:cfg.pay,CIZ,YOL,BINA,yakinNokta,get G3(){return G3;}};}
+
+// ================================================================ caddeler
+// cfg: k (zemin katmanı ve grup adı), gw (taş döşeme genişliği, m), yaya / sinif, duz, kat ([en az kat, eşik1, eşik2]: +0/+1/+2 kat),
+//      baba (kaldırım babaları), pay (binaların eksenden en az uzaklığı, m; yolpayi.js), gorus (kuleye bakış noktaları),
+//      dukkan (vitrin atlasının 8 hücresine yazılacak tabela adları), hucre (kullanılan hücreler), tente (oranı), teller, kalabalik
+const GD=cadde({ad:'Galip Dede Caddesi',k:'GD',gw:6.4,yaya:true,kat:[4,0.22,0.68],gorus:[45,55,65],dukkan:DUKKAN_GD,hucre:[0,1,2,3,4,5,6,7],tente:0.28,teller:true,kalabalik:true});
+// Büyük Hendek: kafeler, plakçı, hediyelikçi (atlasın pastane, plak ve hediyelik hücreleri; tabelalar uydurma)
+// fotoğraflarda duvardan duvara ≈10 m: 6 m taş yol, iki yanda babalı 2 m kaldırım (OSM ekseni ortada değil, binalar eksene 0,5 m'ye kadar giriyor)
+const BH=cadde({ad:'Büyük Hendek Caddesi',k:'BH',gw:6,yaya:false,sinif:5,duz:true,pay:5,kat:[5,0.25,0.7],baba:true,gorus:[20,70,120,170,220,270],
+ dukkan:[['',''],['',''],['',''],['HENDEK KAHVESİ','TÜRK KAHVESİ · SALEP'],['',''],['KULE PLAK','TAŞ PLAK · KASET'],['GALATA HEDİYELİK','SEMAZEN · NAZARLIK'],['','']],
+ hucre:[3,3,5,6,6],tente:0.4,teller:false,kalabalik:true});
+if(GD)window.GALIPDEDE=GD;
+if(BH)window.BUYUKHENDEK=BH;
+window.KULECADDELERI=[GD,BH].filter(Boolean);
 })();
