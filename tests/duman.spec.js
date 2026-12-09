@@ -293,3 +293,34 @@ test('Galata Köprüsü: 42 m güverte 8,6 m yüksekte, kuleler, alt kat ve ayak
   expect(s.ayak, 'ayak çarpışmaları').toBeGreaterThan(50);
   expect(s.olta, 'oltalar').toBeGreaterThan(10);
 });
+
+test('Şükrü Saraçoğlu: stat yerinde kurulur, tribünler ve çatı var, yaya ve araç içine giremez', async () => {
+  const once = await page.evaluate(() => { const c = player.car; return { x: player.x, y: player.y, cx: c && c.x, cy: c && c.y }; });
+  // araçtaysa araç da taşınır (3B kurulum aracın yerine bakar)
+  await page.evaluate(() => { const [x, y] = SUKRU.w(0, -120); player.x = x; player.y = y; if (player.car) { player.car.x = x; player.car.y = y; } });
+  await ilerlet(2, true);
+  const s = await page.evaluate(() => {
+    const S = SUKRU, G = S.G, [la, lo] = [40.987627, 29.036939], [px, py] = P(la, lo);
+    // dışarıdan merkeze doğru yürü: cephede durmalı
+    let [x, y] = S.w(0, -110);
+    for (let i = 0; i < 900; i++) {
+      const dx = S.O[0] - x, dy = S.O[1] - y, L = Math.hypot(dx, dy); if (L < 0.5) break;
+      const nx = x + dx / L * 0.15, ny = y + dy / L * 0.15; if (walk(nx, ny)) { x = nx; y = ny; }
+      const q = pushCircle(x, y, 0.4); x += q[0]; y += q[1];
+    }
+    const [ys, yd] = S.yerel(x, y);
+    // araç yarıçapıyla sahanın ortasına konan nokta dışarı itilir
+    const [ox, oy] = S.w(0, 0), it = pushCircle(ox, oy, 1.2);
+    return { grup: !!R3.scene.getObjectByName('sukruSaracoglu'), merkez: Math.hypot(S.O[0] - px, S.O[1] - py), koltuk: G.koltuk, ucgen: G.ucgen,
+      yaya: S.tBul(ys, yd), arac: Math.hypot(it[0], it[1]), dis: walk(...S.w(0, -(40 + S.TDIS + 6))) };
+  });
+  expect(s.grup, 'stat modeli sahnede olmalı').toBe(true);
+  expect(s.merkez, 'saha ortası gerçek konumda').toBeLessThan(1);
+  expect(s.koltuk, 'gerçek kapasiteye yakın koltuk (≈47 bin)').toBeGreaterThan(40000);
+  expect(s.ucgen, 'tribün, çatı ve cephe kurulmuş').toBeGreaterThan(30000);
+  expect(s.dis, 'stadın önü yürünür').toBe(true);
+  expect(s.yaya, 'yaya cephede durur, içeri giremez').toBeGreaterThan(40);
+  expect(s.arac, 'içeride kalan araç dışarı itilir').toBeGreaterThan(0.1);
+  await page.evaluate(o => { player.x = o.x; player.y = o.y; if (player.car && o.cx != null) { player.car.x = o.cx; player.car.y = o.cy; } }, once);
+  await ilerlet(1, true);
+});
