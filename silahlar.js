@@ -1,7 +1,7 @@
 'use strict';
 // =============================================================== silahlar: tabanca, M16, nişangâh; silahlı polis ve kabadayılar; bıçaklı çocuk
 // Oyuncu silahı yerden alır: ezilen ya da vurulan polisin tabancası (özel harekâtçının M16'sı), vurulan kabadayının tabancası düşer.
-// Masaüstü: 1 tabanca, 2 M16, 3 el bombası, 4 RPG (aynı tuş kaldırır); fareyle bakış (imleç kilitli: nişangâh ortada), sol tık ateş, R doldur.
+// Masaüstü: 1 tabanca, 2 M16, 3 el bombası, 4 RPG (aynı tuş kaldırır); fareyle bakış (imleç kilitli: nişangâh ortada), sol tık ateş. Cephane sınırsız.
 // Oyuna her girişte tabanca, M16, 5 el bombası, RPG (4 roket) ve kurşun geçirmez yelekle (100 zırh) doğulur. Zırh kurşun ve patlama
 // hasarını candan önce yer; polisten yelek düşer. El bombası nişanın düştüğü yere kavisle atılır, 2,4 sn sonra patlar; RPG roketi ilk
 // değdiği yerde patlar. Patlama 7,5 m içini yaralar, 4,5 m içindeki araçları havaya uçurur.
@@ -36,13 +36,13 @@ function cek(t){if(!yerde())return;
  dom();}
 // dokunmatik SİLAH düğmesi: sıradaki silah; sonuncudan sonra kaldırır
 function sirala(){const L=SIRA.filter(sahip);if(!L.length)return;const i=S.elde?L.indexOf(S.elde):-1;if(i+1>=L.length){if(S.elde)cek(S.elde);}else cek(L[i+1]);}
-function doldur(){if(!S.elde||player.car)return false;const w=state.silah[S.elde],D=TUR[S.elde];
- if(S.dol>0||w.s>=D.sarjor||!w.y)return true;S.dol=D.dolum;tone([220,330],0.08,'square',0.04);return true;}
+// cephane sınırsız: şarjör hiç boşalmaz, doldurmaya gerek yok (R silah eldeyken radyoyu değiştirmesin diye yine yutulur)
+function doldur(){return !!(S.elde&&!player.car);}
 function al(tur,mermi){if(tur==='zirh'){state.zirh=Math.min(100,(state.zirh||0)+mermi);tone([520,780],0.12,'triangle',0.06);toast('🛡 Yelek aldın · zırh '+Math.round(state.zirh),'good');zirhDom();save();return;}
  if(!state.silah)state.silah={};const ilk=!state.silah[tur],D=TUR[tur];
  const w=state.silah[tur]||(state.silah[tur]={s:0,y:0});w.y+=mermi;if(ilk){const k=Math.min(D.sarjor,w.y);w.s=k;w.y-=k;}
  tone([660,990],0.12,'triangle',0.06);
- toast(ilk?('🔫 '+D.ad+' aldın · '+(w.s+w.y)+' mermi. '+(isTouch?'SİLAH düğmesiyle çek, ATEŞ\'e bas.':(SIRA.indexOf(tur)+1)+' ile çek, fareyle nişan al, sol tık ateş, R doldur.')):'🔫 '+D.ad+' mermisi +'+mermi,'good');
+ toast(ilk?('🔫 '+D.ad+' aldın · '+(w.s+w.y)+' mermi. '+(isTouch?'SİLAH düğmesiyle çek, ATEŞ\'e bas.':(SIRA.indexOf(tur)+1)+' ile çek, fareyle nişan al, sol tık ateş.')):'🔫 '+D.ad+' mermisi +'+mermi,'good');
  save();dom();}
 
 // ---------------------------------------------------------------- nişan
@@ -83,10 +83,10 @@ function ses(D,d){const k=Math.max(0.05,1-d/140);noise(D.ses[0],D.ses[1]*k);tone
 function namlu(x,y,a,uzun){const g=hAt(x,y);return[x+Math.cos(a)*(uzun?0.95:0.6)-Math.sin(a)*0.18,g+1.38,y+Math.sin(a)*(uzun?0.95:0.6)+Math.cos(a)*0.18];}
 function atesEt(){const D=TUR[S.elde],w=state.silah[S.elde];
  if(S.cool>0||S.dol>0)return;
- if(!w.s){if(w.y)doldur();else{tone([140],0.05,'square',0.05);S.cool=0.3;if(!S.bosT||T-S.bosT>2){S.bosT=T;toast(D.ad+(D.firlat?': bomba kalmadı.':D.roket?': roket kalmadı.':': mermi bitti.'));}}return;}
- if(D.firlat||D.roket){w.s--;S.cool=D.aralik;if(D.firlat)bombaAt();else roketAt();if(!w.s&&w.y)setTimeout(()=>{if(S.elde&&state.silah[S.elde]===w)doldur();},250);
+ w.s=D.sarjor;
+ if(D.firlat||D.roket){S.cool=D.aralik;if(D.firlat)bombaAt();else roketAt();
   if(S.sucT<=0){S.sucT=25;crime(1,D.firlat?'Sokakta bomba attın!':'Sokakta roket attın!',true);}dom();return;}
- w.s--;S.cool=D.aralik;S.flas=0.05;
+ S.cool=D.aralik;S.flas=0.05;
  const mv=Math.hypot(player.x-(S.lpx??player.x),player.y-(S.lpy??player.y))>0.02;
  const a=player.a+(rnd()*2-1)*D.sapma*(1+S.yay*2.5+(mv?0.8:0));S.yay=Math.min(1.6,S.yay+D.geri);
  const[mx,mh,my]=namlu(player.x,player.y,player.a,S.elde==='m16');const h=isin(player.x,player.y,a,D.menzil,'oyuncu');
@@ -154,10 +154,8 @@ function panik(p,x,y){if(p.keep||p.quest||p.story)return;if(p.seyir){p.seyir.o.n
 
 // ---------------------------------------------------------------- isabet, ölüm, düşen silah
 function vur(p,hasar,kim,a){if(p.olu||p.cocuk)return;p.hp=can(p)-hasar;kan(p.x,p.y,hAt(p.x,p.y)+1.1,a,6);
- if(p.hp<=0){oldur(p,kim);return;}
- p.down=Math.max(p.down||0,0.5);
- if(kim==='oyuncu'){if(p.cop){if(wanted<2)crime(2-Math.floor(wanted),'Polise ateş ettin!');}
-  else if(p.kaba){p.angry=30;}else panik(p,player.x,player.y);}}
+ // vurulan bir daha kalkmaz: yara ne olursa olsun yere yığılır ve orada kalır
+ oldur(p,kim);}
 function oldur(p,kim){if(p.olu||p.cocuk)return;p.olu=1;p.hp=0;p.down=1e9;p.cesetT=80;p.flee=0;p.angry=0;p.yol=p.hedef=null;
  if(p.seyir){p.seyir.o.n--;p.seyir=null;}p.keep=false;
  olay(p.x,p.y,45);
@@ -302,12 +300,12 @@ function zirhDom(){const z=Math.round(state.zirh||0);hz.style.display=z>0&&MODE!
 // oyuna her girişte: tabanca, M16, el bombası, RPG ve yelek (eksikse tamamlanır)
 function techizat(){if(!state.silah)state.silah={};for(const t in TEHIZAT){const w=state.silah[t]||(state.silah[t]={s:0,y:0});const[a,b]=TEHIZAT[t];w.s=Math.max(w.s,a);w.y=Math.max(w.y,b);}
  state.zirh=Math.max(state.zirh||0,100);save();dom();zirhDom();
- setTimeout(()=>toast(isTouch?'🔫 Tabanca, M16, 5 el bombası, RPG ve kurşun geçirmez yelekle çıktın. SİLAH düğmesi silahları sırayla çeker.':'🔫 Tabanca, M16, 5 el bombası, RPG ve kurşun geçirmez yelekle çıktın. 1–4 silah çeker, fareyle bak, sol tık ateş.','good'),900);}
+ setTimeout(()=>toast(isTouch?'🔫 Tabanca, M16, el bombası, RPG (cephane sınırsız) ve kurşun geçirmez yelekle çıktın. SİLAH düğmesi silahları sırayla çeker.':'🔫 Tabanca, M16, el bombası, RPG (cephane sınırsız) ve kurşun geçirmez yelekle çıktın. 1–4 silah çeker, fareyle bak, sol tık ateş.','good'),900);}
 const eskiBasla=window.startGame;window.startGame=function(){const r=eskiBasla.apply(this,arguments);techizat();return r;};
-function dom(){if(!S.elde||player.car){hud.classList.remove('on');return;}const w=state.silah[S.elde],D=TUR[S.elde];hud.classList.add('on');hud.classList.toggle('bos',!w.s);
+function dom(){if(!S.elde||player.car){hud.classList.remove('on');return;}const w=state.silah[S.elde],D=TUR[S.elde];hud.classList.add('on');hud.classList.remove('bos');
  // masaüstünde sağ üstteki durum kutusunun (seviye, saat, para, aranma yıldızları) hemen altında; kutunun boyu yıldızlarla değişir
  if(!isTouch){const H=document.getElementById('hud');if(H){const b=H.getBoundingClientRect();hud.style.top=Math.round(b.bottom+8)+'px';}}
- hud.innerHTML=`<span class="ad">${D.ad}</span><span class="m">${w.s}</span><span class="y">/ ${w.y}</span>${S.dol>0?'<span class="dol">dolduruluyor</span>':''}`;}
+ hud.innerHTML=`<span class="ad">${D.ad}</span><span class="m">∞</span><span class="y">sınırsız</span>`;}
 {const yap=(id,txt)=>{const d=document.createElement('div');d.className='tb';d.id=id;d.textContent=txt;document.body.appendChild(d);return d;};
  const sb=yap('tbSil','SİLAH'),ab=yap('tbAtes','ATEŞ');
  sb.addEventListener('pointerdown',e=>{e.preventDefault();e.stopPropagation();audio();sirala();});

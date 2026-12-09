@@ -74,10 +74,11 @@ Bu sistemler `mmo.js`'dedir ve çevrimdışı da çalışır; ilerleme kayda (`s
 | Tuş | İş |
 |---|---|
 | W A S D / oklar | yürü · sür (S: fren, durunca geri vites) |
-| E / Enter | araca bin / in, işaretli kişiyle konuş |
-| Space | el freni (direksiyon kırıkken drift) |
+| E / Enter | araca, helikoptere ya da tekneye bin / in, işaretli kişiyle konuş |
+| Space | yayayken zıpla; araçta el freni (direksiyon kırıkken drift); helikopterde yüksel; teknede fren |
+| Shift | yayayken koş; helikopterde alçal |
 | Q | korna (polis aracında siren) |
-| R / Y | radyo istasyonu (araçtayken; alttaki radyo yazısına tıklamak da olur); silah eldeyken R şarjör doldurur |
+| R / Y | radyo istasyonu (araçtayken; alttaki radyo yazısına tıklamak da olur) |
 | M | büyük harita + adres arama |
 | C | kamera: 3D → dönen 2D → klasik 2D |
 | F | kavga |
@@ -97,16 +98,25 @@ Dokunmatik ekranlarda ekran düğmeleri otomatik çıkar. Silah varken **SİLAH*
 
 **Trafik ve yayalar:** sireni açık polis aracı (oyuncunun ya da kovalayan polislerin) yaklaşınca öndeki araçlar sağa çekilip durur, karşıdan gelenler yavaşlar; siren geçince yola dönerler. Yayalar bir yere gider gibi yürür: kaldırımdan 80-300 m'lik yolculuğa çıkar, kavşakta çoğunlukla düz devam eder, varınca biraz durur. Araç yolu olmayan meydan ve parklarda 25-70 m ötedeki bir noktaya yürürler. Kaza, yere düşen biri ya da patlama bir olaydır: 50 m içindeki yayalar (en çok 14 kişi) koşar adım gelip etrafına halka olur, olay bitince dağılır.
 
-**Silahlar** (`silahlar.js`): tabanca (12'lik şarjör, 40 hasar), M16 (30'luk, otomatik, 30 hasar), el bombası ve RPG. Oyuna her girişte tabanca (60 mermi), M16 (120 mermi), 5 el bombası, RPG (4 roket) ve kurşun geçirmez yelekle doğulur; eksik olan tamamlanır. Silah dükkânda satılmaz, sokaktan da alınır:
+**Silahlar** (`silahlar.js`): tabanca (40 hasar), M16 (otomatik, 30 hasar), el bombası ve RPG. **Cephane sınırsız**: şarjör boşalmaz, doldurmak gerekmez (HUD'da ∞). Oyuna her girişte dört silah ve kurşun geçirmez yelekle doğulur. Silah dükkânda satılmaz, sokaktan da alınır:
 - **El bombası:** nişangahın yerde gösterdiği noktaya (en çok 30 m) kavisle atılır; turuncu kesikli halka öldürücü alanı gösterir. Seker, duvardan ve arabadan döner, 2,4 sn sonra patlar. Yere düşünce çevredekiler kaçar.
-- **RPG:** roket omuzdan nişana düz gider, ilk değdiği yerde (bina, yer, insan, araç) patlar. Atıştan sonra doldurma 2,6 sn.
-- **Patlama:** 7,5 m içindekiler yaralanır (≈3,5 m içinde ölür), 4,5 m içindeki araçlar havaya uçar ve bir süre yanıp tüter. Oyuncu da etkilenir. Patlama aranmayı 2 yıldız artırır (15 sn'de bir).
+- **RPG:** roket omuzdan nişana düz gider, ilk değdiği yerde (bina, yer, insan, araç) patlar. Doldurma yok; iki atış arası 0,6 sn.
+- **Vurulan kalkmaz:** kurşun ya da patlamayla vurulan yaya, polis ve kabadayı yere yığılır ve bir daha kalkmaz (çocuk hariç; o yalnız düşer ve kaçar).
+- **Patlama:** 7,5 m içindekiler ölür, 4,5 m içindeki araçlar havaya uçar ve bir süre yanıp tüter. Oyuncu da etkilenir. Patlama aranmayı 2 yıldız artırır (15 sn'de bir).
 - **Kurşun geçirmez yelek:** HUD'da can çipinin yanında mavi kalkanla zırh puanı (100). Kurşun ve patlama hasarını candan önce zırh yer; zırh varken can düşmez, vuruşta ekran maviye döner. Bıçağı tutmaz. Ölen polislerin bir kısmından yelek düşer (+50).
 - **Polisi ezersen** (≈32 km/s üstü) ölür ve yere tabancası düşer; sarı halkalı silahın üstünden geçince alınır. 4 yıldız ve üstünde peşine düşen polislerin bir kısmı M16 taşır, onlardan M16 düşer.
 - **Silahlı kabadayılar:** kabadayıların bir kısmında tabanca var; kızınca ateş eder, vurulunca silahı düşer.
 - **Polis ateş eder:** 2 yıldız ve üstünde polis 30 m'den (M16'yla 40 m) vurur; koşan ya da araçtaki oyuncuyu daha zor tutturur. Mermiler duvardan ve arabadan geçmez.
 - **Suç:** tanık varken ateş etmek 1 yıldız (25 sn'de bir), polise ateş en az 2, polis öldürmek +2, sivil öldürmek +1 yıldız. Kalabalık silah sesinden kaçar, ceset başında toplanır.
 - **Vurulursan** can düşer, ekran kızarır. Can biterse Cerrahpaşa'da uyanırsın: ₺60 + paranın %10'u hastane parası, aranma sıfırlanır. **Enselenirsen** silahlara el konur.
+
+**Helikopter ve tekneler** (`ulasim.js`):
+- **İki helikopter pisti:** Yenikapı ve Sarayburnu (haritada mavi **H**). Yanına gidip <kbd>E</kbd> ile bin. Pervane birkaç saniyede ısınır, sonra <kbd>Space</kbd> ile kalkarsın. <kbd>W</kbd>/<kbd>S</kbd> ileri-geri, <kbd>A</kbd>/<kbd>D</kbd> dön, <kbd>Shift</kbd> alçal; azami ≈180 km/s, 260 m irtifa. Yere ya da bir çatıya konup <kbd>E</kbd> ile inersin (çatıdaysan binanın dibine inersin). Binaya hızlı çarpmak hasar verir; hasar biterse helikopter düşüp patlar, 40 sn sonra pistinde yenisi durur. Uzakta bırakılan helikopter sen 700 m'den uzaklaşınca pistine döner.
+- **Sürat tekneleri:** Eminönü, Kumkapı, Yenikapı ve Unkapanı kıyısında birer tekne (haritada turkuaz). Rıhtımdan <kbd>E</kbd> ile bin: <kbd>W</kbd> gaz, <kbd>S</kbd> geri, <kbd>A</kbd>/<kbd>D</kbd> dümen, <kbd>Space</kbd> fren; ≈110 km/s. Köprülerin altından geçer, karaya ve vapurlara çarpar. İnmek için kıyıya, rıhtıma ya da iskeleye yanaş.
+- **Zıplama:** yayayken <kbd>Space</kbd> (dokunmatikte ZIPLA) ≈0,9 m zıplatır.
+- Dokunmatikte yön çubuğu sürer; helikopterde YUKARI / AŞAĞI düğmeleri çıkar.
+
+**Şehir görünümü:** binaların kat yüksekliği 3,1 m'lik katlara oturtulur ve OSM'nin birkaç değerde toplanan yüksekliklerine kat payı verilir. Cephelerde çerçeveli ve denizlikli pencereler, ana caddelerde zemin katta dükkân vitrini ve tabela bandı (gece yanar), çatı kenarında korniş, bazı binalarda cumba ve çekme kat, düz çatılarda su deposu, güneş paneli, çanak anten ve merdiven kulesi, kiremit çatılarda baca var. Zeminde asfalt dokusu, bordür taşı ve döşeme taşlı kaldırım, ana yollarda kenar çizgisi, yaya yollarında parke taşı, çimde lekeli doku, denizde dalga. Ağaçların tacı birkaç pürüzlü kümeden oluşur; parklarda çalılar var. Harita ve mini harita yüksek çözünürlüklüdür: ana yollar sarı, ara sokaklar beyaz, bina blokları ve kıyı halesi görünür.
 
 **Suça sürüklenen çocuk:** ara sıra (geceleri ve riskli semtlerde daha sık) eşofmanlı bir çocuk yanına gelip bıçak çeker ve para ister. Ekranda istediği tutar ve geri sayım çıkar: <kbd>E</kbd> ile verirsen gider; 7 saniye beklersen bıçaklar (18 can) ve istediğinin 1,5 katını alıp kaçar; silah çekersen ya da <kbd>F</kbd>'ye basarsan korkup kaçar. Çocuk vurulamaz, öldürülemez: mermi içinden geçer, araba yalnız yere düşürür. Bu bilinçli bir tasarım kararı.
 
@@ -123,6 +133,7 @@ Dokunmatik ekranlarda ekran düğmeleri otomatik çıkar. Silah varken **SİLAH*
 | `araclar.js` | Türk sokak arabalarının 3D modelleri: ihtiyaç anında yükleme, boya maskesiyle renklendirme, dönen ve kırılan tekerlekler, far/stop, tepe lambası ve taksi/dolmuş tabelası (bkz. `docs/araclar.md`) |
 | `karakterler.js` | Oyuncu ve yayaların iskeletli 3D modelleri: dokuz Türk sokak tipi (kara çarşaflı dahil), yola göre ilerleyen yürüme/koşu, bekleme, klip geçişleri, beyaz giysiye renk (bkz. `docs/karakterler.md`) |
 | `silahlar.js` | Tabanca ve M16: nişangah, isabet (duvar ve araç engeli), mermi izi, ağız alevi, kan; düşen silahlar, polis ve kabadayı ateşi, yaralanma ve hastane; elde silah tutan kollar (iki kemikli IK); suça sürüklenen çocuk |
+| `ulasim.js` | İki helikopter pisti ve uçan helikopter, sürat tekneleri, yayayken zıplama; 3D modelleri kodla kurulur, haritada simgeleri |
 | `dovus.js` | Dövüş ekranının görselleri: karakter tiplerinin salon dövüş oyunu tarzında 2D sprite'ları (12 kare), gerçekçi İstanbul sahneleri, HUD'da yüz portresi; yüklenmeyen görselin yerine eski çizim (bkz. `docs/dovus.md`) |
 | `assets/ui/` | Arayüz görselleri: logo, kapak, yükleme sahneleri, simgeler (Higgsfield · GPT Image 2.6, Nano Banana 2.1) |
 | `assets/levhalar.json` | Levha ve direk modelleri — `tools/blender/levhalar.py` ile Blender'da üretilir |
