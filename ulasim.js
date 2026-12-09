@@ -103,7 +103,7 @@ function girdi(up,dn,lf,rt,jOn){let fwd=(up?1:0)-(dn?1:0),turn=(rt?1:0)-(lf?1:0)
 function heliAdim(h,dt,g){const bin_=U.arac===h;
  if(h.batiyor){heliBatAdim(h,dt);return;}
  // vurulup hasarı biten helikopter: kuyruk rotoru gider, kendi çevresinde dönerek düşer, dumanla yanar
- if(h.dusuyor){h.wy+=(4.2-h.wy)*Math.min(1,dt*1.2);h.a+=h.wy*dt;h.vz-=7.5*dt;h.vx*=1-dt*0.3;h.vy*=1-dt*0.3;h.yat+=(0.35-h.yat)*dt;h.egim+=(-0.2-h.egim)*dt;
+ if(h.dusuyor){h.wy+=(4.2-h.wy)*Math.min(1,dt*1.2);h.a+=h.wy*dt;h.vz-=(h.terk?10.5:7.5)*dt;h.vx*=1-dt*0.3;h.vy*=1-dt*0.3;h.yat+=(0.35-h.yat)*dt;h.egim+=(-0.2-h.egim)*dt;
   h.x=clamp(h.x+h.vx*dt,12,WX-12);h.y=clamp(h.y+h.vy*dt,12,WY-12);h.z+=h.vz*dt;yanar(h.x-Math.cos(h.a)*3,h.y-Math.sin(h.a)*3,h.z+1.4,dt*14);
   const g2=zemin(h.x,h.y);if(h.z<=g2){h.z=g2;if(su(h.x,h.y)&&!walk(h.x,h.y))heliBat(h);else heliPatla(h);}return;}
  h.rot+=((bin_?1:0)-h.rot)*Math.min(1,dt*(bin_?0.5:0.22));
@@ -168,6 +168,8 @@ function atla(h){const p={tur:'parasut',faz:'serbest',x:h.x,y:h.y,z:h.z+0.4,vx:h
  // helikopterin yanından düşer, gövdeye çarpmasın
  p.x+=-Math.sin(h.a)*1.6;p.y+=Math.cos(h.a)*1.6;
  U.arac=p;player.hidden=false;document.body.classList.remove('helide');document.body.classList.add('parasutte');
+ // pilotsuz kalan helikopter burnunu kaybeder: dönerek, yanarak hızla düşer; karada parçalanıp patlar, denizde batar
+ h.dusuyor=1;h.terk=1;h.vz=Math.min(h.vz,-3);
  const ir=Math.round(h.z-zemin(h.x,h.y));noise(0.3,0.12);
  toast(ir>130?(isTouch?'🪂 Atladın! '+ir+' m. AÇ ile paraşütü aç (110 m\'de kendiliğinden açılır).':'🪂 Atladın! '+ir+' m. Space ya da E: paraşütü aç (110 m\'de kendiliğinden açılır). W: öne süzül, A/D: dön.'):'🪂 Alçaktan atladın, paraşüt açılmaya yetişmeyebilir!','good');}
 function ac(p){if(p.faz!=='serbest')return;p.faz='aciliyor';p.acT=0;noise(0.4,0.22);tone([90,70],0.3,'sawtooth',0.03);
@@ -261,7 +263,7 @@ HOOK.tick.push(dt=>{kur();if(!U.kur)return;
  document.body.classList.toggle('kanopi',!!(U.arac&&U.arac.tur==='parasut'&&U.arac.faz!=='serbest'));
  if(U.kanopi){U.kanopi.t-=dt;if(U.kanopi.t<=0)U.kanopi=null;}
  // binilmemiş helikopter ve tekneler: yavaşlar, uzaktaysa yerine döner
- for(const h of U.heli){if(h.olu){h.dirilT-=dt;if(h.dirilT<=0){Object.assign(h,{olu:0,hp:100,x:h.ev[0],y:h.ev[1],a:h.ev[2],z:hAt(h.ev[0],h.ev[1]),vx:0,vy:0,vz:0,wy:0,rot:0,yat:0,egim:0,dusuyor:0,batiyor:null});}continue;}
+ for(const h of U.heli){if(h.olu){h.dirilT-=dt;if(h.dirilT<=0){Object.assign(h,{olu:0,hp:100,x:h.ev[0],y:h.ev[1],a:h.ev[2],z:hAt(h.ev[0],h.ev[1]),vx:0,vy:0,vz:0,wy:0,rot:0,yat:0,egim:0,dusuyor:0,terk:0,batiyor:null});}continue;}
   if(U.arac!==h){heliAdim(h,dt,null);if(h.olu||h.dusuyor||h.batiyor)continue;if(Math.hypot(h.x-player.x,h.y-player.y)>700&&Math.hypot(h.x-h.ev[0],h.y-h.ev[1])>5&&h.z-zemin(h.x,h.y)<0.5)Object.assign(h,{x:h.ev[0],y:h.ev[1],a:h.ev[2],z:hAt(h.ev[0],h.ev[1]),vx:0,vy:0,vz:0,hp:100});}}
  for(const b of U.tekne)if(U.arac!==b){tekneAdim(b,dt,null);if(Math.hypot(b.x-player.x,b.y-player.y)>700&&Math.hypot(b.x-b.ev[0],b.y-b.ev[1])>5)Object.assign(b,{x:b.ev[0],y:b.ev[1],a:b.ev[2],v:0});}
  // pervane ve motor sesi
