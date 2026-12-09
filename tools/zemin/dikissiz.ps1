@@ -2,7 +2,8 @@
 # Yöntem: görüntü yarım kaydırılır (dikiş ortaya gelir, kenarlar kesintisiz olur); orta bölgede özgün görüntü,
 # kenarlara doğru kaydırılmış kopya kullanılır. Ayrıca iri ölçekli parlaklık dalgası bastırılır (tekrar izi azalır).
 # Kullanım: powershell -File tools/zemin/dikissiz.ps1 <girdi.png> <çıktı.jpg> [boyut=512] [kalite=86]
-param([string]$Girdi, [string]$Cikti, [int]$Boyut = 512, [int]$Kalite = 86)
+# Atlas: -Izgara 4 her hücreyi ayrı ayrı dikişsiz yapar; -Atla '13' verilen hücreleri olduğu gibi bırakır (nesne resmi).
+param([string]$Girdi, [string]$Cikti, [int]$Boyut = 512, [int]$Kalite = 86, [int]$Izgara = 1, [string]$Atla = '')
 Add-Type -AssemblyName System.Drawing
 Add-Type -ReferencedAssemblies System.Drawing -TypeDefinition @'
 using System; using System.Drawing; using System.Drawing.Imaging; using System.Runtime.InteropServices;
@@ -35,7 +36,22 @@ public static class Dikissiz {
 }
 '@
 $k = [System.Drawing.Image]::FromFile((Resolve-Path $Girdi))
-$b = [Dikissiz]::Yap($k, $Boyut)
+if ($Izgara -le 1) { $b = [Dikissiz]::Yap($k, $Boyut) }
+else {
+  $atla = @($Atla -split ',' | Where-Object { $_ -ne '' } | ForEach-Object { [int]$_ })
+  $b = New-Object System.Drawing.Bitmap $Boyut, $Boyut; $g = [System.Drawing.Graphics]::FromImage($b)
+  $g.InterpolationMode = 'HighQualityBicubic'
+  $hk = $k.Width / $Izgara; $hc = [int]($Boyut / $Izgara)
+  for ($h = 0; $h -lt $Izgara * $Izgara; $h++) {
+    $i = $h % $Izgara; $j = [math]::Floor($h / $Izgara)
+    $r = New-Object System.Drawing.Rectangle ([int]($i * $hk)), ([int]($j * $hk)), ([int]$hk), ([int]$hk)
+    $parca = ([System.Drawing.Bitmap]$k).Clone($r, [System.Drawing.Imaging.PixelFormat]::Format24bppRgb)
+    if ($atla -contains $h) { $g.DrawImage($parca, $i * $hc, $j * $hc, $hc, $hc) }
+    else { $d = [Dikissiz]::Yap($parca, $hc); $g.DrawImage($d, $i * $hc, $j * $hc, $hc, $hc); $d.Dispose() }
+    $parca.Dispose()
+  }
+  $g.Dispose()
+}
 $enc = [System.Drawing.Imaging.ImageCodecInfo]::GetImageEncoders() | Where-Object { $_.MimeType -eq 'image/jpeg' }
 $p = New-Object System.Drawing.Imaging.EncoderParameters 1
 $p.Param[0] = New-Object System.Drawing.Imaging.EncoderParameter([System.Drawing.Imaging.Encoder]::Quality, [long]$Kalite)

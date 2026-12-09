@@ -2498,7 +2498,7 @@ function buildBld(i,j){const list=R3.bt[j*TW+i];if(!list||!list.length)return nu
    if(p.r>3){M.compose(T_.set(p.x,p.z+bh+p.r*0.9+0.9,p.y),Q.identity(),S.set(0.35,1.8,0.35));addGeo(G.cyl,M,rgb3([232,195,74]));}}
   else if(p.t==='cyl'){M.compose(T_.set(p.x,(p.z0+p.z1)/2+bh,p.y),Q.identity(),S.set(p.r,p.z1-p.z0,p.r));addGeo(G.cyl,M,rgb3(p.col));}
   else if(p.t==='cone'){M.compose(T_.set(p.x,(p.z0+p.z1)/2+bh,p.y),Q.identity(),S.set(p.r,p.z1-p.z0,p.r));addGeo(G.cone,M,rgb3(p.col));}
-  else if(p.t==='tree'||p.t==='bush'){const k=p.k,fr=m=>(k*m)%1,base=new THREE.Color(p.cyp?'#36603c':TREEC[(k*4)|0][1]),dark=new THREE.Color(p.cyp?'#24452a':TREEC[(k*4)|0][0]);
+  else if((p.t==='tree'||p.t==='bush')&&!p.ag3){const k=p.k,fr=m=>(k*m)%1,base=new THREE.Color(p.cyp?'#36603c':TREEC[(k*4)|0][1]),dark=new THREE.Color(p.cyp?'#24452a':TREEC[(k*4)|0][0]);
    const blob=(x,y,z,sx,sy,sz,col,v)=>{M.compose(T_.set(x,y,z),Q.setFromAxisAngle(UPV,fr(v*17.3)*TAU),S.set(sx,sy,sz));addGeo(G.blob[v%3],M,col);};
    if(p.t==='bush'){const r=p.r;blob(p.x,bh+r*0.55,p.y,r,r*0.7,r,dark.clone().lerp(base,0.4),1);blob(p.x+r*0.6,bh+r*0.45,p.y+r*0.3,r*0.7,r*0.55,r*0.7,base,2);}
    else if(p.cyp){M.compose(T_.set(p.x,bh+0.6,p.y),Q.identity(),S.set(1.2,1.4,1.2));addGeo(G.trunk,M,rgb3([84,62,44]));
@@ -2932,7 +2932,7 @@ function init(){
  for(const q of OSMMIN)if(!q.used)addR(minaret(q.x,q.y,q.h?Math.min(q.h,40):28,1));
  // surlar & su kemeri, ağaçlar
  for(const w of D.walls){const[pts]=dec(w,1);if(pts.length<2)continue;if(w[0]===1)wallLine(pts,4.5,17,[178,152,116],{overRoad:1,arch:1,step:7,roof:[150,140,110]});else wallLine(pts,4.5,11,[192,168,128],{tower:55,ts:9,th:16});}
- for(let k=0;k<D.trees.length;k+=2){const x=D.trees[k]/10,y=D.trees[k+1]/10;addR([Tree(x,y,R(2,3.4),R(6,10))]);}
+ for(let k=0;k<D.trees.length;k+=2){const x=D.trees[k]/10,y=D.trees[k+1]/10;const t=Tree(x,y,R(2,3.4),R(6,10));t.sokak=1;addR([t]);}
  for(const gr of D.green){const[pts]=dec(gr,1);const b=bbox(pts),area=(b[2]-b[0])*(b[3]-b[1]);const n=gr[0]===2?0:Math.min(160,area/(gr[0]===1?140:170));
   for(let k=0;k<n;k++){const x=R(b[0],b[2]),y=R(b[1],b[3]);if(!pip(x,y,pts)||(mb(x,y)&2))continue;const q=pushCircle(x,y,1.5);if(q[0]||q[1])continue;
    addR(gr[0]===1?[Tree(x,y,R(1,1.5),R(8,12),0,1)]:[Tree(x,y,R(2.2,3.8),R(7,11))]);}
@@ -2990,6 +2990,7 @@ setTimeout(()=>{try{init();}catch(e){document.getElementById('loading').innerHTM
 <script src="galata.js" charset="utf-8"></script>
 <script src="donati.js" charset="utf-8"></script>
 <script src="zemin.js" charset="utf-8"></script>
+<script src="agaclar.js" charset="utf-8"></script>
 <script src="yumruk.js" charset="utf-8"></script>
 <script src="agircekim.js" charset="utf-8"></script>
 </body>
