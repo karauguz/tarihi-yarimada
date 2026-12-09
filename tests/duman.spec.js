@@ -235,3 +235,23 @@ test('gece ışık parlaması (bloom) çizilir, gündüz kapanır', async () => 
   expect(s.gece.cizim, 'bloom açıkken de sahne çizilmeli').toBeGreaterThan(10);
   expect(s.gunduz, 'gündüz sahne doğrudan çizilmeli').toBe(false);
 });
+
+test('İstiklal: cepheler, nostaljik tramvay, Taksim Meydanı ve simge yapılar kurulur', async () => {
+  // önceki test oyuncuyu arabaya bindirmiş olabilir: 3B kurulum arabanın yerine bakar, araba da taşınır
+  const once = await page.evaluate(() => { const c = player.car; return { x: player.x, y: player.y, cx: c && c.x, cy: c && c.y }; });
+  await page.evaluate(() => { const q = at(ISTIKLAL.YOL, 600), x = q[0] - q[3] * 5, y = q[1] + q[2] * 5; player.x = x; player.y = y; if (player.car) { player.car.x = x; player.car.y = y; } });
+  await ilerlet(3, true);
+  const s = await page.evaluate(() => {
+    const T = ISTIKLAL_TRAMVAY, s0 = T.s; T.bekle = 0;
+    for (let i = 0; i < 300; i++) update(0.033);   // 10 sn
+    render3d(0.033);
+    const ad = n => !!R3.scene.getObjectByName(n);
+    return { bina: ISTIKLAL.BINA.length, yol: ISTIKLAL.YOL.len, yurudu: Math.abs(T.s - s0), tramvay: ad('nostaljikTramvay'), hat: ad('istiklalHat'), tezgah: ad('istiklalTezgah'), simge: ad('istiklalSimge'), taksim: ad('taksimMeydani') };
+  });
+  expect(s.yol, 'İstiklal ≈1,3 km olmalı').toBeGreaterThan(1200);
+  expect(s.bina, 'caddeye bakan cepheler bulunmalı').toBeGreaterThan(100);
+  expect(s.yurudu, 'tramvay duraktan çıkıp ilerlemeli').toBeGreaterThan(5);
+  for (const k of ['tramvay', 'hat', 'tezgah', 'simge', 'taksim']) expect(s[k], k + ' sahnede olmalı').toBe(true);
+  await page.evaluate(o => { player.x = o.x; player.y = o.y; if (player.car && o.cx != null) { player.car.x = o.cx; player.car.y = o.cy; } }, once);
+  await ilerlet(1, true);
+});

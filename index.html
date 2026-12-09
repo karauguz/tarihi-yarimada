@@ -474,6 +474,7 @@ layer('rail','#55504a','stroke',1.6);layer('railin','#c4baa3','stroke',0.9);
 const CARCOL=[[236,236,232],[60,60,64],[176,30,36],[40,80,150],[150,152,156],[30,110,80],[230,120,40],[110,30,40],[200,200,190],[20,40,70]];
 const cars=[],peds=[],ferries=[],ships=[],parts_=[];
 let tram=null,TRAM=null;
+const DYNCOL=[];   // başka modüllerin hareketli engelleri (kutu: {k:1,cx,cy,ux,uy,hl,hw}); pushCircle hepsine bakar (istiklal.js nostaljik tramvay)
 // Araç modelleri: Türkiye yollarının tanıdık yüzlerinden esinlenen parodi adlar (GTA usulü)
 // acc: m/s² ivme, vmax: m/s azami hız, hp: dayanıklılık (100 = standart)
 const COMMON=CARCOL;
@@ -559,6 +560,7 @@ function pushCircle(x,y,r){let px=0,py=0;cstamp++;
   else if(d<r){if(d<1e-6)return;px+=(X-bx)/d*(r-d);py+=(Y-by)/d*(r-d);}};
  for(let j=j0;j<=j1;j++)for(let i=i0;i<=i1;i++){const cell=CGRID[j*CGW+i];for(let k=0;k<cell.length;k++){const c=cell[k];if(c.st===cstamp)continue;c.st=cstamp;test(c);}}
  if(tram)test(tram.col);
+ for(let k=0;k<DYNCOL.length;k++)test(DYNCOL[k]);
  return[px,py];}
 
 // =============================================================== oyun durumu, kayıt, ses
@@ -3160,6 +3162,7 @@ setTimeout(()=>{try{init();}catch(e){document.getElementById('loading').innerHTM
 <script src="makineli.js" charset="utf-8"></script>
 <script src="galata.js" charset="utf-8"></script>
 <script src="kulecaddeleri.js" charset="utf-8"></script>
+<script src="istiklal.js" charset="utf-8"></script>
 <script src="eminonu.js" charset="utf-8"></script>
 <script src="simgeler.js" charset="utf-8"></script>
 <script src="donati.js" charset="utf-8"></script>
