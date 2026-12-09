@@ -207,6 +207,7 @@ Dokunmatik ekranlarda ekran düğmeleri otomatik çıkar. Silah varken **SİLAH*
 | `assets/topo/yukseklik.js`, `tools/topo/yukseklik.mjs` | Gerçek zemin yüksekliği (GEDTM30, CC BY 4.0) ve onu üreten betik |
 | `simgeler.js` | Hazır simge modelleri: Ayasofya (OSM kütlesinin yerine) ve uzak manzara olarak Kız Kulesi |
 | `agircekim.js` | Silahla zıplayınca ağır çekim, devrilerek düşme, kafadan vuruş sahnesi (kamera, kan, bantlar) |
+| `bloom.js` | Akşam ve gece ışık parlaması (bloom): MSAA'lı sahne hedefi, parlaklık süzgeci, 5 kademeli dual-filter bulanıklık; menü → GÖRÜNTÜ (KAPALI / HAFİF / GÜÇLÜ), dokunmatikte varsayılan kapalı, gündüz ve WebGL1'de devre dışı |
 | `yumruk.js` | Sokakta yumruk (sol tık / F): isabet, yere serme ve savrulma, tepkiler, yumruk klibi ve boks duruşu |
 | `sinema.js` | Galata Köprüsü seyir sahnesi: park yeri, 2 dakikalık zaman çizelgesi, kamera çekimleri (`camera3` sarılır), kamp sandalyesi, sarma, çay bardağı ve duman, iskelet duruşları (`kemikYon`), altyazılar, sinema bantlı arayüz |
 | `kopruler.js` | Galata ve Atatürk köprüleri yükseltilmiş güverte olarak (ortada 12 m, iki kıyıdan rampa; ayaklar, korkuluklar, fener direkleri, kirişler); yolun haritadaki boyası suya çevrilir, `hAt` güverte yüksekliğini verir |
