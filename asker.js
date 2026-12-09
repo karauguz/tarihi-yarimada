@@ -50,9 +50,10 @@ function pilot(h,dt){const g=hAt(h.L[0],h.L[1]);let hx=h.L[0],hy=h.L[1],hz,hiz;
  h.rot=1;}
 
 // ---------------------------------------------------------------- isabet: mermi, patlama, roket kilidi
-function heliHasar(h,v,kim){if(h.olu||h.dusuyor||h.batiyor||U().arac===h)return;h.hp-=v;
+function heliHasar(h,v,kim){if(h.olu||h.dusuyor||h.batiyor)return;h.hp-=v;const ben=U().arac===h;
  if(h.hp<=0){h.hp=0;const g=ULASIM.zemin(h.x,h.y);
-  if(h.z-g>1.6){h.dusuyor=1;h.terk=1;h.ai=false;h.vz=Math.min(h.vz,-2);}else{h.ai=false;h.dusuyor=1;h.terk=1;h.z=g+0.4;h.vz=-3;}   // alçaktaysa hemen çakılır
+  if(h.z-g>1.6){h.dusuyor=1;h.terk=ben?0:1;h.ai=false;h.vz=Math.min(h.vz,-2);}else{h.ai=false;h.dusuyor=1;h.terk=1;h.z=g+0.4;h.vz=-3;}   // alçaktaysa hemen çakılır
+  if(ben)toast(isTouch?'🔥 Helikopterin vuruldu, düşüyorsun! ATLA ile at kendini.':'🔥 Helikopterin vuruldu, düşüyorsun! E ile atla, paraşütü aç.','bad');
   if(h.asker){A.liste=A.liste.filter(q=>q!==h);if(kim==='oyuncu')toast('🔥 Askerî helikopteri düşürdün!','good');}}}
 function mermi(D){const pa=player.a,c=Math.cos(pa),s=Math.sin(pa);
  for(const h of U().heli){if(h.olu||h.dusuyor||h.batiyor||U().arac===h)continue;const dx=h.x-player.x,dy=h.y-player.y,u=dx*c+dy*s;if(u<1||u>D.menzil+25)continue;
@@ -94,6 +95,25 @@ HOOK.mini.push((P2,s)=>{const m=mg2;for(const h of A.liste){const[x,y]=P2(h.x,h.
  m.fillStyle='#c8302a';m.strokeStyle='#fff';m.lineWidth=1.2;m.beginPath();m.arc(x,y,7,0,TAU);m.fill();m.stroke();m.fillStyle='#fff';m.font='bold 10px sans-serif';m.textAlign='center';m.fillText('H',x,y+3.5);}});
 HOOK.big.push(tp=>{for(const h of A.liste){const[x,y]=tp(h.x,h.y);g.fillStyle='#c8302a';g.strokeStyle='#fff';g.lineWidth=1.5;g.beginPath();g.arc(x,y,8,0,TAU);g.fill();g.stroke();
  g.fillStyle='#fff';g.font='bold 11px sans-serif';g.textAlign='center';g.textBaseline='middle';g.fillText('H',x,y+0.5);g.textBaseline='alphabetic';}});
+
+// ---------------------------------------------------------------- askerlerin savaşı
+// Polis yayası oyuncu arabaya ya da helikoptere binince savaşı bırakır; asker bırakmaz: yayayı, arabayı, helikopteri, tekneyi kovalar ve vurur.
+// 9 m'den fazla sokulmaz, uzaktan koşar (5,8 m/sn), atışlar arasında yana kayar. Aranma biterse geri çekilir ve gözden çıkınca kaybolur.
+function askerAI(p,dt,i){if(p.down>0){p.down-=dt;return;}p.nisan=1;
+ const H=SILAH.hedefNokta()||{x:player.x,y:player.y},dx=H.x-p.x,dy=H.y-p.y,d=Math.hypot(dx,dy);
+ if(d>520||(wanted<1&&d>70)){peds.splice(i,1);return;}
+ if(wanted<1){const nx=p.x-dx/d*3*dt,ny=p.y-dy/d*3*dt;if(walk(nx,ny)){p.x=nx;p.y=ny;p.step+=3*dt;}p.a=Math.atan2(-dy,-dx);return;}
+ p.a=Math.atan2(dy,dx);
+ if(SILAH.dusmanAtes(p,dt,d)){
+  // atışlar arası yana kay (siper değiştirir gibi)
+  p.yanT=(p.yanT||0)-dt;if(p.yanT<=0){p.yanT=R(1.6,3.4);p.yan=Math.random()<0.5?-1:1;if(Math.random()<0.35)p.yan=0;}
+  if(p.yan&&p.atesT>0.3){const sx=-dy/d*p.yan*2.2*dt,sy=dx/d*p.yan*2.2*dt;if(walk(p.x+sx,p.y+sy)){p.x+=sx;p.y+=sy;p.step+=2.2*dt;const q=pushCircle(p.x,p.y,0.38);p.x+=q[0];p.y+=q[1];}else p.yan=-p.yan;}
+  return;}
+ const sp=d>30?5.8:3.8;
+ if(d>9){const nx=p.x+dx/d*sp*dt,ny=p.y+dy/d*sp*dt;if(walk(nx,ny)){p.x=nx;p.y=ny;}else if(walk(nx,p.y))p.x=nx;else if(walk(p.x,ny))p.y=ny;
+  const q=pushCircle(p.x,p.y,0.38);p.x+=q[0];p.y+=q[1];p.step+=sp*dt;}}
+const eskiCopPed=window.updateCopPed;
+window.updateCopPed=function(p,dt,i){return p.asker?askerAI(p,dt,i):eskiCopPed(p,dt,i);};
 
 window.ASKER={A,yarat,heliHasar};
 })();

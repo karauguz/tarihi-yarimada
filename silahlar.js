@@ -80,6 +80,10 @@ function isin(x0,y0,a,R,haric){const fx=Math.cos(a),fy=Math.sin(a);let t=R;
  return{t,ped,car,x:x0+fx*t,y:y0+fy*t};}
 
 // ---------------------------------------------------------------- ateş
+// ---------------------------------------------------------------- silahla araç hasarı: can biter, araç alev alır, ≈5 sn sonra patlar (her yeni kurşun yangını hızlandırır)
+function aracHasar(c,v){if(!c||c.wreck||!(v>0))return;const once=c.hp;c.hp=Math.max(0,c.hp-v);if(once<=0)c.burn=(c.burn||0)+v*0.05;
+ if(c===player.car){shake=Math.max(shake,0.08);if(once>=40&&c.hp<40)toast('⚠ Araç ağır hasarlı!','bad');if(once>0&&c.hp<=0)toast('🔥 Araç yanıyor, patlamadan in!','bad');}
+ else if(c.hp<=0&&c.ai)c.ai.v=0;}
 function ses(D,d){const k=Math.max(0.05,1-d/140);noise(D.ses[0],D.ses[1]*k);tone([D.ses[2]],0.08,'sawtooth',0.05*k);}
 function namlu(x,y,a,uzun){const g=hAt(x,y)+(x===player.x&&y===player.y&&player.jz>0?player.jz:0);return[x+Math.cos(a)*(uzun?0.95:0.6)-Math.sin(a)*0.18,g+1.38,y+Math.sin(a)*(uzun?0.95:0.6)+Math.cos(a)*0.18];}
 function atesEt(){const D=TUR[S.elde],w=state.silah[S.elde];
@@ -94,7 +98,7 @@ function atesEt(){const D=TUR[S.elde],w=state.silah[S.elde];
  IZ.push({x0:mx,z0:mh,y0:my,x1:h.x,z1:hAt(h.x,h.y)+(h.ped?1.1:1.25),y1:h.y,t:0.07});
  ses(D,0);shake=Math.max(shake,S.elde==='m16'?0.12:0.18);
  if(h.ped){S.isabet=0.22;vur(h.ped,D.hasar*(R(0.85,1.15)),'oyuncu',a);}
- else if(h.car){kivilcim(h.x,h.y,hAt(h.x,h.y)+0.9);if(h.car.ai&&rnd()<0.3)h.car.ai.v=0;}
+ else if(h.car){kivilcim(h.x,h.y,hAt(h.x,h.y)+0.9);aracHasar(h.car,D.hasar*0.16);if(h.car.ai&&rnd()<0.3)h.car.ai.v=0;}
  else kivilcim(h.x,h.y,hAt(h.x,h.y)+1.2);
  // ses: 45 m içindeki yayalar kaçar, silahlı kabadayılar kızar, polis duyar
  for(const p of peds){if(p.olu||p.down>0)continue;const d=Math.hypot(p.x-player.x,p.y-player.y);if(d>45)continue;
@@ -148,7 +152,7 @@ function patla(x,y,z,sahip){const g=hAt(x,y);PATLA.push({x,y,z:Math.max(z,g+0.4)
  for(const p of peds){if(p.olu)continue;const d=Math.hypot(p.x-x,p.y-y);if(d>PR){if(d<60&&!p.cop&&!(p.kaba&&p.silah)&&!(p.down>0)){if(p.cocuk)cocukKac(p,1);else panik(p,x,y);}continue;}
   const a=Math.atan2(p.y-y,p.x-x);if(p.cocuk){p.down=4;p.a=a;continue;}
   vur(p,230*Math.pow(1-d/PR,0.7),sahip,a);if(!p.olu){p.down=Math.max(p.down||0,3);p.a=a;}else kan(p.x,p.y,g+0.6,a,10);}
- for(const c of cars.slice()){if(c.wreck)continue;const d=Math.hypot(c.x-x,c.y-y);if(d<4.5){explode(c);c.yanT=14;}else if(d<PR&&c.ai)c.ai.v=0;}
+ for(const c of cars.slice()){if(c.wreck)continue;const d=Math.hypot(c.x-x,c.y-y);if(d<4.5){explode(c);c.yanT=14;}else{if(d<9)aracHasar(c,80*(1-d/9));if(d<PR&&c.ai)c.ai.v=0;}}
  if(!player.car&&dp<PR)yarala(140*Math.pow(1-dp/PR,0.8),'patlama');
  if(sahip==='oyuncu'&&S.patT<=0){S.patT=15;crime(2,'Patlama! Ortalık karıştı.');}}
 function panik(p,x,y){if(p.keep||p.quest||p.story)return;if(p.seyir){p.seyir.o.n--;p.seyir=null;}p.yol=p.hedef=null;p.flee=R(5,9);p.a=Math.atan2(p.y-y,p.x-x)+R(-0.5,0.5);}
@@ -186,19 +190,29 @@ const HASTANE=[41.0047,28.9393];
 
 // ---------------------------------------------------------------- düşman ateşi (polis, kabadayı)
 // index.html: updateCopPed ve kızgın kabadayı adımı bunu çağırır. true: dur ve ateş et (yürüme), false: yürümeye devam
-function dusmanAtes(p,dt,d){if(!p.silah||p.down>0||p.olu)return false;if(player.hidden&&!player.car)return false;
- if(p.cop&&wanted<2)return false;const R_=p.silah==='m16'?40:30;if(d>R_)return false;
- p.losT=(p.losT||0)-dt;if(p.losT<=0){p.losT=0.4;const tx=player.car?player.car.x:player.x,ty=player.car?player.car.y:player.y;p.los=clearLine(p.x,p.y,tx,ty);}
+// oyuncunun vurulacak yeri: yaya, araba ya da binek (helikopter, tekne, paraşüt, yüzme); z: nişan yüksekliği
+function hedefNokta(){const ar=window.ULASIM&&ULASIM.U&&ULASIM.U.arac;
+ if(ar&&ar.x!=null)return{x:ar.x,y:ar.y,z:(ar.z??hAt(ar.x,ar.y))+(ar.tur==='heli'?1.4:0.9),ar};
+ if(player.car)return{x:player.car.x,y:player.car.y,z:hAt(player.car.x,player.car.y)+1};
+ if(player.hidden)return null;return{x:player.x,y:player.y,z:hAt(player.x,player.y)+Math.max(0,player.jz||0)+1.1};}
+function dusmanAtes(p,dt,d){if(!p.silah||p.down>0||p.olu)return false;const H=hedefNokta();if(!H)return false;
+ if(p.cop&&wanted<2&&!p.asker)return false;const R_=(p.silah==='m16'?40:30)*(p.asker?1.6:1)*(H.ar&&H.ar.tur==='heli'?1.5:1);if(d>R_)return false;
+ const tx=H.x,ty=H.y,havada=H.ar&&H.z-hAt(tx,ty)>14;
+ p.losT=(p.losT||0)-dt;if(p.losT<=0){p.losT=0.4;p.los=havada||clearLine(p.x,p.y,tx,ty);}
  if(!p.los)return false;
- const tx=player.car?player.car.x:player.x,ty=player.car?player.car.y:player.y;p.a=Math.atan2(ty-p.y,tx-p.x);p.nisan=1;
+ p.a=Math.atan2(ty-p.y,tx-p.x);p.nisan=1;
  p.atesT=(p.atesT??R(0.4,1))-dt;
  if(p.atesT<=0){const m16=p.silah==='m16';p.seri=(p.seri||0)+1;
   if(m16){if(p.seri<4)p.atesT=0.11;else{p.seri=0;p.atesT=R(0.9,1.5);}}else p.atesT=R(0.75,1.3);
   const mv=player.car?Math.hypot(player.car.vx,player.car.vy)>3:Math.hypot(player.x-(S.lpx??player.x),player.y-(S.lpy??player.y))>0.03;
   const sans=clamp(0.6-d*0.014-(mv?0.2:0),0.07,0.62),vurdu=rnd()<sans;
-  const[mx,mh,my]=namlu(p.x,p.y,p.a,m16);let hx=tx,hy=ty;if(!vurdu){const k=R(0.8,2.2)*(rnd()<0.5?-1:1);hx+=Math.cos(p.a+Math.PI/2)*k;hy+=Math.sin(p.a+Math.PI/2)*k;}
-  IZ.push({x0:mx,z0:mh,y0:my,x1:hx,z1:hAt(hx,hy)+R(0.8,1.4),y1:hy,t:0.07,dus:1});p.flas=0.05;ses(TUR[p.silah],d);
-  if(vurdu){if(player.car){if(rnd()<0.3)yarala(m16?5:7,'kursun');else{kivilcim(hx,hy,hAt(hx,hy)+1);shake=Math.max(shake,0.1);}}else yarala(m16?7:9,'kursun');}
+  const[mx,mh,my]=namlu(p.x,p.y,p.a,m16);let hx=tx,hy=ty,hz=H.z+R(-0.3,0.3);if(!vurdu){const k=R(0.8,2.2)*(rnd()<0.5?-1:1);hx+=Math.cos(p.a+Math.PI/2)*k;hy+=Math.sin(p.a+Math.PI/2)*k;hz+=R(-0.5,0.8);}
+  IZ.push({x0:mx,z0:mh,y0:my,x1:hx,z1:hz,y1:hy,t:0.07,dus:1});p.flas=0.05;ses(TUR[p.silah],d);
+  if(vurdu){const ar=H.ar;
+   if(ar&&ar.tur==='heli'){kivilcim(hx,hy,hz);if(window.ASKER)ASKER.heliHasar(ar,m16?1.3:1.6,'dusman');if(rnd()<0.12)yarala(m16?5:7,'kursun');}   // helikopter gövdesi kurşunu çoğunlukla tutar
+   else if(player.car){aracHasar(player.car,m16?2.6:3.2);if(rnd()<0.3)yarala(m16?5:7,'kursun');else{kivilcim(hx,hy,hAt(hx,hy)+1);shake=Math.max(shake,0.1);}}
+   else if(ar&&ar.tur==='tekne'){kivilcim(hx,hy,hz);if(rnd()<0.4)yarala(m16?5:7,'kursun');}
+   else yarala(m16?7:9,'kursun');}
   for(const q of peds)if(q!==p&&!q.cop&&!q.olu&&!(q.down>0)&&!(q.kaba&&q.silah)&&Math.hypot(q.x-p.x,q.y-p.y)<35){if(q.cocuk)cocukKac(q,1);else panik(q,p.x,p.y);}}
  return d<(p.cop?15:12);}
 
@@ -473,5 +487,15 @@ HOOK.sync3.push(sc=>{
 const eskiBusted=window.busted;window.busted=function(){if(state.silah&&Object.keys(state.silah).length){state.silah={};S.elde=null;setTimeout(()=>toast('🔫 Silahlarına el konuldu.','bad'),400);}dom();return eskiBusted.apply(this,arguments);};
 const eskiKavga=window.tryFight;window.tryFight=function(){const c=S.cocuk;if(c&&yerde()&&Math.hypot(c.x-player.x,c.y-player.y)<3){cocukKac(c,1);return;}return eskiKavga.apply(this,arguments);};
 
-window.SILAH={S,TUR,DUSEN,UCAN,PATLA,patla,techizat,cek,al,doldur:()=>aktif()?(doldur(),true):false,atesEt,vur,oldur,ezildi,dus,yarala,dusmanAtes,cocukVer,cocukDogur,aktif};
+// hasarlı aracın 3D dumanı ve yangını (motor kaputundan): 45 canın altında gri, 20'nin altında kara duman ve alev, can bitince tüm araç yanar
+HOOK.tick.push(dt=>{if(!window.ULASIM||!ULASIM.parcacik)return;for(const c of cars){if(c.hp>=45||Math.abs(c.x-CX)>160||Math.abs(c.y-CY)>160)continue;
+ const g=hAt(c.x,c.y),fx=Math.cos(c.a),fy=Math.sin(c.a),hx=c.x+fx*c.L*0.32,hy=c.y+fy*c.L*0.32;
+ if(c.wreck){if(c.yanT===undefined)c.yanT=10;if(Math.random()<dt*3)ULASIM.parcacik('d',c.x,c.y,g+1.2,1.6,4,2);if((c.yanT||0)>0){c.yanT-=dt;ULASIM.yanar(c.x,c.y,g+0.6,dt*8);}continue;}
+ if(c.hp<=0){ULASIM.yanar(hx,hy,g+0.7,dt*16);ULASIM.yanar(c.x,c.y,g+0.9,dt*10);}
+ else if(c.hp<20){ULASIM.yanar(hx,hy,g+0.8,dt*7);}
+ else if(Math.random()<dt*4)ULASIM.parcacik('d',hx,hy,g+1.1,0.9,2.5,1.6);}});
+// araç patlayınca 3D ateş topu (index.html explode yalnız 2D parçacık atar)
+{const eskiPatla=window.explode;window.explode=function(c){eskiPatla(c);if(!window.ULASIM||!ULASIM.parcacik||Math.hypot(c.x-CX,c.y-CY)>200)return;const g=hAt(c.x,c.y);
+ for(let i=0;i<22;i++)ULASIM.parcacik('f',c.x+R(-1.8,1.8),c.y+R(-1.8,1.8),g+R(0.3,2.2),R(2,3.8),R(0.5,1.0),R(2,6));for(let i=0;i<10;i++)ULASIM.parcacik('d',c.x+R(-2,2),c.y+R(-2,2),g+R(1,3),R(2,3),R(3,5),R(2,4));};}
+window.SILAH={S,TUR,DUSEN,UCAN,PATLA,IZ,kivilcim,aracHasar,hedefNokta,namlu,ses,patla,techizat,cek,al,doldur:()=>aktif()?(doldur(),true):false,atesEt,vur,oldur,ezildi,dus,yarala,dusmanAtes,cocukVer,cocukDogur,aktif};
 })();

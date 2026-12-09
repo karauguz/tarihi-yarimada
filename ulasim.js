@@ -76,7 +76,7 @@ function yakin(){let best=null,bd=1e9;for(const o of hepsi()){if(o.olu||o.dusuyo
 function bin(o){if(window.SILAH&&SILAH.S.elde)SILAH.cek(SILAH.S.elde);
  U.arac=o;player.hidden=true;U.jz=U.jv=0;player.jz=0;document.body.classList.add('binek',o.tur==='heli'?'helide':'teknede');
  tone(o.tur==='heli'?[180,240]:[140,200],0.15,'triangle',0.05);
- if(o.tur==='heli')toast(isTouch?'🚁 Helikopter. Pervane ısınınca YUKARI ile kalk; yön çubuğu ileri gider ve döner, AŞAĞI ile alçal.':'🚁 Helikopter. Pervane ısınınca Space ile kalk. W/S ileri-geri, A/D dön, Shift alçal. Yere ya da çatıya konunca E ile in.','good');
+ if(o.tur==='heli')toast(isTouch?'🚁 Helikopter. Pervane ısınınca YUKARI ile kalk; yön çubuğu ileri gider ve döner, AŞAĞI ile alçal. ATEŞ: makineli.':'🚁 Helikopter. Pervane ısınınca Space ile kalk. W/S ileri-geri, A/D dön, Shift alçal, sol tık / F makineli. Yere ya da çatıya konunca E ile in.','good');
  else{const ad=o.m==='kayik'?'🛶 Balıkçı kayığı':o.m==='jet'?'🌊 Jet ski (≈85 km/s, keskin döner)':'🚤 Sürat teknesi';toast(isTouch?ad+'. Yön çubuğuyla sür; kıyıya yanaşıp in, açıkta inersen denize atlarsın.':ad+'. W gaz, S geri, A/D dümen, Space fren. Kıyıya yanaşıp E ile in; açıkta inersen denize atlarsın.','good');}
  document.body.classList.remove('yuzuyor','parasutte');}
 function in_(){const o=U.arac;if(!o)return;
@@ -661,5 +661,5 @@ body.binek #tbSil,body.binek #tbAtes,body.binek #tbF{display:none!important}
   d.addEventListener('pointerdown',e=>{e.preventDefault();U[k]=true;d.classList.add('on');try{d.setPointerCapture(e.pointerId);}catch(_){}});
   const bit=()=>{U[k]=false;d.classList.remove('on');};d.addEventListener('pointerup',bit);d.addEventListener('pointercancel',bit);}}
 
-window.ULASIM={U,ENKAZ,heliBat,parcala,arabaDus,dususBasla,kemikYon,aktif:()=>!!U.arac,yurur,ustte,catiZ,aracTepe,denizde:()=>!!U.arac&&(U.arac.tur==='tekne'||U.arac.tur==='yuzme'),surus,kam,zemin,bin,in_,atla,ac,yuzBasla,su};
+window.ULASIM={U,ENKAZ,parcacik,yanar,heliBat,parcala,arabaDus,dususBasla,kemikYon,aktif:()=>!!U.arac,yurur,ustte,catiZ,aracTepe,denizde:()=>!!U.arac&&(U.arac.tur==='tekne'||U.arac.tur==='yuzme'),surus,kam,zemin,bin,in_,atla,ac,yuzBasla,su};
 })();
