@@ -82,20 +82,24 @@ function cephe(k){if(CEP.has(k))return CEP.get(k);const list=R3.bt[k],out=[];CEP
  for(const r of list){if(r.gizli||(window.GALATA&&GALATA.gizle&&GALATA.gizle(r)))continue;
   const bx=(r.x0+r.x1)/2,by=(r.y0+r.y1)/2,bh=binaH(r);
   for(const p of r.parts){if(p.t!=='box'||p.z0||p.gd)continue;const c=p.c,n=c.length,H=p.h;if(n>40||H<5||H>34)continue;
-   const zs=p.shop&&H>6?3.6:0;let run=0;const eski=ESKI(bx,by);
+   const zs=p.shop&&H>6?3.6:0;let run=0;
+   // bina tipi (index.html BTIP): pencere aralığı ve kat yüksekliği cephe dokusuyla aynı; cumba yalnız cumbalı tiplerde, klima tipin sıklığıyla
+   const T=typeof BTIP!=="undefined"&&p.tip!=null?BTIP[p.tip]:null,BAY=p.bay||3.2,KAT=p.kat||3.1,eski=T?!!T.cumba&&!T.erker:ESKI(bx,by),klimaK=T?T.klima??1:1;
    for(let i=0;i<n;i++){const a=c[i],b=c[(i+1)%n],L=Math.hypot(b[0]-a[0],b[1]-a[1]);const r0=run;run+=L;if(L<2.4)continue;
     const nx=p.nr[i*2],ny=p.nr[i*2+1],ux=(b[0]-a[0])/L,uy=(b[1]-a[1])/L,yaw=Math.atan2(nx,ny),hh=hs(a[0],a[1],i);
     const nokta=(s,z)=>({x:a[0]+ux*s+nx*0.02,y:a[1]+uy*s+ny*0.02,z:bh+z,a:yaw});
     // tente: dükkân katının üstünde, cephe boyunca
     if(zs&&L>=2.6&&hh<0.7){const q=nokta(L/2,zs-0.12);q.sx=L-0.5;q.t=hs(a[1],a[0],3)<0.5?'tente_k':'tente_m';out.push(q);}
     if(!p.win)continue;
-    const katlar=Math.floor(H/3.1);
-    // cumba: eski mahallelerde birinci katta, bir pencere sütununu örter
-    if(eski&&!zs&&katlar>=2&&L>=4.5&&hh>0.55){const m=Math.floor((L-2.4)/3.2),j=Math.floor(hs(b[0],b[1],5)*Math.max(1,m)),s=Math.ceil(r0/3.2)*3.2-r0+j*3.2+1.6;
-     if(s>1.2&&s<L-1.2){const q=nokta(s,3.2);q.t='cumba';q.renk=PASTEL[(hs(a[0],b[1],6)*PASTEL.length)|0];out.push(q);}}
-    // klima: pencere aralarında, rastgele katlarda
-    for(let s=Math.ceil(r0/3.2)*3.2-r0;s<L-0.5;s+=3.2){if(s<0.5)continue;for(let f=zs?1:0;f<katlar;f++){if(f===0&&!zs&&hs(s,f,7)<0.7)continue;
-     if(hs(a[0]+s,a[1]+f,8)<0.88)continue;const q=nokta(s,f*3.1+(zs&&f===1?1.3:0.9));q.t='klima';out.push(q);}}}
+    const katlar=Math.floor((H-(p.par||0))/KAT);
+    // pencere sütunları: binaları kuran buildBld ile aynı kural (kenara tam sayıda aralık; kısa kenarda kesintisiz akış)
+    const tam=L>=BAY*0.55,nb=tam?Math.max(1,Math.round(L/BAY)):0,ar=tam?L/nb:BAY,s0=tam?0:Math.ceil(r0/BAY)*BAY-r0;
+    // cumba: cumbalı tiplerde (tipsiz binada eski mahallelerde) birinci katta, bir pencere sütununu örter
+    if(eski&&!zs&&katlar>=2&&L>=4.5&&hh>0.55){const m=tam?nb:Math.floor((L-2.4)/BAY),j=Math.floor(hs(b[0],b[1],5)*Math.max(1,m)),s=s0+j*ar+ar/2;
+     if(s>1.2&&s<L-1.2){const q=nokta(s,KAT+0.1);q.t='cumba';q.renk=PASTEL[(hs(a[0],b[1],6)*PASTEL.length)|0];out.push(q);}}
+    // klima: pencere aralarında, rastgele katlarda (tipin klima sıklığıyla)
+    for(let s=s0;s<L-0.5;s+=ar){if(s<0.5)continue;for(let f=zs?1:0;f<katlar;f++){if(f===0&&!zs&&hs(s,f,7)<0.7)continue;
+     if(hs(a[0]+s,a[1]+f,8)<1-0.12*klimaK)continue;const q=nokta(s,zs?zs+(f-1)*KAT+0.85:f*KAT+0.9);q.t='klima';out.push(q);}}}
    // uydu çanağı: düz çatıda
    if(p.rs!=='hip'&&hs(bx,by,9)<0.55){let cx=0,cy=0;for(const q of c){cx+=q[0];cy+=q[1];}cx/=n;cy/=n;
     const q0=c[(hs(by,bx,10)*n)|0],t=0.25+hs(bx,by,11)*0.4;out.push({t:'canak',x:cx+(q0[0]-cx)*t,y:cy+(q0[1]-cy)*t,z:bh+H,a:hs(bx,by,12)*TAU});}}}

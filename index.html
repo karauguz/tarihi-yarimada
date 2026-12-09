@@ -278,40 +278,103 @@ function addR(parts,o={}){
  return r;}
 
 // =============================================================== binalar
+// 15 bina tipi: Tarihi Yarımada, Galata ve Kasımpaşa'nın konut ve ticaret dokusu (araştırma ve kaynaklar: docs/binalar.md).
+// Her tipin cephesi assets/binalar/cephe.jpg atlasında bir hücre (1 pencere aralığı × 1 kat, Higgsfield; gece camları cephe_gece.jpg).
+// Tip; kat yüksekliğini, pencere aralığını, çatıyı, saçağı, cumba/erkeri, balkon döşemesini, dükkân olasılığını ve renk paletini belirler.
+// Seçim: bina en yakın semtin (DISTRICTS) profilinden, kat sayısına ve taban alanına uygun tipler arasından ağırlıklı kurayla.
 const WSTD=[[234,222,192],[222,194,146],[228,184,168],[238,216,154],[240,238,230],[216,202,172],[204,174,144],[228,208,188],[214,214,200],[226,226,214]];
 const WBAL=[[202,82,70],[92,142,192],[232,192,64],[122,172,112],[232,142,92],[162,112,172],[242,232,212],[240,200,170]];
 const WMOD=[[212,208,200],[192,192,192],[228,222,208],[182,172,162],[202,212,216],[236,226,206]];
 const RT=[[180,86,62],[165,78,56],[192,104,74],[152,74,54],[172,94,68]],RF=[[152,150,146],[138,136,132],[166,162,154],[124,126,128],[146,142,134]];
-function region(x,y){const la=LAT0-y/KY,lo=LON0+x/KX;
- if(la>41.026&&lo>28.937&&lo<28.953)return 1;           // Fener-Balat renkli evler
- if(la>41.021&&lo>28.966)return 2;                       // Karaköy-Galata
- if(la>41.004&&la<41.013&&lo>28.949&&lo<28.962)return 3; // Laleli-Aksaray
- return 0;}
+const TASR=[[255,252,246],[246,240,230],[238,234,226],[250,244,232],[232,228,222]];   // taş ve tuğla dokular: yalnız hafif ton farkı
+// hc: atlas hücreleri (ikincisi varsa pencere sütunlarının bir kısmı onu alır) · kat/bay: m · f: uygun kat aralığı
+// cat: dikdörtgen tabanda kırma kiremit çatı olasılığı · sacak: kiremit saçağı taşması (m) · korn: düz çatıda korniş/saçak derinliği (m)
+// cumba: olasılık (erker: betonarme çıkma) · balkon: her katta sürekli döşeme · cekme: çekme kat olasılığı · dukkan: zemin katta dükkân olasılığı · klima: cephe kliması sıklığı
+const BTIP=[
+ {ad:'Ahşap Osmanlı evi',hc:[0],kat:3.0,bay:2.6,f:[1,3],cat:0.9,sacak:0.75,korn:0.3,cumba:0.7,dukkan:0.08,klima:0.2,
+  renk:[[230,222,204],[206,170,120],[170,100,76],[150,162,170],[222,204,160],[164,154,124],[134,102,76],[236,232,222],[188,196,176]]},
+ {ad:'Balat kâgir sıra evi',hc:[1],kat:3.3,bay:2.6,f:[2,4],cat:0.7,sacak:0.35,korn:0.25,cumba:0.65,dukkan:0.25,klima:0.5,renk:WBAL},
+ {ad:'Fener Rum taş evi',hc:[2],kat:3.4,bay:2.8,f:[2,4],cat:0.75,sacak:0.4,korn:0.3,cumba:0.2,dukkan:0.2,klima:0.3,renk:TASR},
+ {ad:'Almaşık örgülü han',hc:[3],kat:3.6,bay:3.0,f:[1,3],cat:0.35,sacak:0.5,korn:0.35,dukkan:0.75,klima:0.1,renk:TASR},
+ {ad:'Pera neoklasik apartmanı',hc:[4],kat:3.8,bay:2.9,f:[3,7],cat:0,korn:0.45,dukkan:0.65,klima:0.6,
+  renk:[[246,234,214],[240,220,210],[232,226,214],[236,214,182],[226,214,196],[244,230,220],[216,214,206]]},
+ {ad:'Art Nouveau apartmanı',hc:[5],kat:3.7,bay:3.0,f:[3,7],cat:0,korn:0.4,dukkan:0.6,klima:0.5,
+  renk:[[214,226,206],[240,216,200],[244,236,214],[220,226,232],[236,222,190],[226,210,220]]},
+ {ad:'Birinci Ulusal Mimarlık',hc:[6],kat:4.0,bay:3.4,f:[2,5],cat:0,korn:1.2,dukkan:0.7,klima:0.2,renk:TASR},
+ {ad:'Art Deco apartmanı',hc:[7],kat:3.2,bay:3.0,f:[3,7],cat:0,korn:0.25,cekme:0.45,dukkan:0.5,klima:0.8,
+  renk:[[240,230,206],[230,206,160],[220,220,212],[236,214,196],[214,206,190],[226,218,200]]},
+ {ad:'Ellilerin modern apartmanı',hc:[8],kat:3.0,bay:3.4,f:[4,9],cat:0,balkon:1,cekme:0.3,dukkan:0.75,klima:1,
+  renk:[[236,236,230],[214,222,226],[230,224,206],[206,206,202],[226,214,196]]},
+ {ad:'Yap-satçı betonarme apartman',hc:[9,10],kat:2.9,bay:3.2,f:[3,8],cat:0,cekme:0.35,dukkan:0.55,klima:1.2,
+  renk:WSTD.concat([[226,200,170],[214,206,170],[200,214,196],[230,214,196],[208,200,190]])},
+ {ad:'Erkerli doksanlar apartmanı',hc:[11],kat:2.9,bay:3.0,f:[4,9],cat:0,korn:0.2,cumba:0.6,erker:1,cekme:0.4,dukkan:0.6,klima:1,
+  renk:[[242,222,170],[240,200,180],[214,226,236],[232,232,214],[246,214,190],[206,224,200],[236,206,150],[250,244,232]]},
+ {ad:'Laleli otel bloğu',hc:[12],kat:3.2,bay:3.6,f:[5,10],cat:0,dukkan:0.9,klima:0.4,renk:[[236,236,236],[214,216,220],[226,222,214],[196,202,210]]},
+ {ad:'Restore ahşap konak',hc:[13],kat:3.1,bay:2.6,f:[2,4],cat:0.9,sacak:0.7,korn:0.3,cumba:0.55,dukkan:0.15,klima:0.1,
+  renk:[[232,196,96],[188,74,58],[110,140,170],[120,160,120],[236,220,180],[210,140,90],[160,110,140]]},
+ {ad:'İş hanı',hc:[14],kat:3.2,bay:3.0,f:[4,9],cat:0,korn:0.3,dukkan:0.9,klima:0.9,renk:[[230,228,222],[214,212,208],[232,228,216],[204,206,208]]},
+ {ad:'Az katlı mahalle evi',hc:[15],kat:2.9,bay:2.8,f:[1,2],cat:0.5,sacak:0.4,korn:0.15,dukkan:0.2,klima:0.6,
+  renk:[[232,228,220],[226,214,196],[214,210,204],[236,226,206],[220,204,186]]}];
+// semt profilleri: tip ağırlıkları (sıra BTIP ile aynı)
+//            ahş  bal  rum  alm  neo  nouv ulus deco m50  ysat erk  otel btk  ishn mah
+const BT_GRUP={
+ eski:     [3,   2,   1,   0.2, 0,   0,   0,   0.5, 0.5, 4,   1,   0,   0.2, 0,   2.5],
+ balat:    [3,   6,   2,   0.2, 0.2, 0,   0,   0.5, 0.3, 3,   0.8, 0,   0.3, 0,   1.5],
+ fener:    [2.5, 4,   4,   0.3, 0.5, 0,   0,   0.5, 0.3, 3,   0.8, 0,   0.3, 0,   1],
+ kenar:    [1,   0.3, 0.3, 0,   0,   0,   0,   0.7, 1,   5,   2,   0,   0,   0.2, 3],
+ samatya:  [1.5, 0.5, 2,   0.2, 0.2, 0,   0,   0.8, 1,   4,   1.5, 0,   0.3, 0,   2],
+ konut:    [1,   0.3, 0.3, 0.6, 0.2, 0,   0.3, 1,   2,   4,   2,   0.3, 0,   0.7, 1],
+ suleyman: [3,   0.5, 0.5, 1.5, 0,   0,   0.3, 0.5, 0.8, 2,   0.8, 0,   0.5, 0.4, 1.5],
+ kumkapi:  [2,   0.8, 1,   0.3, 0.3, 0,   0,   0.8, 1,   3,   1.5, 1,   0.5, 0.2, 1],
+ laleli:   [0.3, 0,   0,   0.6, 0.5, 0,   0.5, 1,   3,   2,   2,   4,   0,   2,   0.2],
+ ticaret:  [0,   0,   0,   3,   1.5, 0.3, 3,   0.8, 1,   0.5, 0.3, 1,   0,   3,   0],
+ turistik: [1.5, 0.3, 0.3, 1,   0.3, 0,   1,   0.5, 0.3, 1,   0.5, 2,   5,   0.3, 0.5],
+ pera:     [0,   0,   0.5, 0.5, 4,   3,   0.5, 2,   1,   1,   0.5, 0.5, 0,   2,   0.2],
+ kasimpasa:[1,   0.5, 0.5, 0,   0.5, 0,   0,   0.5, 0.7, 4,   2,   0,   0,   0.3, 2]};
+const BT_SEMT={'Sultanahmet':'turistik','Cankurtaran':'turistik','Eminönü':'ticaret','Sirkeci':'ticaret','Kumkapı':'kumkapi','Beyazıt':'laleli',
+ 'Süleymaniye':'suleyman','Vezneciler':'konut','Unkapanı':'konut','Aksaray':'laleli','Laleli':'laleli','Yenikapı':'konut','Fatih':'konut',
+ 'Çarşamba':'eski','Fener':'fener','Balat':'balat','Ayvansaray':'eski','Edirnekapı':'eski','Karagümrük':'eski','Topkapı':'kenar','Fındıkzade':'kenar',
+ 'Cerrahpaşa':'kenar','Samatya':'samatya','Yedikule':'kenar','Kocamustafapaşa':'kenar','Karaköy':'pera','Galata':'pera','Tophane':'pera',
+ 'Kasımpaşa':'kasimpasa','Azapkapı':'pera'};
+const BT_ANIT=[3,6,8,11,13],BT_KUCUK=[0,1,2,12,14];   // büyük tabanlı yapıya uyan tipler / küçük tabana uyan tipler
+function binaTipi(cx,cy,f,area,id){
+ // semt: nokta ±120 m oynatılır ki semt sınırları cetvelle çizilmiş gibi görünmesin
+ const jx=cx+(hf(id,21)-0.5)*240,jy=cy+(hf(id,22)-0.5)*240;let sd=null,dd=1e18;
+ for(const d of DISTRICTS){const q=(d.x-jx)**2+(d.y-jy)**2;if(q<dd){dd=q;sd=d;}}
+ const W=BT_GRUP[(sd&&BT_SEMT[sd.n])||'konut'];let top=0;
+ const w=W.map((v,i)=>{const T=BTIP[i];let k=v;
+  if(f<T.f[0])k*=f<T.f[0]-1?0.02:0.3;else if(f>T.f[1])k*=f>T.f[1]+1?0.02:0.3;
+  if(area>700&&BT_ANIT.indexOf(i)<0)k*=0.35;if(area<45&&BT_KUCUK.indexOf(i)<0)k*=0.5;top+=k;return k;});
+ let r=hf(id,23)*top;for(let i=0;i<w.length;i++){r-=w[i];if(r<=0)return i;}return 9;}
 function isRect(c){if(c.length!==4)return false;for(let i=0;i<4;i++){const a=c[i],b=c[(i+1)%4],d=c[(i+2)%4];const e1x=b[0]-a[0],e1y=b[1]-a[1],e2x=d[0]-b[0],e2y=d[1]-b[1];const cs=(e1x*e2x+e1y*e2y)/(Math.hypot(e1x,e1y)*Math.hypot(e2x,e2y)+1e-9);if(Math.abs(cs)>0.17)return false;}return true;}
 function makeBuilding(pts,k,h,id){
  if(k===3)return makeTower(pts,h);
- const[cx,cy]=centroid(pts),rg=region(cx,cy),r1=hf(id,1),r2=hf(id,2),r3=hf(id,3),r4=hf(id,4),r5=hf(id,5),r6=hf(id,6);
+ const[cx,cy]=centroid(pts),r1=hf(id,1),r3=hf(id,3),r4=hf(id,4),r5=hf(id,5),r6=hf(id,6),r7=hf(id,7);
  h=Math.min(h,42);
- // OSM yükseklikleri birkaç değerde toplanıyor (7, 10, 13, 17, 20 m): kat sayısını biraz oynat, 3,1 m kat + 0,6 m parapete oturt
- if(h>=6)h=Math.max(6.8,Math.round(h*(0.86+r5*0.34)/3.1)*3.1+0.6);
- const walls=rg===1?WBAL:rg>=2?WMOD.concat(WSTD):WSTD;
- const tile=rg>=2?r2<0.3:r2<0.62;
- const rect=isRect(pts),hip=tile&&rect&&Math.min(Math.hypot(pts[1][0]-pts[0][0],pts[1][1]-pts[0][1]),Math.hypot(pts[2][0]-pts[1][0],pts[2][1]-pts[1][1]))<22;
- const wall=walls[(r1*walls.length)|0],roof=tile?RT[(r3*RT.length)|0]:RF[(r3*RF.length)|0];
- const b=bbox(pts),area=(b[2]-b[0])*(b[3]-b[1]),big=h>=6&&area>30;
- // zemin katta dükkân (ana cadde ve çarşı semtlerinde daha sık), çatı kenarında korniş
- const shop=big&&r4<(rg===1?0.3:0.72);
- const ps=[mkBox(pts,h,wall,roof,{rs:hip?'hip':'flat',win:1})];ps[0].shop=shop;ps[0].korn=big&&!hip;
+ const b=bbox(pts),area=(b[2]-b[0])*(b[3]-b[1]);
+ // OSM yükseklikleri birkaç değerde toplanıyor (7, 10, 13, 17, 20 m): kat sayısını biraz oynat, sonra tipin kat yüksekliğine oturt
+ const f0=h>=6?Math.max(2,Math.round(h*(0.86+r5*0.34)/3.1)):1;
+ const ti=binaTipi(cx,cy,f0,area,id),T=BTIP[ti];
+ const rect=isRect(pts),kisa=rect?Math.min(Math.hypot(pts[1][0]-pts[0][0],pts[1][1]-pts[0][1]),Math.hypot(pts[2][0]-pts[1][0],pts[2][1]-pts[1][1])):99;
+ const hip=rect&&kisa<22&&r3<T.cat;
+ if(h>=6)h=f0*T.kat+(hip?0:0.6);else h=Math.max(h,Math.min(T.kat,h+0.6));
+ const wall=T.renk[(r1*T.renk.length)|0],roof=hip?RT[(r3*7%1*RT.length)|0]:RF[(r3*7%1*RF.length)|0];
+ const big=h>=6&&area>30;
+ const shop=big&&r4<T.dukkan;
+ const ps=[mkBox(pts,h,wall,roof,{rs:hip?'hip':'flat',win:1})];const p0=ps[0];
+ Object.assign(p0,{shop,tip:ti,hc:T.hc,kat:T.kat,bay:T.bay,tohum:(hf(id,8)*997)|0,par:hip||h<6?0:0.6,sacak:hip?T.sacak||0:0,korn:big&&!hip?T.korn||0:0,balk:T.balkon&&f0>=3?1:0});
+ const cephe=q=>Object.assign(q,{tip:ti,hc:T.hc,kat:T.kat,bay:T.bay,tohum:p0.tohum});
  const inR=(x,y)=>pip(x,y,pts);
  if(big&&pts.length<=12){
-  // en uzun kenar sokağa bakıyorsa cumba (kapalı çıkma): eski İstanbul evlerinin işareti
-  if(h>=7&&h<=22&&(rg===1||r6<0.3)){let bi=-1,bl=0;const c=ps[0].c,nr=ps[0].nr;for(let i=0;i<c.length;i++){const a=c[i],q=c[(i+1)%c.length],l=Math.hypot(q[0]-a[0],q[1]-a[1]);
+  // cumba (ahşap/kâgir kapalı çıkma) ya da erker (betonarme çıkma): en uzun sokak cephesinde
+  if(T.cumba&&h>=6&&h<=30&&r6<T.cumba){let bi=-1,bl=0;const c=p0.c,nr=p0.nr;for(let i=0;i<c.length;i++){const a=c[i],q=c[(i+1)%c.length],l=Math.hypot(q[0]-a[0],q[1]-a[1]);
     const mx=(a[0]+q[0])/2+nr[i*2]*4,my=(a[1]+q[1])/2+nr[i*2+1]*4;if(l>bl&&l>5&&walk(mx,my)){const pp=pushCircle(mx,my,1.5);if(Math.abs(pp[0])+Math.abs(pp[1])<1e-3){bl=l;bi=i;}}}
-   if(bi>=0){const a=c[bi],q=c[(bi+1)%c.length],nx=nr[bi*2],ny=nr[bi*2+1],L=Math.min(bl*0.42,4.6),d=0.75;
-    ps.push(Box((a[0]+q[0])/2+nx*d/2,(a[1]+q[1])/2+ny*d/2,L,d,h-0.7,sh(wall,1.04).match(/\d+/g).map(Number),roof,Math.atan2(q[1]-a[1],q[0]-a[0]),{z0:3.4,win:1,rs:'flat'}));}}
+   if(bi>=0){const a=c[bi],q=c[(bi+1)%c.length],nx=nr[bi*2],ny=nr[bi*2+1],er=T.erker,L=er?Math.min(bl*0.5,T.bay*2):Math.min(bl*0.42,T.bay*1.7),d=er?1.0:0.75;
+    const z0=(shop?3.6:T.kat)-0.1,top=er?h-(p0.par||0):h-0.7;
+    if(top-z0>2)ps.push(cephe(Box((a[0]+q[0])/2+nx*d/2,(a[1]+q[1])/2+ny*d/2,L,d,top,sh(wall,er?1.0:1.04).match(/\d+/g).map(Number),roof,Math.atan2(q[1]-a[1],q[0]-a[0]),{z0,win:1,rs:'flat'})));}}
   if(!hip){
    // çekme kat: geniş ve yüksek binalarda içeri çekilmiş bir üst kat
-   if(h>=12&&r6>0.55&&area>90){const k_=0.72;const sp=pts.map(q=>[cx+(q[0]-cx)*k_,cy+(q[1]-cy)*k_]);const pb=mkBox(sp,h+2.9,sh(wall,1.06).match(/\d+/g).map(Number),roof,{z0:h,win:1});ps.push(pb);ps[0].korn=true;}
+   if(h>=12&&r7<(T.cekme||0)&&area>90){const k_=0.72;const sp=pts.map(q=>[cx+(q[0]-cx)*k_,cy+(q[1]-cy)*k_]);const pb=cephe(mkBox(sp,h+T.kat,sh(wall,1.06).match(/\d+/g).map(Number),roof,{z0:h,win:1}));pb.par=0;ps.push(pb);p0.korn=p0.korn||0.25;}
    // çatı donatısı: su deposu, güneş paneli, çanak anten, asansör / merdiven kulesi
    const R_=(s_)=>hf(id,s_);let n=0;
    for(let t=0;t<6&&n<3;t++){const x=cx+(R_(10+t)-0.5)*(b[2]-b[0])*0.6,y=cy+(R_(20+t)-0.5)*(b[3]-b[1])*0.6;if(!inR(x,y))continue;const kind=(R_(30+t)*4)|0;n++;
@@ -321,8 +384,8 @@ function makeBuilding(pts,k,h,id){
     else if(h>=12&&area>80)ps.push(Box(x,y,2.6,2.3,h+2.5,sh(wall,0.95).match(/\d+/g).map(Number),[150,150,146],Math.atan2(pts[1][1]-pts[0][1],pts[1][0]-pts[0][0]),{z0:h}));
     else ps.push(Box(x,y,1.1,0.8,h+0.9,[160,164,168],[120,124,128],0,{z0:h}));}}
   else{ // kiremit çatıda baca
-   const x=cx+(r5-0.5)*(b[2]-b[0])*0.35,y=cy+(r6-0.5)*(b[3]-b[1])*0.35;if(inR(x,y))ps.push(Box(x,y,0.55,0.55,h+ps[0].pitch+0.7,[150,90,70],[110,70,56],0,{z0:h}));}}
- for(const q of ps)if(q!==ps[0])q.nc=1;
+   const x=cx+(r5-0.5)*(b[2]-b[0])*0.35,y=cy+(r6-0.5)*(b[3]-b[1])*0.35;if(inR(x,y))ps.push(Box(x,y,0.55,0.55,h+p0.pitch+0.7,[150,90,70],[110,70,56],0,{z0:h}));}}
+ for(const q of ps)if(q!==p0)q.nc=1;
  addR(ps);}
 function makeTower(pts,h){const[cx,cy]=centroid(pts);let r=0;for(const p of pts)r+=Math.hypot(p[0]-cx,p[1]-cy);r/=pts.length;h=Math.min(h||30,46);
  addR([Cyl(cx,cy,r,0,h-5,[184,168,144],[160,150,136]),Cyl(cx,cy,r+1.1,h-6,h-5,[90,80,70]),Cyl(cx,cy,r*0.97,h-5,h,[206,196,176],[160,150,136]),Cone(cx,cy,r*1.05,h,h+r*1.7,[84,96,108])]);
@@ -2347,6 +2410,50 @@ document.addEventListener('mousemove',e=>{if(!FARE.kilit())return;const dx=e.mov
 function V3(){return !!(R3&&state.view==='3d');}
 function rgb3(c,k=1){return new THREE.Color(Math.min(255,c[0]*k)/255,Math.min(255,c[1]*k)/255,Math.min(255,c[2]*k)/255);}
 const MAT3={};function mat3(c,o){const k=c.join(',')+(o?JSON.stringify(o):'');return MAT3[k]||(MAT3[k]=new THREE.MeshLambertMaterial(Object.assign({color:rgb3(c)},o||{})));}
+// Cephe malzemesi: assets/binalar/cephe.jpg 4×4 atlas (hücre 512 px: 448 px karo + 32 px sarmal dolgu), gece camları cephe_gece.jpg.
+// Köşe başına aCephe = (hücre, ikinci hücre ya da -1, bina tohumu); -1 hücre = dokusuz yüzey (çatı, parapet, korniş).
+// uv: x pencere aralığı, y kat (tam sayı sınırları karo sınırı). Duvar rengi yalnız açık (sıva) piksellere tam biner, cam koyu kalır.
+// Gece her pencerenin ışığı aralık + kat + bina tohumundan kurayla yanar ya da söner.
+// Köşe değerleri sabit olsa da ara değerleme 3,9999 verebilir: shader hücre numarasını ve tam sayı tohumu (0-996) yuvarlar,
+// yoksa eğik bakışta komşu hücre kumlanır, kura piksel piksel değişir. (GLSL içine yorum yazılmaz: Türkçe harf derlemeyi bozabilir.)
+function cepheMalzeme(renderer){
+ const bos=v=>{const t=new THREE.DataTexture(new Uint8Array([v,v,v,255]),1,1);t.needsUpdate=true;return t;};
+ const m=new THREE.MeshLambertMaterial({vertexColors:true,map:bos(255),emissive:0x000000,emissiveMap:bos(0)});
+ const gl2=renderer.capabilities.isWebGL2,an=Math.min(isTouch?4:8,renderer.capabilities.getMaxAnisotropy()),tl=new THREE.TextureLoader();
+ tl.load('assets/binalar/cephe.jpg',t=>{t.anisotropy=an;m.map=t;m.needsUpdate=true;});
+ tl.load('assets/binalar/cephe_gece.jpg',t=>{m.emissiveMap=t;m.needsUpdate=true;});
+ if(gl2)m.defines={CEPHE_GRAD:''};
+ m.onBeforeCompile=sh=>{
+  sh.vertexShader=sh.vertexShader.replace('#include <common>','#include <common>\nattribute vec3 aCephe;\nvarying vec3 vCephe;')
+   .replace('#include <begin_vertex>','#include <begin_vertex>\nvCephe=aCephe;');
+  sh.fragmentShader=sh.fragmentShader.replace('#include <common>','#include <common>\nvarying vec3 vCephe;\nfloat cHash(float x){return fract(sin(x)*43758.5453);}')
+   .replace('#include <map_fragment>',`float cTint=1.0,cYak=0.0;vec2 cL=vec2(0.0),cDx=vec2(0.0),cDy=vec2(0.0);
+#ifdef USE_MAP
+ if(vCephe.x>-0.5){vec2 bb=floor(vUv);float cTo=floor(vCephe.z+0.5)*0.0731;
+  cYak=step(0.38,cHash(bb.x*12.9898+bb.y*78.233+cTo*391.7));
+  float cell=floor(((vCephe.y>-0.5&&cHash(bb.x*12.9898+cTo*78.233)<0.4)?vCephe.y:vCephe.x)+0.5);
+  cL=vec2(mod(cell,4.0),3.0-floor(cell/4.0))*0.25+0.015625+fract(vUv)*0.21875;
+  #ifdef CEPHE_GRAD
+  cDx=dFdx(vUv)*0.21875;cDy=dFdy(vUv)*0.21875;vec4 tx=textureGrad(map,cL,cDx,cDy);
+  #else
+  vec4 tx=texture2D(map,cL);
+  #endif
+  diffuseColor*=tx;cTint=smoothstep(0.30,0.70,dot(tx.rgb,vec3(0.3,0.59,0.11)));}
+#endif`)
+   .replace('#include <color_fragment>',`#if defined( USE_COLOR )
+ diffuseColor.rgb*=mix(vec3(max(vColor.r,max(vColor.g,vColor.b))),vColor,cTint);
+#endif`)
+   .replace('#include <emissivemap_fragment>',`#ifdef USE_EMISSIVEMAP
+ if(vCephe.x>-0.5){
+  #ifdef CEPHE_GRAD
+  totalEmissiveRadiance*=textureGrad(emissiveMap,cL,cDx,cDy).rgb*cYak;
+  #else
+  totalEmissiveRadiance*=texture2D(emissiveMap,cL).rgb*cYak;
+  #endif
+ }else totalEmissiveRadiance*=0.0;
+#endif`);};
+ m.customProgramCacheKey=()=>'cephe-atlas';
+ return m;}
 function init3d(){if(!HAS3D)return;
  try{
  const cv3=document.createElement('canvas');cv3.id='c3';document.body.insertBefore(cv3,cv);
@@ -2366,10 +2473,6 @@ function init3d(){if(!HAS3D)return;
  const camCiz=(x,x0,y0,w,h,ic)=>{const g_=x.createLinearGradient(0,y0,0,y0+h);g_.addColorStop(0,'#24313e');g_.addColorStop(1,'#465a6c');x.fillStyle=g_;x.fillRect(x0,y0,w,h);
   x.fillStyle='rgba(255,255,255,0.13)';x.beginPath();x.moveTo(x0+w*0.15,y0+h);x.lineTo(x0+w*0.55,y0);x.lineTo(x0+w*0.75,y0);x.lineTo(x0+w*0.35,y0+h);x.closePath();x.fill();
   if(ic){x.fillStyle='#eeeae0';x.fillRect(x0+w/2-1.5,y0,3,h);x.fillRect(x0,y0+h*0.3,w,3);}};
- const[wc,wx]=cvs();wx.fillStyle='#fff';wx.fillRect(0,0,128,128);sva(wx);
- wx.fillStyle='rgba(0,0,0,0.10)';wx.fillRect(0,122,128,6);wx.fillStyle='rgba(0,0,0,0.06)';wx.fillRect(32,16,64,6);
- wx.fillStyle='#f3f1ea';wx.fillRect(32,20,64,74);camCiz(wx,37,25,54,64,1);wx.fillStyle='#d6d1c6';wx.fillRect(28,92,72,6);wx.fillStyle='rgba(0,0,0,0.18)';wx.fillRect(30,98,68,2);
- const[ec,ex]=cvs();ex.fillStyle='#000';ex.fillRect(0,0,128,128);const eg=ex.createLinearGradient(0,25,0,89);eg.addColorStop(0,'#ffc46a');eg.addColorStop(1,'#ffdc98');ex.fillStyle=eg;ex.fillRect(37,25,54,64);ex.fillStyle='#000';ex.fillRect(62,25,3,64);ex.fillRect(37,44,54,3);
  // vitrin dokusu: 4,2 m × 3,6 m dükkân cephesi; tabela bandı duvar rengine boyanır
  const[sc_,sx]=cvs();sx.fillStyle='#fff';sx.fillRect(0,0,128,128);sva(sx);
  sx.fillStyle='#f6f4ee';sx.fillRect(0,6,128,26);sx.fillStyle='rgba(0,0,0,0.16)';sx.fillRect(18,11,92,16);sx.fillStyle='rgba(255,255,255,0.5)';sx.fillRect(18,11,92,2);sx.fillStyle='rgba(0,0,0,0.32)';for(const[x0,w]of[[28,22],[56,14],[76,24]])sx.fillRect(x0,16,w,6);
@@ -2377,8 +2480,8 @@ function init3d(){if(!HAS3D)return;
  sx.fillStyle='#6c6a66';sx.fillRect(44,100,76,4);sx.fillStyle='#5a5652';sx.fillRect(0,118,128,10);
  const[ecs,exs]=cvs();exs.fillStyle='#000';exs.fillRect(0,0,128,128);exs.fillStyle='#8a7c62';exs.fillRect(0,6,128,26);exs.fillStyle='#c9b48a';exs.fillRect(18,11,92,16);exs.fillStyle='#ffd890';exs.fillRect(8,40,32,78);exs.fillRect(44,40,76,60);
  const tx_=c=>{const t=new THREE.CanvasTexture(c);t.wrapS=t.wrapT=THREE.RepeatWrapping;t.anisotropy=renderer.capabilities.getMaxAnisotropy();return t;};
- const wtex=tx_(wc),etex=tx_(ec),stex=tx_(sc_),setex=tx_(ecs);
- const bmat=new THREE.MeshLambertMaterial({vertexColors:true,map:wtex,emissive:0x000000,emissiveMap:etex});
+ const stex=tx_(sc_),setex=tx_(ecs);
+ const bmat=cepheMalzeme(renderer);
  const smat=new THREE.MeshLambertMaterial({vertexColors:true,map:stex,emissive:0x000000,emissiveMap:setex});
  R3={renderer,scene,camera,hemi,sun,sea,bmat,smat,ground:{},bld:{},dyn:new Map(),peds:new Map(),marks:{},route:null,routeKey:'',maxAniso:renderer.capabilities.getMaxAnisotropy(),bt:null,lastT:0};
  // binaları 3D döşemelere ayır
@@ -2477,8 +2580,9 @@ function buildGround(i,j){const S=TS*GPX,c=document.createElement('canvas');c.wi
 // ---------------- bina döşemesi: tüm parçaları tek bir geometride birleştir
 function buildBld(i,j){const list=R3.bt[j*TW+i];if(!list||!list.length)return null;
  // iki tampon: 0 cephe (pencere dokusu), 1 zemin kat dükkânları (vitrin dokusu)
- const BF=[{P:[],N:[],C:[],U:[]},{P:[],N:[],C:[],U:[]}],P=BF[0].P,N=BF[0].N,C=BF[0].C,U=BF[0].U;const WU=[0.06,0.06];
- const tri=(a,b,c,n,col,ua,ub,uc,bi=0)=>{const F=BF[bi];F.P.push(a[0],a[1],a[2],b[0],b[1],b[2],c[0],c[1],c[2]);for(let k=0;k<3;k++){F.N.push(n[0],n[1],n[2]);F.C.push(col.r,col.g,col.b);}
+ // köşe başına aCephe (T): cephe atlas hücresi; NOT = dokusuz yüzey. CT o an çizilen yüzeyin hücresi.
+ const BF=[{P:[],N:[],C:[],U:[],T:[]},{P:[],N:[],C:[],U:[],T:[]}],P=BF[0].P,N=BF[0].N,C=BF[0].C,U=BF[0].U;const WU=[0.06,0.06],NOT=[-1,-1,0];let CT=NOT;
+ const tri=(a,b,c,n,col,ua,ub,uc,bi=0)=>{const F=BF[bi],t_=bi?NOT:CT;F.P.push(a[0],a[1],a[2],b[0],b[1],b[2],c[0],c[1],c[2]);for(let k=0;k<3;k++){F.N.push(n[0],n[1],n[2]);F.C.push(col.r,col.g,col.b);F.T.push(t_[0],t_[1],t_[2]);}
   ua=ua||WU;ub=ub||WU;uc=uc||WU;F.U.push(ua[0],ua[1],ub[0],ub[1],uc[0],uc[1]);};
  const nrm=(a,b,c)=>{const ux=b[0]-a[0],uy=b[1]-a[1],uz=b[2]-a[2],vx=c[0]-a[0],vy=c[1]-a[1],vz=c[2]-a[2];let nx=uy*vz-uz*vy,ny=uz*vx-ux*vz,nz=ux*vy-uy*vx;const l=Math.hypot(nx,ny,nz)||1;return[nx/l,ny/l,nz/l];};
  const upTri=(a,b,c,col)=>{let n=nrm(a,b,c);if(n[1]<0){[b,c]=[c,b];n=[-n[0],-n[1],-n[2]];}tri(a,b,c,n,col);};
@@ -2493,7 +2597,7 @@ function buildBld(i,j){const list=R3.bt[j*TW+i];if(!list||!list.length)return nu
    quad([a[0],zb,a[1]],[b[0],zb,b[1]],[bo[0],zb,bo[1]],[ao[0],zb,ao[1]],[0,1,0],col);}};
  const WHT=new THREE.Color(1,1,1);
  const addGeo=(geo,mx,col)=>{const gg=geo.index?geo.toNonIndexed():geo,pa=gg.attributes.position,na=gg.attributes.normal,v=new THREE.Vector3(),nm=new THREE.Matrix3().getNormalMatrix(mx);
-  for(let k=0;k<pa.count;k++){v.fromBufferAttribute(pa,k).applyMatrix4(mx);P.push(v.x,v.y,v.z);v.fromBufferAttribute(na,k).applyMatrix3(nm).normalize();N.push(v.x,v.y,v.z);C.push(col.r,col.g,col.b);U.push(WU[0],WU[1]);}};
+  for(let k=0;k<pa.count;k++){v.fromBufferAttribute(pa,k).applyMatrix4(mx);P.push(v.x,v.y,v.z);v.fromBufferAttribute(na,k).applyMatrix3(nm).normalize();N.push(v.x,v.y,v.z);C.push(col.r,col.g,col.b);U.push(WU[0],WU[1]);BF[0].T.push(-1,-1,0);}};
  const M=new THREE.Matrix4(),Q=new THREE.Quaternion(),S=new THREE.Vector3(),T_=new THREE.Vector3(),UPV=new THREE.Vector3(0,1,0);
  const G=R3.Gb||(R3.Gb={dome:new THREE.SphereGeometry(1,16,7,0,Math.PI*2,0,Math.PI/2),cyl:new THREE.CylinderGeometry(1,1,1,10),cone:new THREE.ConeGeometry(1,1,10),tree:new THREE.IcosahedronGeometry(1,1),trunk:new THREE.CylinderGeometry(0.12,0.24,1,7),
   // pürüzlü yaprak kümeleri: köşeleri rastgele itilmiş, keskin yüzlü küreler (3 çeşit)
@@ -2504,21 +2608,37 @@ function buildBld(i,j){const list=R3.bt[j*TW+i];if(!list||!list.length)return nu
  for(const p0 of r.parts){const p=p0;if(r.gizli||(window.GALATA&&GALATA.gizle(r)))continue;   // Galata Kulesi ayrıntılı modeli galata.js'te; r.gizli: ayrıntılı modeli başka dosyada (eminonu.js)
   if(p.t==='box'){const c=p.c,n=c.length,z0=p.z0?p.z0+bh:lo-0.6,h=p.h+bh,wcol=rgb3(p.wall),rcol=rgb3(p.roof);let run=0;
    const zs=p.shop&&!p.z0&&h-bh>6?bh+3.6:0; // dükkân katının tavanı
+   // bina tipi (makeBuilding): kat yüksekliği, pencere aralığı, atlas hücresi; tipsiz pencereli kutu yap-satçı apartman cephesini alır
+   const KAT=p.kat||3.1,BAY=p.bay||3.2,hc=p.hc||[9,10],cT=[hc[0],hc.length>1?hc[1]:-1,p.tohum||0],par=p.par||0,ht=h-par; // ht: pencereli cephenin üstü (parapet hariç)
    for(let k=0;k<n;k++){const a=c[k],b=c[(k+1)%n],len=Math.hypot(b[0]-a[0],b[1]-a[1]);if(len<0.05)continue;const nx=p.nr[k*2],ny=p.nr[k*2+1],shade=0.86+0.14*(nx*-0.6+ny*-0.8);
-    const col=wcol.clone().multiplyScalar(shade),N_=[nx,0,ny];const u0=run/3.2,u1=(run+len)/3.2;run+=len;
-    if(zs){const bd=bh-z0;if(bd>3.4&&p.win){const w0=-(bd-0.5)/3.1;quad([a[0],z0,a[1]],[b[0],z0,b[1]],[b[0],bh-0.5,b[1]],[a[0],bh-0.5,a[1]],N_,col.clone().multiplyScalar(0.9),[u0,w0],[u1,w0],[u1,0],[u0,0]);
-      quad([a[0],bh-0.5,a[1]],[b[0],bh-0.5,b[1]],[b[0],bh,b[1]],[a[0],bh,a[1]],N_,col.clone().multiplyScalar(0.72));}
-     else if(bd>0.03)quad([a[0],z0,a[1]],[b[0],z0,b[1]],[b[0],bh,b[1]],[a[0],bh,a[1]],N_,col.clone().multiplyScalar(0.72));
-     const s0=(run-len)/4.2,s1=run/4.2,sc=col.clone().lerp(WHT,0.35);quad([a[0],bh,a[1]],[b[0],bh,b[1]],[b[0],zs,b[1]],[a[0],zs,a[1]],N_,sc,[s0,0],[s1,0],[s1,1],[s0,1],1);
-     const v1=(h-zs)/3.1;quad([a[0],zs,a[1]],[b[0],zs,b[1]],[b[0],h,b[1]],[a[0],h,a[1]],N_,col,[u0,0],[u1,0],[u1,v1],[u0,v1]);continue;}
-    const A=[a[0],z0,a[1]],B=[b[0],z0,b[1]],Cc=[b[0],h,b[1]],D=[a[0],h,a[1]];
-    const win=p.win&&h-z0>2.6;const v1=(h-bh-(p.z0||0))/3.1,v0=v1-(h-z0)/3.1;
-    const ua=win?[u0,v0]:WU,ub=win?[u1,v0]:WU,uc=win?[u1,v1]:WU,ud=win?[u0,v1]:WU;quad(A,B,Cc,D,N_,col,ua,ub,uc,ud);}
-   if(p.korn&&n<=60){band(c,p.nr,ring(c,p.nr,0.3),h-0.42,h+0.06,wcol.clone().lerp(WHT,0.18));if(zs)band(c,p.nr,ring(c,p.nr,0.14),zs-0.05,zs+0.22,wcol.clone().multiplyScalar(0.85));}
+    const col=wcol.clone().multiplyScalar(shade),N_=[nx,0,ny];const r0=run;run+=len;
+    // kenara tam sayıda pencere aralığı sığdır (köşede yarım pencere kalmasın); kenarlar farklı tam sayı ötelemesi alır, gece ışık deseni tekrarlanmaz.
+    // kısa kenarlar (eğri tabanların parçaları) kesintisiz akar
+    let u0,u1;if(len>=BAY*0.55){u0=k*37;u1=u0+Math.max(1,Math.round(len/BAY));}else{u0=r0/BAY;u1=run/BAY;}
+    const duvar=(za,zb,v0,v1,cc)=>{if(zb-za<0.03)return;const w=p.win&&v1>v0;CT=w?cT:NOT;
+     quad([a[0],za,a[1]],[b[0],za,b[1]],[b[0],zb,b[1]],[a[0],zb,a[1]],N_,cc||col,w?[u0,v0]:WU,w?[u1,v0]:WU,w?[u1,v1]:WU,w?[u0,v1]:WU);CT=NOT;};
+    if(zs){const bd=bh-z0;if(bd>3.4&&p.win){duvar(z0,bh-0.5,-(bd-0.5)/KAT,0,col.clone().multiplyScalar(0.9));duvar(bh-0.5,bh,0,0,col.clone().multiplyScalar(0.72));}
+     else duvar(z0,bh,0,0,col.clone().multiplyScalar(0.72));
+     const s0=r0/4.2,s1=run/4.2,sc=col.clone().lerp(WHT,0.35);quad([a[0],bh,a[1]],[b[0],bh,b[1]],[b[0],zs,b[1]],[a[0],zs,a[1]],N_,sc,[s0,0],[s1,0],[s1,1],[s0,1],1);
+     duvar(zs,ht,0,(ht-zs)/KAT);}
+    else if(p.win&&ht-z0>2.6){const v1=(ht-bh-(p.z0||0))/KAT;duvar(z0,ht,v1-(ht-z0)/KAT,v1);}
+    else duvar(z0,ht,0,0);
+    if(par>0)duvar(ht,h,0,0);
+    // balkon döşemesi (ellilerin modern apartmanı): her kat hizasında sokağa taşan ince beton şerit
+    if(p.balk&&len>=3){const zb=zs||bh,d=0.95,ao=[a[0]+nx*d,a[1]+ny*d],bo=[b[0]+nx*d,b[1]+ny*d],sc=wcol.clone().lerp(WHT,0.3),sa=sc.clone().multiplyScalar(0.6);
+     for(let f=1;zb+f*KAT<ht-1;f++){const z=zb+f*KAT-0.05,z1=z+0.16;
+      quad([ao[0],z,ao[1]],[bo[0],z,bo[1]],[bo[0],z1,bo[1]],[ao[0],z1,ao[1]],N_,sc);
+      quad([a[0],z,a[1]],[b[0],z,b[1]],[bo[0],z,bo[1]],[ao[0],z,ao[1]],[0,-1,0],sa);
+      quad([a[0],z1,a[1]],[b[0],z1,b[1]],[bo[0],z1,bo[1]],[ao[0],z1,ao[1]],[0,1,0],sc);}}}
+   // korniş: tipin derinliği (Birinci Ulusal Mimarlık'ta geniş saçak), dükkân katı üstünde silme
+   if(p.korn&&n<=60){const kd=p.korn===true?0.3:p.korn,kt=kd>0.8?0.34:0.42;band(c,p.nr,ring(c,p.nr,kd),h-kt,h+0.06,wcol.clone().lerp(WHT,kd>0.8?0.08:0.18));if(zs)band(c,p.nr,ring(c,p.nr,0.14),zs-0.05,zs+0.22,wcol.clone().multiplyScalar(0.85));}
    let idx=null;const tg=()=>{if(!idx){try{idx=THREE.ShapeUtils.triangulateShape(c.map(q=>new THREE.Vector2(q[0],q[1])),[]);}catch(e){idx=[];}}return idx;};
    if(p.z0)for(const t of tg())dnTri([c[t[0]][0],z0,c[t[0]][1]],[c[t[1]][0],z0,c[t[1]][1]],[c[t[2]][0],z0,c[t[2]][1]],wcol.clone().multiplyScalar(0.6));
-   if(p.rs==='hip'&&p.ridge){const V=c.map(q=>[q[0],h,q[1]]);V.push([p.ridge[0],h+p.pitch,p.ridge[1]],[p.ridge[2],h+p.pitch,p.ridge[3]]);
-    for(const f of p.faces){for(let k=1;k<f.length-1;k++)upTri(V[f[0]],V[f[k]],V[f[k+1]],rcol.clone().multiplyScalar(0.9+0.1*k));}}
+   if(p.rs==='hip'&&p.ridge){
+    // saçak: çatı kenarı duvardan sk kadar taşar ve aynı eğimle (0,56) aşağı iner; altı koyu saçak altı yüzeyi
+    const sk=p.sacak||0,eg=sk*0.56,cr=sk?ring(c,p.nr,sk):c;const V=cr.map(q=>[q[0],h-eg,q[1]]);V.push([p.ridge[0],h+p.pitch,p.ridge[1]],[p.ridge[2],h+p.pitch,p.ridge[3]]);
+    for(const f of p.faces){for(let k=1;k<f.length-1;k++)upTri(V[f[0]],V[f[k]],V[f[k+1]],rcol.clone().multiplyScalar(0.9+0.1*k));}
+    if(sk)for(let k=0;k<n;k++){const a=c[k],b=c[(k+1)%n],ao=cr[k],bo=cr[(k+1)%n];quad([a[0],h,a[1]],[b[0],h,b[1]],[bo[0],h-eg,bo[1]],[ao[0],h-eg,ao[1]],[0,-1,0],wcol.clone().multiplyScalar(0.5));}}
    else{for(const t of tg())upTri([c[t[0]][0],h,c[t[0]][1]],[c[t[1]][0],h,c[t[1]][1]],[c[t[2]][0],h,c[t[2]][1]],rcol);}}
   else if(p.t==='dome'){M.compose(T_.set(p.x,p.z+bh,p.y),Q.identity(),S.set(p.r,p.r*0.9,p.r));addGeo(G.dome,M,rgb3(p.col));
    if(p.r>3){M.compose(T_.set(p.x,p.z+bh+p.r*0.9+0.9,p.y),Q.identity(),S.set(0.35,1.8,0.35));addGeo(G.cyl,M,rgb3([232,195,74]));}}
@@ -2537,7 +2657,7 @@ function buildBld(i,j){const list=R3.bt[j*TW+i];if(!list||!list.length)return nu
  if(!P.length&&!BF[1].P.length)return null;
  const n0=P.length/3,F1=BF[1],cat=(a,b)=>{for(let i=0;i<b.length;i++)a.push(b[i]);return a;};
  const geo=new THREE.BufferGeometry();geo.setAttribute('position',new THREE.Float32BufferAttribute(cat(P,F1.P),3));geo.setAttribute('normal',new THREE.Float32BufferAttribute(cat(N,F1.N),3));
- geo.setAttribute('color',new THREE.Float32BufferAttribute(cat(C,F1.C),3));geo.setAttribute('uv',new THREE.Float32BufferAttribute(cat(U,F1.U),2));geo.computeBoundingSphere();
+ geo.setAttribute('color',new THREE.Float32BufferAttribute(cat(C,F1.C),3));geo.setAttribute('uv',new THREE.Float32BufferAttribute(cat(U,F1.U),2));geo.setAttribute('aCephe',new THREE.Float32BufferAttribute(cat(BF[0].T,F1.T),3));geo.computeBoundingSphere();
  geo.addGroup(0,n0,0);if(F1.P.length)geo.addGroup(n0,F1.P.length/3,1);
  const m=new THREE.Mesh(geo,[R3.bmat,R3.smat]);m.castShadow=true;m.receiveShadow=true;R3.scene.add(m);return m;}
 
