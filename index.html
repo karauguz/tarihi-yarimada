@@ -567,7 +567,7 @@ const state={money:250,disc:{},motos:{},min:8*60+30,cars:[],arena:0,st:{},wp:nul
 const SIRENLER=[]; // bu karede sireni çalan araçlar (oyuncunun polis aracı, kovalayan polisler): trafik bunlara yol verir
 let MODE='loading',wanted=0,wantT=0,bustT=0,crimeCool=0,copSpawnT=0,sirenOn=false,GARAGE=[0,0];
 function stat(k){state.st[k]=(state.st[k]||0)+1;hook('stat',k);}
-// eko: 1 = eski kural (₺250 ve silahlarla başlanan kayıtlar, olduğu gibi kalır), 2 = yeni karakter: ₺0, silahsız, sokakta para kazanır
+// eko: 1 = eski kural (₺250 ve silahlarla başlanan kayıtlar, olduğu gibi kalır), 2 = yeni karakter: ₺0, sokakta para kazanır (silahlar her doğuşta verilir, silahlar.js)
 try{const s=JSON.parse(localStorage.getItem(SAVEKEY)||'null');if(s){Object.assign(state,s);if(!state.eko)state.eko=1;}else{state.eko=2;state.money=0;}}catch(e){state.eko=2;state.money=0;}
 function save(){if(typeof NOSAVE!=='undefined'&&NOSAVE)return;state._t=Date.now();try{localStorage.setItem(SAVEKEY,JSON.stringify(state));}catch(e){}if(window.netDirty)netDirty();}
 let AC=null;

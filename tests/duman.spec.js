@@ -64,6 +64,13 @@ test('oyun açılır ve 3D sahne çizilir', async () => {
   expect(cizim, 'sahnede çizilen bir şey olmalı').toBeGreaterThan(10);
 });
 
+test('oyuncu bütün silahlarla ve yelekle doğar (yeni karakter de)', async () => {
+  const s = await page.evaluate(() => ({ eko: state.eko, silah: Object.keys(state.silah || {}).sort(), zirh: state.zirh }));
+  expect(s.eko, 'boş profil yeni karakter olmalı').toBe(2);
+  expect(s.silah).toEqual(['bomba', 'm16', 'rpg', 'sniper', 'tabanca']);
+  expect(s.zirh).toBeGreaterThanOrEqual(100);
+});
+
 test('oyuncu yürür', async () => {
   const once = await page.evaluate(() => ({ x: player.x, y: player.y }));
   await page.evaluate(() => { keys.KeyW = true; });
