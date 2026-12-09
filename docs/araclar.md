@@ -69,6 +69,38 @@ Her araba üç açıdan çizildi (ön, yan, arka); en altta tepe ekipmanları:
    - **Bilinen kusur:** boş plakalar da beyaz olduğu için aracın rengini alır.
    - **2D görünüm** prosedürel kalır; `body` alanı oradaki biçimi belirler.
 
+## İç mekân ve şeffaf cam
+
+![İç mekân ve şeffaf cam](araclar-ic.jpg)
+
+![Yakından: dolmuş yolcuları, sürücü, gece](araclar-ic-yakin.jpg)
+
+Yakındaki araçların camları yarı saydamdır; içeride koltuklar, torpido, gösterge, direksiyon, vites, kapı içleri, tavan döşemesi ve taban halısı, koltuklarda sürücü ve yolcular görünür. Hepsi `araclar.js`'te koddan kurulur; Meshy modelleri ve Blender hattı değişmedi.
+
+- **Cam nerede:** Meshy'nin dokusunda camlar koyu gri; tampon, ızgara ve lastik de aynı tonda. Bu yüzden cam iki koşulla seçilir:
+  - **Doku:** maske dokusunun G kanalı cam adayıdır: koyu (parlaklık < 0,7) ve doygunluğu düşük (< 0,4) pikseller. Camın içine çizilmiş açık renkli koltuk ve yansıma lekeleri delik kalmasın diye maskeye 3 px kapanış (genişlet + daralt) uygulanır. Anadol'un camlarında açık gri yansıma çok; eşiği `CAM_ESIK` tablosunda 0,86.
+  - **Yükseklik bandı:** kemer çizgisi ile tavanın 7 cm altı arası (`kabin()`). Kemer çizgisi geometriden ölçülür: kabin ortasında (aynalar dışarıda kalır) 2 cm'lik dilimlerde gövde genişliğine bakılır; cam içe yatık olduğu için kemer çizgisinde genişlik birden düşer. Tampon ve ızgara bandın altında kalır, Tokk ile Bemve'nin koyu tavanı da bandın üstünde. Yanları dik otobüste düşüş yok: `KEMER.otobus` 1,45, `CAM_UST.otobus` 3,55 (model biriminde) elle verildi.
+  - Kemerden üstteki koyu B direkleri de cam sayılır; içi görünür, göze batmıyor.
+- **Çizim:**
+  - Yakın araçta gövde iki yüzlü çizilir ve cam bandındaki aday pikselleri atar (`discard`). Kabuğun iç yüzü koyu gri döşeme rengidir; camdan bakınca aracın içi boş kabuk gibi görünmez.
+  - Cam aynı geometriden ikinci bir mesh'tir (`camMat`): Phong, füme mavi-gri (`0x2a3a46`), %34 opak, derinlik yazmaz. Yalnız gövdenin attığı piksellerde çizilir, böylece aralarında boşluk ya da çakışma kalmaz. Parlama yansıma gibi durur.
+  - Boya maskesi (R kanalı) yalnız gövdeye uygulanır; camlar ve lastikler boyanmaz. Far ve stop plakaları ayrı kutular olduğu için etkilenmedi.
+- **İç mekân geometrisi** (`icKur`): low poly kutular, tek geometri, tek malzeme. Yerler `kabin()` ölçülerinden gelir:
+  - taban kemer çizgisinin 0,69 m altında (en az 0,3 m), oturak tabanın 0,27 m üstünde;
+  - sürücü koltuğu ön cam dibinin 1,25 m gerisinde, solda (−z). Ön cam dibi, tavanın düz kısmından öne doğru üst yüzeyin kemerin 12 cm üstüne indiği yer (tavanın önünden en çok 1,15 model birimi ileride);
+  - arka sıra 0,85 m geride, yer varsa (STC ve Porşa'da da var);
+  - koltuk başlıkları ve oturan insanlar o noktadaki tavana göre kısaltılır, başlar tavana değmez.
+  - **Dolmuş:** sürücü ve yanında bir koltuk; arkada 0,82 m arayla sıralar, solda ikili, sağda tekli koltuk; sürgülü kapının önündeki ilk sağ koltuk yok.
+  - **Otobüs:** sürücü koltuğu ve yatık direksiyon; ön kapının arkasından başlayarak 0,8 m arayla iki yanda ikili koltuklar; orta kapının önü boş.
+  - Kapı içleri yan iç yüzeye oturan ince paneller; yarı genişlik de kemer altından ölçülür (`sw`), panel gövdeden dışarı taşmaz.
+- **İç mekân dokusu** (`assets/araclar/ic.jpg`, 1152 px, 3×3): Higgsfield `gpt_image_2_6`, `quality: max`, `2k`, `1:1`, 7 kredi (iş `44f2b1f8`). Komut: 3×3 ızgarada dokuz eşit kare doku, düz ve gölgesiz, kenarsız; sırayla kömür grisi kumaş koltuk, delikli siyah deri, 70'ler kahve-bej dikişli vinil, ince grenli koyu torpido plastiği, iki yuvarlak gösterge (rakamsız, yazısız), açık gri tavan döşemesi, koyu halı, kapı içi paneli (kol dayama, krom kapı kolu), otobüs koltuk kumaşı (lacivert üstüne kırmızı-turuncu-turkuaz desen); logo ve yazı yok.
+  - `tools/araclar/ic_kes.ps1 <sayfa.png> assets/araclar/ic.jpg`: her hücreyi kenarından 8 px içeriden kırpar, 384 px'e ölçekler.
+  - `KOLTUK` tablosu kaplamayı seçer: eski yerli arabalar (Şahin, Kartal, Murat, Toros, Anadol, STC) vinil, Tokk ve Alman arabaları deri, dolmuş ve otobüs otobüs kumaşı, ötekiler kumaş.
+- **Sürücü ve yolcular:** köşe renkli kutu insanlar (ten, gömlek, pantolon, saç renkleri rastgele); sürücünün elleri direksiyonda, yolcularınki kucağında. Sürücü yalnız sürülen araçta görünür: trafikteki araçlar, oyuncunun arabası (oyuncu modeli araçta gizlidir, yerine bu sürücü oturur) ve hareket edenler. Park etmiş boş arabada kimse yok. Yolcu olasılığı arabada %20, takside %35, dolmuş ve otobüste koltuk başına %45; oyuncunun arabasında yolcu yok. Araç silinince geometri GPU'da kalmasın diye model başına 8 hazır değişken önbellekte tutulur; her araç konumundan türeyen tohumla birini seçer.
+- **LOD:** iç mekân, cam mesh'i ve içindekiler yalnız kameraya 30 m'den (dokunmatikte, `isTouch`, 14 m'den) yakın araçlarda çizilir; uzaklaşırken 4 m pay bırakılır, sınırda titremez. Oyuncunun arabası her zaman yakındır. Uzaktaki araç eski opak gövde malzemesiyle çizilir (camlar dokudaki gibi). İç mekân araç ilk kez yakına gelince kurulur; geometrisi model başına önbellekte. Yakın bir araç ~4 çizim çağrısı ekler.
+- **Vitrin karesinde:** `carMesh(c).userData.yakin(true)` yakın sürümü zorlar.
+- **Yeni modelde:** cam bandını kontrol etmek için cam malzemesinin rengini geçici olarak parlak pembe yapıp yandan kare al. Kemer yanlışsa `KEMER`, cam tavana taşıyorsa `CAM_UST`, camlar açık renkli kalıyorsa `CAM_ESIK` tablosuna satır ekle; koltuk kaplaması için `KOLTUK`.
+
 ## Modeller
 
 Anahtarlar (`MODELS` içindeki `mk`) eski kayıtlar ve çevrimiçi oyuncular bozulmasın diye korunur; değişen yalnız ad ve model.
@@ -107,6 +139,7 @@ Harcanan kredi:
 - 2. sürüm: otobüs için 4 × 7 = 28 Higgsfield kredisi (ilk iki kare beyaz-turkuazdı, gerçek İETT'ye benzemediği için sarıyla yenilendi) + 12 × 30 = 360 Meshy kredisi.
 - 3. sürüm: 22 yan ve arka kare + 3 ekipman karesi = 25 × 7 = 175 Higgsfield kredisi; 11 araba + 3 ekipman = 14 × 30 = 420 Meshy kredisi.
 - Alman arabaları (Mersedes, Bemve, Avdi, Porşa): 4 × 3 = 12 × 7 = 84 Higgsfield kredisi; 4 × 30 = 120 Meshy kredisi.
+- İç mekân doku atlası: 1 × 7 = 7 Higgsfield kredisi.
 
 ## Alman arabaları
 
