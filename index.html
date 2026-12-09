@@ -836,7 +836,7 @@ function seyirci(p,dt){
 // araç yayaya çarparsa: 5 m/s üstü yere düşürür, 9 m/s (~32 km/s) üstü öldürür (silahlar.js: ölen polisin tabancası yere düşer)
 function arabaCarp(p){for(const c of cars){const sp=Math.hypot(c.vx,c.vy);if(sp<1.5)continue;const dx=p.x-c.x,dy=p.y-c.y;if(Math.abs(dx)>c.L||Math.abs(dy)>c.L)continue;
    const fx=Math.cos(c.a),fy=Math.sin(c.a),lx=dx*fx+dy*fy,ly=-dx*fy+dy*fx;
-   if(Math.abs(lx)<c.L/2+0.3&&Math.abs(ly)<c.Wd/2+0.3){if(sp>5){p.down=3;p.ezik=1;p.a=Math.atan2(c.vy,c.vx);p.x+=c.vx*0.1;p.y+=c.vy*0.1;
+   if(Math.abs(lx)<c.L/2+0.3&&Math.abs(ly)<c.Wd/2+0.3){if(sp>5){p.down=3;p.ezik=sp>9?1:2;p.a=Math.atan2(-c.vy,-c.vx);p.x+=c.vx*0.1;p.y+=c.vy*0.1;
      if(sp>9&&window.SILAH){SILAH.ezildi(p,c);if(p.olu)return;}
      if(c===player.car&&crimeCool<=0){crimeCool=4;crime(p.cop?2:1,p.cop?'Polise çarptın!':'Yayaya çarptın!');}}else{p.x-=fy*Math.sign(ly||1)*0.25;p.y+=fx*Math.sign(ly||1)*0.25;}}
    else if(c===player.car&&sp>6&&!p.flee&&!p.cop){if(lx>0&&lx<12&&Math.abs(ly)<3){const s=Math.sign(ly)||1;p.a=Math.atan2(fx*s,-fy*s);p.flee=0.8;}}}}

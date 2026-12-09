@@ -84,8 +84,8 @@ HOOK.sync3.push(()=>{if(sarildi||!R3||!R3.renderer)return;sarildi=true;const ren
 // ------------------------------------------------------------ 3B ışın
 const RC=new THREE.Raycaster(),V2=new THREE.Vector2(),_d=new THREE.Vector3();
 // dönüş: silahlar.js isin() gibi {t,ped,car,x,y} ve ek olarak z (isabet yüksekliği), boy (yerden), kafa; imleç yoksa null
-function isin(menzil,yuruyor){if(isTouch||!V3()||!R3||!R3.camera)return null;const S=SILAH.S;if(!(S.mx>=0))return null;
- V2.set(S.mx/W*2-1,-(S.my/H)*2+1);RC.setFromCamera(V2,R3.camera);const o=RC.ray.origin,d=_d.copy(RC.ray.direction);
+function isin(menzil,yuruyor){if(isTouch||!V3()||!R3||!R3.camera)return null;const S=SILAH.S,mx=S.mx>=0?S.mx:W/2,my=S.my>=0?S.my:H/2;
+ V2.set(mx/W*2-1,-(my/H)*2+1);RC.setFromCamera(V2,R3.camera);const o=RC.ray.origin,d=_d.copy(RC.ray.direction);
  const sap=durbunde()?(yuruyor?0.006:0.0004):(yuruyor?0.1:0.06);   // dürbünsüz atış savruk
  if(sap){d.x+=(rnd()*2-1)*sap;d.y+=(rnd()*2-1)*sap*0.7;d.z+=(rnd()*2-1)*sap;d.normalize();}
  const hl=Math.hypot(d.x,d.z)||1e-6;

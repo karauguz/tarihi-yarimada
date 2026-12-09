@@ -6,9 +6,10 @@
 // index.html pedMesh/poseHuman buraya sorar; model yüklenmemişse eski kutu insan çizilir.
 // Animasyon: yürüme ve koşu, insanın aldığı yola göre ilerler (ayak kaymasın diye); hıza göre klip seçilir, geçişler yumuşatılır.
 // Boya: bazı tiplerin beyaz giysisi (tişört, eşofman, kapüşonlu, kazak, başörtüsü) insanın rengini alır.
-// Yere düşüş: vurulan ya da ezilen insan tek seferlik bir klip oynar ve son karede kalır ('olum' vurulup ölenlerde, 'dusme' araç
-// çarpanlarda ve sersemleyip kalkanlarda; kalkarken klip geri oynar). Klip assets/karakterler/klipler.json'da varsa (Meshy, tek rig'den bütün tiplere
-// dinlenme duruşuna göre aktarılır) o, yoksa bekleme duruşundan kemiklere model uzayında dönme uygulanarak kurulan prosedürel klip.
+// Yere düşüş: vurulan, ezilen ya da yumrukla yıkılan insan tek seferlik bir klip oynar ve son karede kalır; kalkarken klip geri oynar.
+// Klipler assets/karakterler/klipler.json'da (Mixamo, tools/blender/ortak_klip.py): olum (önden vurulup geriye), olumOn (arkadan
+// vurulup öne), dusme (hızlı araç), dusmeYavas (yavaş araç), bayilma (yumruk). Tek iskeletten bütün tiplere model uzayında dinlenme
+// duruşuna göre aktarılır (aktar). Dosya yoksa olum ve dusme bekleme duruşundan kurulan prosedürel kliplerdir, ötekiler onlara düşer.
 (()=>{
 const U='assets/karakterler/';
 // boya: beyaz giysinin boyanacağı yükseklik aralığı (m, dinlenme duruşunda; 1,75 m boy)
@@ -29,16 +30,16 @@ const SIVIL_T=SIVIL.reduce((s,x)=>s+x[1],0);
 const MOD={},YUK={},MAT={};
 let surum=0;
 // ortak tek seferlik klipler (tools/blender/ortak_klip.py yazar); dosya eklenince true yapılır (yoksa 404 istemesin)
-const ORTAK_VAR=false;let ORTAK=null;
+const ORTAK_VAR=true;let ORTAK=null;
 const ortakYukle=()=>ORTAK||(ORTAK=ORTAK_VAR?fetch(U+'klipler.json').then(r=>r.ok?r.json():null).catch(()=>null):Promise.resolve(null));
 
 function b64(s,T){const b=atob(s),u=new Uint8Array(b.length);for(let i=0;i<b.length;i++)u[i]=b.charCodeAt(i);return new T(u.buffer);}
 
 function yukle(ad){if(YUK[ad])return;YUK[ad]=1;
- Promise.all([fetch(U+ad+'.json').then(r=>r.json()),doku(ad),ortakYukle()]).then(([j,D,O])=>{MOD[ad]=hazirla(j,D,O);surum++;yenile();})
+ Promise.all([fetch(U+ad+'.json').then(r=>r.json()),doku(ad),ortakYukle()]).then(([j,D,O])=>{MOD[ad]=hazirla(j,D,O,ad);surum++;yenile();})
   .catch(e=>console.warn('karakter yüklenemedi: '+ad,e));}
 
-function hazirla(j,D,O){
+function hazirla(j,D,O,ad){
  const p=b64(j.p,Int16Array),n=b64(j.n,Int8Array),uv=b64(j.uv,Int16Array),ix=b64(j.i,Uint16Array),si=b64(j.si,Uint8Array),sw=b64(j.sw,Uint8Array);
  const pf=new Float32Array(p.length);for(let i=0;i<p.length;i++)pf[i]=p[i]/1000;
  const nf=new Float32Array(n.length);for(let i=0;i<n.length;i++)nf[i]=n[i]/127;
@@ -56,19 +57,28 @@ function hazirla(j,D,O){
   const hy=b64(c.hy,Int16Array),hf=new Float32Array(hy.length);for(let i=0;i<hy.length;i++)hf[i]=hy[i]/1000;
   const sure=c.n/c.fps;klip[k]={n:c.n,q:qf,hy:hf,sure,adim:c.adim>0.2?c.adim:sure*(k==='kos'?3.4:1.3)};}
  for(const k of['olum','dusme'])if(!klip[k])klip[k]=(O&&aktar(O,k,j.kemik))||yigilma(j.kemik,klip.dur,k);
+ for(const[k,y]of[['olumOn','olum'],['dusmeYavas','dusme'],['bayilma','dusme']])if(!klip[k])klip[k]=(O&&aktar(O,k,j.kemik))||klip[y];
+ // oyuncu uzun silahla (M16, keskin nişancı) tüfekli bekler, yürür, koşar (Mixamo Rifle Idle/Walk/Run); kollar yine silahlar.js'in IK'sında
+ if(ad==='oyuncu'&&O)for(const k of['durT','yuruT','kosT']){const c=aktar(O,k,j.kemik);if(c)klip[k]=c;}
  return{g,kemik:j.kemik,klip,D};}
 
 // ------------------------------------------------------------ tek seferlik yere düşme klipleri
-// ortak klibi bu iskelete aktar: yerel = dinlenme_hedef · dinlenme_kaynak⁻¹ · yerel_kaynak (kemikler adla eşlenir); kalça yüksekliği boy oranıyla
-function aktar(O,k,kemik){const c=O.klip&&O.klip[k];if(!c)return null;const B=kemik.length,SB=O.kemik.length,ix={};O.kemik.forEach((b,i)=>ix[b.ad]=i);
- const q=new Float32Array(c.n*B*4),hy=new Float32Array(c.n),src=b64(c.q,Int16Array),hs=b64(c.hy,Int16Array),a=new THREE.Quaternion(),b=new THREE.Quaternion(),e=new THREE.Quaternion();
- const oran=kemik[0].p[1]/(O.kemik[0].p[1]||1);
- for(let f=0;f<c.n;f++){hy[f]=hs[f]/1000*oran;
-  for(let i=0;i<B;i++){const s=ix[kemik[i].ad],o=(f*B+i)*4;e.fromArray(kemik[i].q);
-   if(s!=null){const so=(f*SB+s)*4;a.set(src[so]/32767,src[so+1]/32767,src[so+2]/32767,src[so+3]/32767).normalize();b.fromArray(O.kemik[s].q).invert();e.multiply(b.multiply(a));}
-   e.toArray(q,o);}}
+// ortak klibi bu iskelete aktar. Kaynak kareler model uzayında (W). Kemikler öneksiz adla eşlenir; eşi olan kemik kaynağın dinlenmeye
+// göre dönme farkını alır: W_hedef = W_kaynak(t)·W0_kaynak⁻¹·W0_hedef, eşi olmayan (parmak ucu, baş ucu) atasıyla döner.
+// Yerel = W_ata⁻¹·W. Kalça yüksekliği ve yatay kayması kalça dinlenme yüksekliği oranıyla ölçeklenir.
+function aktar(O,k,kemik){const c=O.klip&&O.klip[k];if(!c)return null;const kisa=s=>s.replace(/^.*:/,''),B=kemik.length,SB=O.kemik.length,ix={};O.kemik.forEach((b,i)=>ix[kisa(b.ad)]=i);
+ const q=new Float32Array(c.n*B*4),hy=new Float32Array(c.n),hx=new Float32Array(c.n),hz=new Float32Array(c.n),src=b64(c.q,Int16Array),hs=b64(c.hy,Int16Array),
+  xs=c.hx?b64(c.hx,Int16Array):null,zs=c.hz?b64(c.hz,Int16Array):null,Q=()=>new THREE.Quaternion(),a=Q(),e=Q(),W0=[],D=[],W=kemik.map(Q),L=kemik.map(k=>Q().fromArray(k.q)),S=[];
+ kemik.forEach((k,i)=>{W0[i]=L[i].clone();if(k.ata>=0)W0[i].premultiply(W0[k.ata]);const s=ix[kisa(k.ad)];S[i]=s;
+  if(s!=null)D[i]=Q().fromArray(O.kemik[s].w).invert().premultiply(Q()).multiply(W0[i]);});
+ const ki=kemik.findIndex(k=>k.ata<0),ks=O.kemik.findIndex(k=>k.ata<0),oran=kemik[ki].p[1]/(O.kemik[ks].p[1]||1);
+ for(let f=0;f<c.n;f++){hy[f]=hs[f]/1000*oran;hx[f]=xs?xs[f]/1000*oran:0;hz[f]=zs?zs[f]/1000*oran:0;
+  for(let i=0;i<B;i++){const s=S[i],o=(f*B+i)*4,ata=kemik[i].ata;
+   if(s!=null){const so=(f*SB+s)*4;W[i].set(src[so]/32767,src[so+1]/32767,src[so+2]/32767,src[so+3]/32767).normalize().multiply(D[i]);}
+   else{W[i].copy(L[i]);if(ata>=0)W[i].premultiply(W[ata]);}
+   e.copy(W[i]);if(ata>=0)e.premultiply(a.copy(W[ata]).invert());e.toArray(q,o);}}
  for(let f=1;f<c.n;f++)for(let i=0;i<B;i++){const o=(f*B+i)*4,o0=o-B*4;if(q[o]*q[o0]+q[o+1]*q[o0+1]+q[o+2]*q[o0+2]+q[o+3]*q[o0+3]<0)for(let x=0;x<4;x++)q[o+x]=-q[o+x];}
- return{n:c.n,q,hy,sure:c.n/c.fps,adim:1,tek:1};}
+ return{n:c.n,q,hy,hx,hz,sure:c.n/c.fps,adim:c.adim>0.2?c.adim*oran:1,tek:c.dongu?0:1};}
 
 // prosedürel yığılma: bekleme duruşunun ilk karesinden. Model uzayı: y yukarı, model +z'ye bakar, +x modelin solu.
 // Bir kemiğe model uzayında R uygulamak: yerel' = A⁻¹·R·A·yerel (A: atanın model uzayındaki dönmesi). Önce uzuvlar (dik gövdede),
@@ -155,11 +165,12 @@ function poz(o,p,zorla){const K=o.userData.kr,M=K.M,now=typeof T==='number'?T:pe
  else if(!zorla&&!(p.down>0)&&K.sonPoz)return;   // aynı karede ikinci çağrı
  if(yerde(K,p,dt))return;
  // klip seçimi (biraz gecikmeli, titremesin)
- let ist=p.down>0?'dur':K.hiz<0.35?'dur':K.hiz<(K.klip==='kos'?2.4:2.9)?'yuru':'kos';
+ let ist=p.down>0?'dur':K.hiz<0.35?'dur':K.hiz<(K.klip[0]==='k'?2.4:2.9)?'yuru':'kos';
  if(!M.klip[ist])ist=M.klip.yuru?'yuru':Object.keys(M.klip)[0];
- if(ist!==K.klip){K.on=K.klip;K.onFaz=K.faz;K.kar=0;K.klip=ist;if(ist!=='dur'&&K.on!=='dur')K.faz=K.onFaz;else K.faz=0;}
+ if(tufekli(p)&&M.klip[ist+'T'])ist+='T';
+ if(ist!==K.klip){K.on=K.klip;K.onFaz=K.faz;K.kar=0;K.klip=ist;if(ist[0]!=='d'&&K.on[0]!=='d')K.faz=K.onFaz;else K.faz=0;}
  const ilerle=(k,faz)=>{const c=M.klip[k];if(!c)return faz;
-  if(k==='dur')return faz+dt/c.sure;
+  if(k[0]==='d')return faz+dt/c.sure;
   // yola göre; çok hızlıda adım temposu 1,6 katla sınırlı (biraz kayar ama çırpınmaz)
   return faz+Math.min(Math.max(0,ds)/c.adim,dt*1.6/c.sure);};
  if(!(p.down>0)){K.faz=ilerle(K.klip,K.faz);if(K.on)K.onFaz=ilerle(K.on,K.onFaz);}
@@ -176,14 +187,18 @@ function poz(o,p,zorla){const K=o.userData.kr,M=K.M,now=typeof T==='number'?T:pe
  K.kem[K.kok].position.set(K.kp.x,hy,K.kp.z);K.sonPoz=1;}
 
 // yere düşen: tek seferlik klip (son karede kalır); sersemleyip kalkan son 0,9 sn'de klibi geri oynar. Klip yoksa false.
-const yerKlip=p=>p.ezik||!p.olu?'dusme':'olum';   // p.ezik: araç çarptı (index.html arabaCarp)
+// p.ezik: araç çarptı (index.html arabaCarp; 1 hızlı, 2 yavaş). p.vurA: merminin gidiş yönü (silahlar.js vur); yayanın baktığı yönle
+// aynı tarafa gidiyorsa arkadan vurulmuştur, öne yığılır.
+const tufekli=p=>typeof player!=='undefined'&&p===player&&window.SILAH&&(SILAH.S.elde==='m16'||SILAH.S.elde==='sniper');
+const yerKlip=p=>p.ezik?(p.ezik===2?'dusmeYavas':'dusme'):!p.olu?'bayilma':p.vurA!=null&&Math.cos(p.vurA-(p.a||0))>0.2?'olumOn':'olum';
 function yerde(K,p,dt){if(!(p.down>0)){K.yer=null;if(p.ezik)p.ezik=0;return false;}
  const ad=yerKlip(p),c=K.M.klip[ad];if(!c)return false;
  if(!K.yer||K.yer.ad!==ad)K.yer={ad,t:0,w:0};const Y=K.yer;Y.t+=dt;Y.w=Math.min(1,Y.w+dt/0.1);
  let t=Y.t;if(!p.olu&&p.down<0.9)t=Math.min(t,c.sure*p.down/0.9);
  const B=K.kem.length,f=clamp(t/c.sure,0,1)*(c.n-1),h=ornek(c,f/c.n,K.Bf,B),kp=K.kem[K.kok].position;
- if(Y.w<1){for(let b=0;b<B;b++)THREE.Quaternion.slerpFlat(K.A,b*4,K.A,b*4,K.Bf,b*4,Y.w);kp.set(K.kp.x,kp.y+(h-kp.y)*Y.w,K.kp.z);}
- else{K.A.set(K.Bf);kp.set(K.kp.x,h,K.kp.z);}
+ const i0=f|0,i1=Math.min(c.n-1,i0+1),u=f-i0,x=K.kp.x+(c.hx?c.hx[i0]+(c.hx[i1]-c.hx[i0])*u:0),z=K.kp.z+(c.hz?c.hz[i0]+(c.hz[i1]-c.hz[i0])*u:0);
+ if(Y.w<1){for(let b=0;b<B;b++)THREE.Quaternion.slerpFlat(K.A,b*4,K.A,b*4,K.Bf,b*4,Y.w);kp.set(kp.x+(x-kp.x)*Y.w,kp.y+(h-kp.y)*Y.w,kp.z+(z-kp.z)*Y.w);}
+ else{K.A.set(K.Bf);kp.set(x,h,z);}
  for(let b=0;b<B;b++)K.kem[b].quaternion.fromArray(K.A,b*4);
  K.on=null;K.kar=1;K.klip='dur';K.sonPoz=1;return true;}
 

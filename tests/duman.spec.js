@@ -45,6 +45,17 @@ test.afterEach(() => { expect(hatalar, 'sayfada JavaScript hatası olmamalı').t
 const ilerlet = (n, ciz = false) => page.evaluate(([n, ciz]) => {
   for (let i = 0; i < n; i++) { update(0.033); if (ciz) render3d(0.033); }
 }, [n, ciz]);
+// önceki testin izleri (aranma, dövüş girişi, araca binme/inme) silah çekmeyi engellemesin: oyuncu yaya ve serbest olana dek ilerlet
+const ayaktaBekle = async () => {
+  for (let i = 0; i < 40; i++) {
+    const ok = await page.evaluate(() => {
+      wanted = 0; if (fightIntro) fightIntro = null;
+      return MODE === 'world' && !player.car && !player.anim && !player.hidden;
+    });
+    if (ok) return;
+    await ilerlet(10);
+  }
+};
 
 test('oyun açılır ve 3D sahne çizilir', async () => {
   await ilerlet(3, true);
@@ -76,13 +87,15 @@ test('sol tıkla atılan yumruk önündeki yayayı yere serer', async () => {
 });
 
 test('tabanca çekilir ve ateş edilir', async () => {
+  await ayaktaBekle();
   const s = await page.evaluate(() => {
-    SILAH.al('tabanca', 24); SILAH.cek('tabanca');
-    const elde = SILAH.S.elde;
-    SILAH.atesEt();
-    return { elde, cool: SILAH.S.cool };
+    SILAH.al('tabanca', 24);
+    if (SILAH.S.elde !== 'tabanca') { if (SILAH.S.elde) SILAH.cek(SILAH.S.elde); SILAH.cek('tabanca'); }   // cek aç/kapa yapar
+    const elde = SILAH.S.elde, durum = { mode: MODE, car: !!player.car, anim: !!player.anim, hidden: !!player.hidden, intro: !!fightIntro };
+    if (elde === 'tabanca') SILAH.atesEt();
+    return { elde, cool: SILAH.S.cool, durum };
   });
-  expect(s.elde).toBe('tabanca');
+  expect(s.elde, 'tabanca çekilmeli ' + JSON.stringify(s.durum)).toBe('tabanca');
   expect(s.cool, 'ateşten sonra bekleme süresi başlamalı').toBeGreaterThan(0);
   await ilerlet(30);
   await ilerlet(1, true);
@@ -92,6 +105,7 @@ test('tabanca çekilir ve ateş edilir', async () => {
 
 test('keskin nişancı: 5 tuşu, sağ tık 8× dürbün, insana isabette mermi kamerası, ölüm ve düşme klibi', async () => {
   // 5 ile tüfeği çek, sağ tuşa bas: dürbün (dar görüş açısı, düşük fare hassasiyeti)
+  await ayaktaBekle();
   const d = await page.evaluate(() => {
     wanted = 0; if (SILAH.S.elde) SILAH.cek(SILAH.S.elde);
     dispatchEvent(new KeyboardEvent('keydown', { code: 'Digit5', key: '5', bubbles: true }));
@@ -111,8 +125,10 @@ test('keskin nişancı: 5 tuşu, sağ tık 8× dürbün, insana isabette mermi k
   expect(z.fov, '8× yakınlaştırma: görüş açısı ~7,5°').toBeLessThan(9);
   expect(z.hassas, 'dürbünde fare hassasiyeti düşmeli').toBeLessThan(0.5);
   expect(z.katman).toBe(true);
-  // ateş: mermi kamerası başlar, vuruş mermi varınca işler
+  // ateş: mermi kamerası başlar, vuruş mermi varınca işler. Nişan, yayanın göğsünün ekrandaki yerine konur (fare hiç oynamamış olabilir)
   const m = await page.evaluate(() => {
+    const p = window.__keskinYaya, v = new THREE.Vector3(p.x, hAt(p.x, p.y) + 1.2, p.y).project(R3.camera);
+    SILAH.S.mx = (v.x + 1) / 2 * W; SILAH.S.my = (1 - v.y) / 2 * H;
     dispatchEvent(new MouseEvent('mousedown', { button: 0, buttons: 3, bubbles: true })); update(0.033);
     dispatchEvent(new MouseEvent('mouseup', { button: 0, buttons: 2, bubbles: true }));
     return { mermi: !!AGIR.A.mermi, olu: !!window.__keskinYaya.olu };
@@ -127,7 +143,7 @@ test('keskin nişancı: 5 tuşu, sağ tık 8× dürbün, insana isabette mermi k
   expect(v.klip, 'ölen yaya ölüm klibini oynamalı').toBe('olum');
   // sağ tuş bırakılınca normale döner; sahne biter
   await page.evaluate(() => dispatchEvent(new MouseEvent('mouseup', { button: 2, buttons: 0, bubbles: true })));
-  await ilerlet(110);
+  await ilerlet(130);
   await ilerlet(1, true);
   const n = await page.evaluate(() => ({ durbun: KESKIN.durbunde(), fov: R3.camera.fov, hassas: FARE.hassas, sahne: AGIR.sahnede() }));
   expect(n.durbun).toBe(false);
@@ -140,6 +156,20 @@ test('keskin nişancı: 5 tuşu, sağ tık 8× dürbün, insana isabette mermi k
   await page.evaluate(() => { window.__ezik.down = 3; window.__ezik.ezik = 1; });
   await ilerlet(1, true);
   expect(await page.evaluate(() => { const o = R3.peds.get(window.__ezik); return o && o.userData.kr && o.userData.kr.yer && o.userData.kr.yer.ad; }), 'ezilen yaya düşme klibini oynamalı').toBe('dusme');
+  // klipler Mixamo'dan (klipler.json) aktarılmış olmalı; yavaş araç, yumruk ve arkadan vurulma kendi klibini seçer
+  const ky = await page.evaluate(() => {
+    const ps = [0, 1, 2].map(i => { const p = mkPed(player.x - 3 + i * 2, player.y - 3); p.v = 0; p.t = 99; p.keep = true; p.kt = 'oyuncu'; p.a = 0; return p; });
+    window.__kp = ps; return !!(KARAKTER.modeller.oyuncu && KARAKTER.modeller.oyuncu.klip.olum.hx);
+  });
+  expect(ky, "ölüm klibi klipler.json'dan aktarılmalı").toBe(true);
+  await ilerlet(1, true);
+  await page.evaluate(() => { const [a, b, c] = window.__kp; a.down = 3; a.ezik = 2; b.down = 3.2; SILAH.vur(c, 500, 'oyuncu', 0); });
+  await ilerlet(1, true);
+  expect(await page.evaluate(() => window.__kp.map(p => { const o = R3.peds.get(p); return o && o.userData.kr && o.userData.kr.yer && o.userData.kr.yer.ad; })),
+    'yavaş araç, yumruk, arkadan vurulma').toEqual(['dusmeYavas', 'bayilma', 'olumOn']);
+  // tüfek elde: oyuncu tüfekli bekleme klibini (Mixamo Rifle Idle) oynar
+  await ilerlet(3, true);
+  expect(await page.evaluate(() => R3.player && R3.player.userData.kr && R3.player.userData.kr.klip), 'tüfekli bekleme').toBe('durT');
   await page.evaluate(() => { if (SILAH.S.elde) SILAH.cek(SILAH.S.elde); wanted = 0; });
 });
 

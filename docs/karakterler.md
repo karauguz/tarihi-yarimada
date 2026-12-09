@@ -70,20 +70,64 @@ Yalnız `oyuncu` modelinde `yumruk` klibi var: `animate_model` ile rig görevine
 
 ## Düşme ve ölüm klipleri
 
-Her tipe iki tek seferlik klip eklenir: `olum` (vurulunca, 1,25 s: dizler çöker, sırtüstü düşer, kollar savrulur) ve `dusme` (araç çarpınca, 0,8 s: sert geriye savrulma, kollar başın üstünde). `karakterler.js` içindeki `yerKlip`, ezilen yaya (`p.ezik`) ya da bayılan için `dusme`, ölü için `olum` seçer. Klip son karesinde durur; ayağa kalkan yaya `p.down`'ın son 0,9 saniyesinde klibi geri oynatır.
+Her tipe beş tek seferlik klip eklenir. Klipler Mixamo'dan indirildi (ücretsiz; X Bot iskeleti, FBX, Without Skin, 30 fps). Depoda ham FBX yok; yalnız dönüştürülmüş `assets/karakterler/klipler.json` var (~145 KB, tüfekli hareket klipleri dahil).
 
-Şimdilik iki klip de **prosedürel**: `yigilma()` her tipin `dur` klibinin ilk karesinden, kemiklere model uzayında dönüş vererek kurulur (Meshy hesabında kredi yoktu).
+| Oyundaki klip | Mixamo klibi | Ne zaman |
+|---|---|---|
+| `olum` | Dying Backwards | önden vurulup ölen (keskin nişancı sinematiği dahil) |
+| `olumOn` | Standing React Death Forward | arkadan vurulup ölen (mermi yayanın baktığı yöne gidiyorsa) |
+| `dusme` | Flying Back Death | 9 m/s'den hızlı araç çarpması |
+| `dusmeYavas` | Falling Down | 5–9 m/s araç çarpması |
+| `bayilma` | Knocked Out | yumrukla yere serilen, sersemleyip düşen |
 
-Meshy klibine geçiş hazır:
+Seçim `karakterler.js` içindeki `yerKlip`'te:
+- `p.ezik`: 1 hızlı, 2 yavaş araç çarpması (`index.html` `arabaCarp`). Çarpılan yaya araca dönük düşer.
+- `p.vurA`: merminin gidiş yönü (`silahlar.js` `vur`).
 
-1. `animate_model` ile oyuncu rig görevine (`01a25745-03a5`) iki klip uygula: `183` Shot and Fall Backward → `olum`, `366` Falling Down → `dusme`. 2 × 3 = **6 kredi**.
-2. İndirilen GLB'leri `olum.glb` ve `dusme.glb` adıyla bir klasöre koy, sonra:
-   ```powershell
-   & "C:\Program Files\Blender Foundation\Blender 3.3\blender.exe" -b -P tools/blender/ortak_klip.py -- <glb klasörü> assets/karakterler/klipler.json
-   ```
-3. `karakterler.js`'te `ORTAK_VAR=true` yap. Klip tek rig'den gelir; `aktar()` dinlenme duruşu farkıyla (yerel = dinlenme_hedef · dinlenme_kaynak⁻¹ · yerel_kaynak) 10 tipe aktarır, kalça yüksekliğini Hips dinlenme boyu oranıyla ölçekler.
+Klip son karesinde durur. Kalça kayması da oynar: yaya 1–1,4 m geriye ya da öne savrulur. Ayağa kalkan yaya `p.down`'ın son 0,9 saniyesinde klibi geri oynatır.
 
-Aktarım ölçüldü: oyuncunun `Idle 3` klibi başka tiplere aktarılıp tipin kendi klibiyle kıyaslandığında ortalama sapma amca 3,3°, çocuk 3,6°, polis 2,4°, teyze 8,2° (teyzede en çok 37°).
+Dönüştürme:
+
+```powershell
+& "C:\Program Files\Blender Foundation\Blender 3.3\blender.exe" -b -P tools/blender/ortak_klip.py -- <fbx klasörü> assets/karakterler/klipler.json
+```
+
+`ortak_klip.py` şunları yapar:
+- Varsayılan eşlemeyi (yukarıdaki tablo) kullanır; başka dosya için `ad=dosya` verilir.
+- Parmaklar dışındaki 22 kemiğin her karedeki model uzayı dönmesini yazar.
+- Baştaki durgun bekleyişi ve sondaki yatışı kırpar.
+
+Aktarım `aktar()` ile şöyle işler:
+- Kemikler `mixamorig:` öneki atılarak adla eşlenir.
+- Her kemiğe kaynağın dinlenmeye göre model uzayındaki dönme farkı uygulanır: W_hedef = W_kaynak(t) · W0_kaynak⁻¹ · W0_hedef.
+- Bu yüzden iki iskeletin kemik eksenlerinin farklı olması sorun değil; ikisi de T duruşunda olmalı.
+- Kalça yüksekliği ve kayması, kalça dinlenme yüksekliği oranıyla ölçeklenir.
+
+Aynı betik Meshy `animate_model` GLB'lerini de okur.
+
+`klipler.json` yoksa (`ORTAK_VAR=false`) `olum` ve `dusme` prosedüreldir: `yigilma()` bunları bekleme duruşundan kurar. Öteki üç klip o zaman bu ikisine düşer.
+
+### Oyuncunun tüfekli hareketi
+
+Oyuncunun elinde M16 ya da keskin nişancı tüfeği varken üç klip daha oynar:
+
+| Oyundaki klip | Mixamo klibi |
+|---|---|
+| `durT` | Rifle Idle |
+| `yuruT` | Rifle Walk |
+| `kosT` | Rifle Run |
+
+Bu klipler yalnız `oyuncu` modeline aktarılır. Seçimi `karakterler.js` içindeki `tufekli()` yapar. Kollar yine `silahlar.js` IK'sıyla silaha uzanır; klip gövdeyi ve bacakları verir. Meshy koşusunda gövde geriye yaslanıp tüfek yüksekte kalıyordu.
+
+Döngü kliplerinde (Mixamo "In Place") adım boyu, yere basan ayağın kalçaya göre geriye kayma hızından ölçülür (`ortak_klip.py`):
+- Rifle Walk: 1,54 m, 1,18 m/sn
+- Rifle Run: 2,89 m, 4,34 m/sn
+
+Bu değerler X Bot boyundadır; oyunda kalça oranıyla ölçeklenir. Yürüme temposu alınan yola bağlı olduğu için ayak kaymaz.
+
+Yayalar için Standard Walk/Run ve Breathing Idle da denendi. Her tipin kendi iskeletinde üretilen Meshy klipleriyle yan yana çizildiğinde belirgin bir üstünlükleri yoktu. Aktarım payı da taşıdıkları için (teyzede daha çok) bağlanmadı. İstenirse aynı betikle `dur=`, `yuru=`, `kos=` eşlemesiyle dönüştürülebilir.
+
+Aktarımın doğruluğu (eski yerel fark yöntemiyle, Meshy iskeletleri arasında) ölçüldü: oyuncunun `Idle 3` klibi başka tiplere aktarılıp tipin kendi klibiyle kıyaslandığında ortalama sapma amca 3,3°, çocuk 3,6°, polis 2,4°, teyze 8,2° (teyzede en çok 37°).
 
 ## Kredi
 
@@ -112,7 +156,7 @@ Aktarım ölçüldü: oyuncunun `Idle 3` klibi başka tiplere aktarılıp tipin 
 ## Bilinen sınırlar
 
 - **Saldırı ve vurulma kliplerinde** kemik animasyonu yok; kavga eski sistemle sürer.
-- **Düşme ve ölüm** klipleri Meshy klibi gelene dek prosedürel (yukarıya bak).
+- **Düşme ve ölüm** klipleri tek X Bot iskeletinden aktarıldığı için uzuvlar bazen zemine biraz girer ya da havada kalır; yerde yatış zemin eğimini izlemez.
 - **Performans:** 150 m içinde ~143 iskeletli insan masaüstünde bir karede ~4,6 ms çizim tutuyor (310 bin üçgen, gölge dahil). Telefonda ölçülmedi.
 - **2D görünüm** prosedürel kalır (`drawPed`).
 - **Dövüş ekranında** bu tiplerin salon oyunu tarzı 2D sprite'ları kullanılır (`docs/dovus.md`).

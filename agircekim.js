@@ -117,7 +117,7 @@ function mermiKam(M){const cam=R3.camera,p=M.p;
  if(Math.abs(cam.fov-40)>0.1){cam.fov=40;cam.updateProjectionMatrix();}return[p.x,p.y];}
 
 // ------------------------------------------------------------ mermi kamerası (keskin nişancı)
-const UC_KAM=1.6,DUS_SURE=2.3;   // kamera hedefe kaç metre kala durur; vuruştan sonra yığılma sahnesi (gerçek sn)
+const UC_KAM=1.6,DUS_SURE=3;   // kamera hedefe kaç metre kala durur; vuruştan sonra yığılma sahnesi (gerçek sn)
 let mermi3=null;
 function mermiMesh(){if(mermi3)return mermi3;const g=new THREE.Group();
  const gov=new THREE.Mesh(new THREE.CylinderGeometry(0.0085,0.0085,0.05,10).rotateZ(-Math.PI/2),new THREE.MeshLambertMaterial({color:0xb08a3a,emissive:0x2a1c06}));g.add(gov);
@@ -133,7 +133,7 @@ function basNoktasi(p){const o=R3&&R3.peds&&R3.peds.get(p),K=o&&o.userData.kr;
 function hedefNoktasi(M){const p=M.p;return[p.x+M.ox,p.y+M.oy,hAt(p.x,p.y)+M.h];}
 // silahlar.js atesEt çağırır: sahne başladıysa true (vuruş mermi varınca işler)
 function mermi(h,n,a){const p=h.ped;if(!p||!V3()||!R3||!R3.scene||isTouch||sinemada()||A.kafa||A.mermi||A.mermiCool>0||MODE!=='world')return false;
- const d=Math.hypot(h.x-n[0],h.y-n[2],h.z-n[1]);if(d<6)return false;
+ const d=Math.hypot(h.x-n[0],h.y-n[2],(h.z!=null?h.z:n[1])-n[1]);if(!(d>=6))return false;
  let taraf=Math.random()<0.5?1:-1;const b=Math.atan2(p.y-player.y,p.x-player.x);
  for(const s of[taraf,-taraf]){const ang=b+s*(Math.PI/2+0.35);if(walk(p.x+Math.cos(ang)*2.4,p.y+Math.sin(ang)*2.4)){taraf=s;break;}}
  A.zk=Math.min(A.zk,0.08);A.mermi={p,a,ox:h.x-p.x,oy:h.y-p.y,h:h.boy,kafa:!!h.kafa,bas:n.slice(),d,ucus:clamp(0.75+d/110,0.8,1.7),faz:0,t:0,taraf,b};

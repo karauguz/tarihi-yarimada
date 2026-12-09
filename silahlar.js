@@ -90,8 +90,8 @@ function aracHasar(c,v){if(!c||c.wreck||!(v>0))return;const once=c.hp;c.hp=Math.
  else if(c.hp<=0&&c.ai)c.ai.v=0;}
 function ses(D,d){const k=Math.max(0.05,1-d/140);noise(D.ses[0],D.ses[1]*k);tone([D.ses[2]],0.08,'sawtooth',0.05*k);}
 function namlu(x,y,a,uzun){const g=hAt(x,y)+(x===player.x&&y===player.y&&player.jz>0?player.jz:0),u=uzun===2?1.42:uzun?0.95:0.6;return[x+Math.cos(a)*u-Math.sin(a)*0.18,g+1.38,y+Math.sin(a)*u+Math.cos(a)*0.18];}
-function atesEt(){const D=TUR[S.elde],w=state.silah[S.elde];
- if(S.cool>0||S.dol>0)return;
+function atesEt(){const D=TUR[S.elde],w=state.silah&&state.silah[S.elde];
+ if(!D||!w||S.cool>0||S.dol>0)return;
  w.s=D.sarjor;
  if(D.firlat||D.roket){S.cool=D.aralik;if(D.firlat)bombaAt();else roketAt();
   if(S.sucT<=0){S.sucT=25;crime(1,D.firlat?'Sokakta bomba attın!':'Sokakta roket attın!',true);}dom();return;}
@@ -166,7 +166,7 @@ function patla(x,y,z,sahip){const g=hAt(x,y);PATLA.push({x,y,z:Math.max(z,g+0.4)
 function panik(p,x,y){if(p.keep||p.quest||p.story)return;if(p.seyir){p.seyir.o.n--;p.seyir=null;}p.yol=p.hedef=null;p.flee=R(5,9);p.a=Math.atan2(p.y-y,p.x-x)+R(-0.5,0.5);}
 
 // ---------------------------------------------------------------- isabet, ölüm, düşen silah
-function vur(p,hasar,kim,a){if(p.olu||p.cocuk)return;p.hp=can(p)-hasar;kan(p.x,p.y,hAt(p.x,p.y)+1.1,a,6);
+function vur(p,hasar,kim,a){if(p.olu||p.cocuk)return;p.hp=can(p)-hasar;if(a!=null)p.vurA=a;kan(p.x,p.y,hAt(p.x,p.y)+1.1,a,6);
  // vurulan bir daha kalkmaz: yara ne olursa olsun yere yığılır ve orada kalır
  oldur(p,kim);}
 function oldur(p,kim){if(p.olu||p.cocuk)return;p.olu=1;p.hp=0;p.down=1e9;p.cesetT=80;p.flee=0;p.angry=0;p.yol=p.hedef=null;
