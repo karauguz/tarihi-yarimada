@@ -145,6 +145,8 @@ Dokunmatik ekranlarda ekran düğmeleri otomatik çıkar. Silah varken **SİLAH*
 
 **Zemin malzemeleri** (`zemin.js`): zemin döşemesinin tuvali (metre başına 4 piksel) renk haritası olarak kalır; üstüne altı gerçek malzeme dokusu bindirilir: asfalt, kilit taşı kaldırım, Arnavut kaldırımı, çim, meydan taşı ve beton. Her döşeme için metre başına 2 piksellik iki ağırlık haritası hangi noktada hangi malzemenin olduğunu söyler. Shader dokuyu dünya koordinatıyla tekrarlar, ışık-gölgesini ve kısmen kendi rengini katar; uzakta doku söner (masaüstünde 150 m, mobilde 75 m). Dokular Higgsfield'da (GPT Image 2.6) üretilip `tools/zemin/dikissiz.ps1` ile dikişsiz hale getirildi ve 512 piksele indirildi (`assets/zemin/`).
 
+**Ağaçlar** (`agaclar.js`): eski düz renkli top ağaçların yerine İstanbul türleri geldi: çınar, ıhlamur, at kestanesi, erguvan, fıstık çamı ve servi; çalılar şimşir. Tür bağlamdan seçilir: mezarlıkta servi; cami çevresinde çınar ve servi; sokakta çınar, ıhlamur ve kestane (döşeli zeminde dibine dökme demir ağaç ızgarası); parkta hepsi, kıyıya yakın parklarda fıstık çamı ağırlıklı. Modeller `tools/blender/agaclar.py` ile Blender'da yakın (400–690 üçgen) ve uzak (~30 üçgen) iki ayrıntı düzeyinde kurulur ve tek bir Higgsfield atlasını (`assets/agaclar.jpg`: yaprak, kabuk, ızgara) paylaşır. Atlas hücreleri dikişsizdir; shader yaprağı hücre içinde 5 kez tekrarlar. Her tür ve ayrıntı düzeyi tek InstancedMesh'tir. Yakın model 110 m'ye (mobilde 60 m), uzak model 560 m'ye (mobilde 320 m) kadar çizilir. Taçlar rüzgârda hafifçe salınır.
+
 **Şehir görünümü:** binaların kat yüksekliği 3,1 m'lik katlara oturtulur ve OSM'nin birkaç değerde toplanan yüksekliklerine kat payı verilir. Cephelerde çerçeveli ve denizlikli pencereler, ana caddelerde zemin katta dükkân vitrini ve tabela bandı (gece yanar), çatı kenarında korniş, bazı binalarda cumba ve çekme kat, düz çatılarda su deposu, güneş paneli, çanak anten ve merdiven kulesi, kiremit çatılarda baca var. Zeminde asfalt dokusu, bordür taşı ve döşeme taşlı kaldırım, ana yollarda kenar çizgisi, yaya yollarında parke taşı, çimde lekeli doku, denizde dalga. Ağaçların tacı birkaç pürüzlü kümeden oluşur; parklarda çalılar var. Harita ve mini harita yüksek çözünürlüklüdür: ana yollar sarı, ara sokaklar beyaz, bina blokları ve kıyı halesi görünür.
 
 **Suça sürüklenen çocuk:** ara sıra (geceleri ve riskli semtlerde daha sık) eşofmanlı bir çocuk yanına gelip bıçak çeker ve para ister. Ekranda istediği tutar ve geri sayım çıkar: <kbd>E</kbd> ile verirsen gider; 7 saniye beklersen bıçaklar (18 can) ve istediğinin 1,5 katını alıp kaçar; silah çekersen ya da <kbd>F</kbd>'ye basarsan korkup kaçar. Çocuk vurulamaz, öldürülemez: mermi içinden geçer, araba yalnız yere düşürür. Bu bilinçli bir tasarım kararı.
@@ -178,6 +180,8 @@ Dokunmatik ekranlarda ekran düğmeleri otomatik çıkar. Silah varken **SİLAH*
 | `assets/donati.json`, `assets/donati.jpg` | Donatı modelleri (`tools/blender/donati.py` ile Blender'da) ve ortak doku atlası (Higgsfield · GPT Image 2.6) |
 | `zemin.js` | Zemin malzemeleri: döşeme başına ağırlık haritası, dünya koordinatıyla tekrarlanan dokular (shader), uzakta sönme |
 | `assets/zemin/` | Zemin dokuları (asfalt, kilit, arnavut, cim, tas, beton): Higgsfield → `tools/zemin/dikissiz.ps1` |
+| `agaclar.js` | İstanbul ağaçları: türü bağlamdan seçme, iki ayrıntı düzeyi, tür başına tek InstancedMesh, rüzgâr |
+| `assets/agaclar.json`, `assets/agaclar.jpg` | Ağaç modelleri (`tools/blender/agaclar.py`) ve ortak doku atlası (Higgsfield → `tools/zemin/dikissiz.ps1 -Izgara 4`) |
 | `assets/levhalar.json` | Levha ve direk modelleri — `tools/blender/levhalar.py` ile Blender'da üretilir |
 | `assets/araclar/` | Araç modelleri (`<ad>.json`) ve dokuları (`<ad>.jpg`): Higgsfield referans karesi → Meshy (doğrudan) image-to-3D → `tools/blender/araclar.py`; İETT otobüsü dahil; jant atlası `jant.jpg`: Higgsfield'da 3×3 jant sayfası → `tools/araclar/jant_kes.ps1` (tekerlekler koddan, tam yuvarlak) |
 | `assets/karakterler/` | Karakter modelleri (`<ad>.json`: mesh, deri ağırlıkları, kemikler, klipler) ve dokuları: Higgsfield'da üç açıdan T duruşu → Meshy multi-image + rig → `tools/blender/karakterler.py` |
@@ -204,7 +208,7 @@ Blender 3.3+ ile arayüzsüz:
 blender -b -P tools/blender/levhalar.py -- assets/levhalar.json
 ```
 
-Sokak donatısı için aynı yol: `blender -b -P tools/blender/donati.py -- assets/donati.json`.
+Sokak donatısı için aynı yol: `blender -b -P tools/blender/donati.py -- assets/donati.json`; ağaçlar için `blender -b -P tools/blender/agaclar.py -- assets/agaclar.json`.
 
 Yeni levha türü eklemenin adımları `.claude/skills/levha-blender/SKILL.md` içinde.
 
