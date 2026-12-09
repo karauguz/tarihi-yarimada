@@ -21,7 +21,7 @@ function b64(s,T){const b=atob(s),u=new Uint8Array(b.length);for(let i=0;i<b.len
 // Blender'daki yarıçaplar (YARICAP) gerçek lastikten küçük kalmış: lastiğin dış halkası gövdede durup yeni tekerleğin
 // arkasında ikinci bir lastik gibi görünüyordu. TEKER_K gerçek lastiğe oranı (yandan halkalarla bakılıp seçildi);
 // tekerleğin alt noktası yerde kalır, merkezi yükselir. O silindirin içindeki eski lastik üçgenleri gövdeden silinir.
-const TEKER_K={murat:1.26,sahin:1.15,kartal:1.15,anadol:1.15,toros:1.15,stc:1.12,egea:1.12,polis:1.05,tokk:1.12,doblu:1.15,tranzit:1.15,otobus:1.15};
+const TEKER_K={murat:1.26,sahin:1.15,kartal:1.15,anadol:1.15,toros:1.15,stc:1.12,egea:1.12,polis:1.05,tokk:1.12,doblu:1.15,tranzit:1.15,otobus:1.15,merso:0.97,bemve:0.88,avdi:1.08,porsa:0.93};
 function geo(ad){if(GEO[ad])return GEO[ad];const m=MOD[ad];if(!m.teker&&!m.on)return GEO[ad]={govde:parca(m),teker:[]};
  const k=TEKER_K[ad]||1.12;
  const teker=(m.teker||[]).map(t=>{const p=b64(t.p,Int16Array),s=Math.sign(t.z)||1;let dis=0;
@@ -66,8 +66,10 @@ function malzeme(ad,col){const k=ad+':'+col.join(',');if(MAT[k])return MAT[k];
 // Jant yüzü assets/araclar/jant.jpg'den (Higgsfield, 3×3 jant sayfası; her hücrede hücreyi tam dolduran daire) dairesel
 // UV ile kaplanır: CircleGeometry'nin UV'si zaten dairenin kendisi, yalnız hücreye kaydırılır.
 // JANT: model → hücre (soldan sağa, yukarıdan aşağı 0-8).
-const JANT={murat:0,sahin:1,kartal:1,anadol:2,toros:3,stc:4,egea:5,polis:5,tokk:6,doblu:7,tranzit:8,otobus:8};
+const JANT={murat:0,sahin:1,kartal:1,anadol:2,toros:3,stc:4,egea:5,polis:5,tokk:6,doblu:7,tranzit:8,otobus:8,merso:1,bemve:6,avdi:5,porsa:5};
 const LASTIK_IC=0.66; // jantın lastiğe oranı (yarıçap)
+// alçak profilli lastikli modern arabalarda jant büyük: model başına oran
+const JANT_IC={bemve:0.74,avdi:0.72,porsa:0.74};
 let JDOKU=null,LDOKU=null;
 function jantDoku(){if(!JDOKU){JDOKU=new THREE.TextureLoader().load(U+'araclar/jant.jpg');JDOKU.anisotropy=4;}return JDOKU;}
 // lastik dokusu: u çevre boyunca (40 diş), v profil boyunca (yanak → sırt → yanak). Dişler dönüşü gösterir.
@@ -79,8 +81,8 @@ function lastikDoku(){if(LDOKU)return LDOKU;const c=document.createElement('canv
  LDOKU=new THREE.CanvasTexture(c);LDOKU.wrapS=THREE.RepeatWrapping;LDOKU.anisotropy=4;return LDOKU;}
 const TG={};
 // R yarıçap, W genişlik (metre). Ekseni z, merkezi orijinde; dış yüz +z (sol tekerlek grubu y'de 180° döndürülür).
-function tekerGeo(R,W,hucre){const k=(R*100|0)+':'+(W*100|0)+':'+hucre;if(TG[k])return TG[k];
- const ri=R*LASTIK_IC,o=Math.min(R*0.16,W*0.32),P=[],V=THREE.Vector2;
+function tekerGeo(R,W,hucre,ic=LASTIK_IC){const k=(R*100|0)+':'+(W*100|0)+':'+hucre+':'+ic;if(TG[k])return TG[k];
+ const ri=R*ic,o=Math.min(R*0.16,W*0.32),P=[],V=THREE.Vector2;
  P.push(new V(ri,-W/2+0.004));
  for(let i=0;i<=6;i++){const a=-Math.PI/2+Math.PI/2*i/6;P.push(new V(R-o+o*Math.cos(a),-W/2+o+o*Math.sin(a)));}
  for(let i=0;i<=6;i++){const a=Math.PI/2*i/6;P.push(new V(R-o+o*Math.cos(a),W/2-o+o*Math.sin(a)));}
@@ -119,7 +121,7 @@ function kur(c){const m=c.m;if(!m.mesh)return null;const A=MOD[m.mesh],ek=EKLER[
  for(const t of GG.teker){R=t.r*sy;const W=Math.max(0.17,Math.min(R*0.62,0.3)),dis=(Math.abs(t.z)+t.dis)*sz-0.01;
   const pv=new THREE.Group();pv.position.set(t.x*sx,t.y*sy,t.s*(dis-W/2));
   const yon=new THREE.Group();if(t.s<0)yon.rotation.y=Math.PI;pv.add(yon); // dış yüz dışarı baksın
-  const w=new THREE.Group(),G4=tekerGeo(R,W,JANT[m.mesh]??5);
+  const w=new THREE.Group(),G4=tekerGeo(R,W,JANT[m.mesh]??5,JANT_IC[m.mesh]??LASTIK_IC);
   for(const[gg,mm]of[[G4.lastik,TMm.l],[G4.yuz,TMm.j],[G4.canak,TMm.c],[G4.arka,TMm.c]]){const o=new THREE.Mesh(gg,mm);o.castShadow=gg===G4.lastik;w.add(o);}
   yon.add(w);grp.add(pv);don.push([w,t.s]);if(t.x>0)grp.userData.wheels.push(pv);
   grp.userData.tekerler.push({pv,x:pv.position.x,y:pv.position.y,z:pv.position.z,R});}
