@@ -69,6 +69,8 @@ Oyun yayında: <https://karauguz.github.io/tarihi-yarimada/>
 
 Bu sistemler `mmo.js`'dedir ve çevrimdışı da çalışır; ilerleme kayda (`state.rpg`) yazılır.
 
+**Envanter (I):** Knight Online tarzı pencere. Solda karakter silüeti ve çevresinde Takı, Üst, Eller, Silah, Ayak yuvaları, altında yelek çubuğu, silah kemeri ve statlar; sağda 6×4 çanta. Eşyayı çantadan yuvaya sürükleyince kuşanılır (dolu yuvadakiyle yer değiştirir), yuvadan çantaya sürükleyince çıkar, çanta içinde sürükleyince yer değiştirir. Çift tık varsayılan işi yapar (kuşan, ye, çıkar); tek tık altta ayrıntıyı ve kuşanılana göre farkı gösterir. Masaüstünde fare üstüne gelince bilgi balonu çıkar. Dokunmatikte HUD'daki SV rozetine dokun. Duraklatma menüsündeki KARAKTER sekmesi de durur.
+
 ## Kontroller
 
 | Tuş | İş |
@@ -84,7 +86,7 @@ Bu sistemler `mmo.js`'dedir ve çevrimdışı da çalışır; ilerleme kayda (`s
 | F | dururken kavga, yürürken / koşarken yumruk; helikopterde ağır makineli |
 | Sol tık | silahsızken yumruk; silah eldeyken ateş |
 | T | görev (taksi, kurye, polis, otobüs) |
-| I | karakter: seviye, stat puanı, eşyalar, itibar |
+| I | envanter: karakter yuvaları, 24 gözlü çanta, silah kemeri, statlar (sürükle-bırak ile kuşan; I ya da Esc kapatır) |
 | G | çantadaki yiyecekle can doldur |
 | O | sohbet (Google ile giriş yapınca) |
 | Fare | 3D'de kamera fareyi izler: oyuna girince imleç kilitlenir, fareyi kaydırdıkça bakış döner, W baktığın yöne yürütür. Araçta serbest bakış, fare durunca kamera arkaya döner |
@@ -169,6 +171,7 @@ Dokunmatik ekranlarda ekran düğmeleri otomatik çıkar. Silah varken **SİLAH*
 |---|---|
 | `index.html` | Oyunun kendisi (HTML + CSS + JS) |
 | `mmo.js` | Seviye, stat, eşya, tehlikeli semtler, çeteler, itibar, Kapalıçarşı, dünya bossu, günlük görevler, semt hâkimiyeti |
+| `envanter.js` | I ile açılan Knight Online tarzı envanter penceresi (yalnız arayüz; veri `mmo.js`'teki `state.rpg`) |
 | `mobil.js` | Telefon düzeni: sağ altta duruma göre beliren düğmeler, üstte simge çubuğu, sırayla tek bildirim, ilk seferde joystick ipucu, tam ekran + yatay |
 | `online.js` | Çevrimiçi kısım: Google ile giriş, bulut kaydı, oyuncular, sohbet, oyuncu pazarı, boss canı (Supabase) |
 | `arayuz.js` | Arayüz kiti "gece dolmuşu": yüzen HUD, nazar halkalı mini harita, kamyon yazısı başlıklar, İŞ TAMAM / ENSELENDİN afişleri, sahneli başlık ekranı (bkz. `docs/arayuz-kiti.md`) |
