@@ -13,9 +13,9 @@ test.beforeAll(async ({ browser }) => {
   page.on('console', m => { if (m.type() === 'error' && !YOKSAY.some(r => r.test(m.text()))) hatalar.push('console: ' + m.text()); });
   page.on('dialog', d => d.dismiss());
   await page.goto('/?yaris=deneme');
-  await page.waitForFunction(() => typeof MODE !== 'undefined' && MODE === 'title', null, { timeout: 90000 });
+  await page.waitForFunction(() => typeof MODE !== 'undefined' && MODE === 'title', null, { timeout: 240000 });
   await page.evaluate(() => { Storage.prototype.setItem = function () {}; startGame(); if (window.FARE) FARE.kilit = () => true; });
-  await page.waitForFunction(() => MODE === 'world' && window.YARIS && YARIS.Y.hazir, null, { timeout: 90000 });
+  await page.waitForFunction(() => MODE === 'world' && window.YARIS && YARIS.Y.hazir, null, { timeout: 240000 });
   // başsız tarayıcıda yazılımla çizilen bir kare ~2 sn sürer ve zamanlayıcıları aç bırakır: çizim döngüsü durur, oyunu test ilerletir
   await page.evaluate(() => { window.requestAnimationFrame = () => 0; });
 });
@@ -23,11 +23,12 @@ test.afterAll(async () => { await page.close(); });
 test.beforeEach(() => { hatalar = []; });
 test.afterEach(() => { expect(hatalar, 'sayfada JavaScript hatası olmamalı').toEqual([]); });
 
-// koşul sağlanana dek oyunu gerçek zamanla ilerletir
+// koşul sağlanana dek oyunu gerçek zamanla ilerletir; süre sınırı yavaş CI makinesi için SURE_K katı (koşul sağlanınca hemen döner)
+const SURE_K = 4;
 const bekleOyun = (kosul, sn) => page.evaluate(([kosul, sn]) => new Promise((ok, red) => {
   const f = new Function('return (' + kosul + ')'), t0 = Date.now();
   const i = setInterval(() => { update(0.033); if (f()) { clearInterval(i); ok(true); } else if (Date.now() - t0 > sn * 1000) { clearInterval(i); red(new Error("zaman aşımı: " + kosul + " · " + JSON.stringify({ d: YARIS.Y.durum, y: YARIS.Y.yaris, den: YARIS.arka.yr, t: Date.now() - t0 }))); } }, 33);
-}), [kosul, sn]);
+}), [kosul, sn * SURE_K]);
 
 test('iki parkur yol ağı üzerinde kurulur', async () => {
   const p = await page.evaluate(() => YARIS.PARKURLAR.map(p => ({ id: p.id, len: p.P && p.P.len, iz: p.izgara && p.izgara.length, bar: p.bariyer && p.bariyer.length })));
