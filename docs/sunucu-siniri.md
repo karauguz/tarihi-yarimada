@@ -10,7 +10,7 @@ Migration'lar: `supabase/migrations/20261208170000_semt_hakimiyet.sql` (açık 5
 |---|---|---|
 | Tarayıcı (`state`) | hikâye, keşif, görevler, araçlar, motorlar, cep parası (`state.money`), XP, stat puanları, esnaftan alınan ve çevrimdışı düşen eşyalar | Kişisel ilerleme. Kimseye zarar vermez. |
 | Sunucu, hız sınırıyla | profil seviyesi ve itibar (başkalarına görünen etiket, sıralama) | Tam doğrulama için XP'nin de sunucuda olması gerekir. Şimdilik makul bir sınır yeter. |
-| Sunucu, tam yetkili | pazara konabilen eşyalar, kasa parası, ilanlar, satışlar, boss canı ve ödülü, semt sahipliği | Oyuncular arası değer taşır. İstemciye güvenilemez. |
+| Sunucu, tam yetkili | pazara konabilen eşyalar, kasa parası, ilanlar, satışlar, boss canı ve ödülü, semt sahipliği, yarış süreleri ve sıralaması (kronometre sunucu saatidir; kontrol noktaları sırayla ve en az hızla doğrulanır) | Oyuncular arası değer taşır. İstemciye güvenilemez. |
 
 ## Kapatılan ve kalan açıklar (commit `9d4a40f` itibarıyla durum)
 

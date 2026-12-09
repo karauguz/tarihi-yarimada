@@ -24,7 +24,7 @@ Konuşmalarda <kbd>E</kbd> / <kbd>Enter</kbd> / <kbd>Space</kbd> ya da dokunma i
 
 ## Kovalamaca müziği
 
-Polis peşine düştüğünde (en az 1 yıldız) şarkı baştan çalar ve polis sirenleri susar; polis izini kaybedince şarkı kısılarak durur. Önce `index.html`'in yanındaki `CHASE_SONG` dosyasına bakılır; bulunamazsa şarkı YouTube'un resmî oynatıcısıyla (`CHASE_YT` video kimliği) çalar ve oynatıcı kovalamaca boyunca sol altta görünür. YouTube için internet gerekir. Telifli müzik dosyalarını depoya eklemeyin.
+Polis peşine düştüğünde (en az 1 yıldız) şarkı baştan çalar ve polis sirenleri susar. Polis seni 8 saniye görmezse şarkı kısılarak durur ve oynatıcı kapanır (yıldızlar daha sonra düşse de); 45 saniye içinde yeniden görülürsen şarkı kaldığı yerden sürer. Oynatıcının köşesindeki ✕ şarkıyı o kovalamaca bitene kadar kapatır; menü açıkken oynatıcı gizlenir. Önce `index.html`'in yanındaki `CHASE_SONG` dosyasına bakılır; bulunamazsa şarkı YouTube'un resmî oynatıcısıyla (`CHASE_YT` video kimliği) çalar ve oynatıcı kovalamaca boyunca sol altta görünür. YouTube için internet gerekir. Telifli müzik dosyalarını depoya eklemeyin.
 
 ## Çevrimiçi: Google ile giriş ve bulut kaydı
 
@@ -53,6 +53,41 @@ Oyun yayında: <https://karauguz.github.io/tarihi-yarimada/>
 - **Tehlikeli semtler:** Sultanahmet, Eminönü, Sirkeci, Beyazıt, Süleymaniye, Cankurtaran güvenlidir. Kumkapı, Laleli, Galata gibi semtler düşük; Fener, Balat, Fatih, Samatya orta; Kasımpaşa, Yedikule, Topkapı, Edirnekapı yüksek risklidir. Gece riskli semtler bir kademe sertleşir. Her semtin çetesi var (ör. "Balat Kartalları"); yaklaşınca saldırırlar. Yenilen üye para, deneyim ve eşya bırakır.
 - **İtibar:** masumlara saldırmak, araç gasbetmek, yaya ezmek, polise el kaldırmak itibarı düşürür; işler ve çete temizliği yükseltir. Kötü şöhrette polis daha çabuk gelir ve izini geç kaybeder, çarşı pahalılaşır; "azılı" olunca halk kaçar. Suç işlemedikçe kötü şöhret yavaşça unutulur.
 
+## Sokak ekonomisi: sıfırdan başla
+
+Yeni karakter **₺0 ile ve silahsız** başlar (`state.eko = 2`). Bu kuraldan önce açılmış kayıtlar olduğu gibi kalır (`state.eko = 1`). Para sokakta kazanılır (`sokak.js`):
+
+- **🎣 Balık:** Galata Köprüsü'ndeki olta halkasında **T** ile oltayı at. "VURUYOR!" çıkınca 1 saniye içinde yeniden **T**'ye bas. Hamsi ₺4, istavrit ₺6, mezgit ₺10, lüfer ₺25, levrek ₺45. Sermaye istemez. Balığı Eminönü'ndeki balık-ekmek teknesine ya da 1,5 katı fiyata Kumkapı balıkçılarına sat; halkaya girince kendiliğinden satılır.
+- **💧 Su:** Tahtakale toptancıdan 12'lik koli ₺18. Sokakta **T** ile bağır, 7 m içindeki yayalar alır (tanesi ₺5, bir bağırışta en çok 3). Öğleden sonra (11–18) daha çok gider.
+- **🥯 Simit:** Hocapaşa fırınından 10'luk tabla ₺35, tanesi ₺8. Sabah (06–11) daha çok gider.
+- **👜 Kapkaç:** masaüstünde **K**, dokunmatikte yayanın dibinde GÖREV'e iki kez. Arkadan yaklaşınca tutma şansı artar. Suçtur: tanık polis varsa yıldız gelir, itibar her durumda düşer.
+
+Taşınan mal HUD'da çip olarak görünür.
+
+### Semt pazarları (`pazar.js`)
+
+Her gün, **gerçek haftanın gününe göre** (Türkiye saati) yarımadada bir semtte pazar kurulur. Haritada 🧺 PAZAR olarak görünür; çevrimiçi herkes aynı günün pazarını görür.
+
+| Gün | Pazar |
+|---|---|
+| Pazartesi | Kocamustafapaşa |
+| Salı | Langa |
+| Çarşamba | Fatih Çarşamba Pazarı |
+| Perşembe | Vefa |
+| Cuma | Karagümrük |
+| Cumartesi | Balat |
+| Pazar | Kadırga |
+
+Çarşamba Pazarı gerçektir; öteki günlerin semtleri oyun için seçilmiştir. Her pazarda 8 tezgâh vardır, tezgâha yaklaşıp **T**'ye basınca alışveriş ekranı açılır:
+
+- **Manav:** elma, peynir ekmek, su böreği, simit, çay (can doldurur).
+- **Giyimci, Ayakkabıcı, Tuhafiye, Hırdavatçı:** üst, ayak, takı ve eldiven, sopa ve muşta gibi eşyalar. Kapalıçarşı'dan ucuzdur. Malı o gün herkes için aynıdır ve alınan mal o gün için tükenir.
+- **Eskici:** çantadaki kuşanılabilir eşyaları satın alır.
+- **Tezgâh altı:** tabanca ₺900, M16 ₺3.200, 2 el bombası ₺500, RPG ₺6.000, yelek ₺350. 45 m içinde polis varsa satıcı mal göstermez. Her alışveriş itibarı biraz düşürür.
+- **Kiralık tezgâh (₺20/gün):** balık, su, simit ve çantadaki eşyaları koyarsın. Tezgâhına 30 m içinde dolaştıkça müşteriler 5–10 sn'de bir alır. Tezgâh fiyatı sokaktan iyidir (su ₺6, simit ₺10, balık 1,3 katı). Gün bitince kalan mal sana döner.
+
+Test için adrese `?pazargun=3` gibi bir gün (0 Pazar … 6 Cumartesi) eklenebilir. Şimdilik kiralık tezgâhı yalnız oyun içi müşteriler görür; başka oyuncuların görmesi sunucuda yeni bir tablo ister.
+
 ## Kapalıçarşı, dünya bossu ve günlük görevler
 
 - **Kapalıçarşı** (haritada 🛍 ÇARŞI): yaya olarak halkaya girince açılır. **Esnaf** sekmesinde çay, simit, lokum ve her saat değişen dört eşya satılır. Fiyatlar saatten saate dalgalanır: bir saat kuyumcular coşkulu, terziler durgun olabilir. **Sat** sekmesinde çantandaki eşyayı esnafa hemen satarsın. Google ile girdiysen aynı sekmeden **pazara koyarsın**; **Oyuncu Pazarı**'nda diğer oyuncuların ilanlarını alırsın. Pazarda yalnız **hesap eşyaları** (girişliyken çeteden, reisten ve bosstan düşenler; zarı sunucu atar) alınıp satılır ve alışveriş **kasa** ile yapılır: kasaya para hesap eşyasını esnafa satınca ve pazardaki satışlarından (%5 vergi) girer, cepten yatırılamaz, istediğinde cebe çekilir. Esnaftan alınan ve çevrimdışı düşen eşyalar bağlıdır, pazara konamaz. Neyin sunucuda doğrulandığı: `docs/sunucu-siniri.md`.
@@ -69,6 +104,18 @@ Oyun yayında: <https://karauguz.github.io/tarihi-yarimada/>
 
 Bu sistemler `mmo.js`'dedir ve çevrimdışı da çalışır; ilerleme kayda (`state.rpg`) yazılır.
 
+**Envanter (I):** Knight Online tarzı pencere. Solda karakter silüeti ve çevresinde Takı, Üst, Eller, Silah, Ayak yuvaları, altında yelek çubuğu, silah kemeri ve statlar; sağda 6×4 çanta. Eşyayı çantadan yuvaya sürükleyince kuşanılır (dolu yuvadakiyle yer değiştirir), yuvadan çantaya sürükleyince çıkar, çanta içinde sürükleyince yer değiştirir. Çift tık varsayılan işi yapar (kuşan, ye, çıkar); tek tık altta ayrıntıyı ve kuşanılana göre farkı gösterir. Masaüstünde fare üstüne gelince bilgi balonu çıkar. Dokunmatikte HUD'daki SV rozetine dokun. Duraklatma menüsündeki KARAKTER sekmesi de durur.
+
+## Sokak yarışı
+
+- **Parkurlar:** **Sahil Yolu** (Kennedy Caddesi, Ahırkapı → Yenikapı, 2,2 km) ve **Haliç** (Eminönü → Unkapanı → Balat, 2 km). Haritada 🏁 ile görünür. Menüdeki **YARIŞ** sekmesi ızgarayı işaretler, rekorları gösterir.
+- **Katılmak:** Google ile giriş yap, arabayla başlangıç kapısının arkasındaki ızgaraya gel ve dur. İkinci oyuncu gelince sunucu kalkışı 12 sn sonraya kurar (en çok 8 kişi). Son 9 sn'de herkes ızgara yerine dizilir; üç nazar ışığı sırayla kırmızı yanar, yeşilde **BAS GAZA!**
+- **Parkur kapanır:** kalkış kurulduğundan yarış bitene dek trafik parkura girmez, yayalar yola inmez, yan sokaklara bariyer dizilir. Yarışmayan oyuncu kalkışa 3 sn kala yoldan dışarı itilir.
+- **Yarış:** üstte sıra, süre, rakip farkı ve sıradaki kontrol noktasının yönü; solda sıralama. Kontrol noktaları sırayla geçilmeli. Arabadan 8 sn'den uzun inen ya da parkurdan uzaklaşan DNF olur; oyundan çıkan da.
+- **Bitiş:** süre sunucunun saatiyle ölçülür. Birinci ₺1000 (her fazla rakip için +₺250), ikinci ₺400, üçüncü ₺150 alır. Yarış herkes bitirince ya da ilk bitirenden 60 sn sonra kapanır.
+- **Skorbord:** başlangıç ve bitiş kapısının yanındaki ampullü panoda parkurun en iyi 10 süresi ve son yarışın sonucu yazar; süreler sunucuda kalıcıdır.
+- Kurallar `supabase/migrations/20261209120000_sokak_yarisi.sql`'de, istemci `yaris.js`'de. Sunucusuz denemek için adrese `?yaris=deneme` ekle: yerel taklit ve bir rakip bot ("Kartal Cemil") kullanılır.
+
 ## Kontroller
 
 | Tuş | İş |
@@ -83,8 +130,9 @@ Bu sistemler `mmo.js`'dedir ve çevrimdışı da çalışır; ilerleme kayda (`s
 | C | kamera: 3D → dönen 2D → klasik 2D |
 | F | dururken kavga, yürürken / koşarken yumruk; helikopterde ağır makineli |
 | Sol tık | silahsızken yumruk; silah eldeyken ateş |
-| T | görev (taksi, kurye, polis, otobüs) |
-| I | karakter: seviye, stat puanı, eşyalar, itibar |
+| T | görev (taksi, kurye, polis, otobüs); olta yerinde balık tut, toptancı ve fırında mal al, mal taşırken sokakta bağırıp sat; pazarda tezgâha yaklaşınca alışveriş |
+| K | kapkaç: dibindeki yayanın parasını kapar (suç) |
+| I | envanter: karakter yuvaları, 24 gözlü çanta, silah kemeri, statlar (sürükle-bırak ile kuşan; I ya da Esc kapatır) |
 | G | çantadaki yiyecekle can doldur |
 | O | sohbet (Google ile giriş yapınca) |
 | Fare | 3D'de kamera fareyi izler: oyuna girince imleç kilitlenir, fareyi kaydırdıkça bakış döner, W baktığın yöne yürütür. Araçta serbest bakış, fare durunca kamera arkaya döner |
@@ -101,7 +149,7 @@ Dokunmatik ekranlarda ekran düğmeleri otomatik çıkar. Silah varken **SİLAH*
 
 **5 yıldız: ordu** (`asker.js`): Aranma 5 yıldıza çıkınca ≈20 sn'de bir (aynı anda en çok iki) haki askerî helikopter gelir. Haritada kırmızı H ile görünür. Sana 18-48 m uzaklıkta açık bir yer bulur, alçalıp yerden 1 m yükseklikte asılı kalır, yan kapıdan dört asker indirir (kasklı, M16'lı, 150 can), sonra kalkıp uzaklaşır. Askerler polis gibi peşine düşer ve ateş eder; arabada, teknede ya da helikopterde olsan da savaşırlar: yayan kovalar, aralarda yana kayarak yer değiştirir, 9 m'den yakına gelmez, arabayı ya da helikopteri tarar (havadaki helikopteri yerden de vururlar). Aranma bitince geri çekilir, uzakta kalınca kaybolurlar. Helikopteri vurabilirsin: RPG roketi önündeki helikoptere kilitlenir ve tek atışta düşürür, el bombası yakında patlarsa düşürür, tabanca ya da M16'yla ≈4 sn sürekli ateş gerekir. Vurulan helikopter dönerek düşer ve patlar. Asker inmişken pilot kabinine binip helikopteri kaçırabilirsin.
 
-**Silahlar** (`silahlar.js`): tabanca (40 hasar), M16 (otomatik, 30 hasar), el bombası ve RPG. **Cephane sınırsız**: şarjör boşalmaz, doldurmak gerekmez (HUD'da ∞). Oyuna her girişte dört silah ve kurşun geçirmez yelekle doğulur. Silah dükkânda satılmaz, sokaktan da alınır:
+**Silahlar** (`silahlar.js`): tabanca (40 hasar), M16 (otomatik, 30 hasar), el bombası ve RPG. **Cephane sınırsız**: şarjör boşalmaz, doldurmak gerekmez (HUD'da ∞). Yeni karakter silahsız başlar ve silahı yerden ya da semt pazarında tezgâh altından bulur; bu kural gelmeden açılmış eski kayıtlar oyuna her girişte dört silah ve kurşun geçirmez yelekle doğmaya devam eder. Silah dükkânda satılmaz, sokaktan da alınır:
 - **El bombası:** nişangahın yerde gösterdiği noktaya (en çok 30 m) kavisle atılır; turuncu kesikli halka öldürücü alanı gösterir. Seker, duvardan ve arabadan döner, 2,4 sn sonra patlar. Yere düşünce çevredekiler kaçar.
 - **RPG:** roket omuzdan nişana düz gider, ilk değdiği yerde (bina, yer, insan, araç) patlar. Doldurma yok; iki atış arası 0,6 sn.
 - **Vurulan kalkmaz:** kurşun ya da patlamayla vurulan yaya, polis ve kabadayı yere yığılır ve bir daha kalkmaz (çocuk hariç; o yalnız düşer ve kaçar).
@@ -132,7 +180,11 @@ Dokunmatik ekranlarda ekran düğmeleri otomatik çıkar. Silah varken **SİLAH*
 
 **Gerçek topografya** (`assets/topo/yukseklik.js`, `tools/topo/yukseklik.mjs`): Zemin yüksekliği artık tahmin değil. Kaynak, OpenGeoHub'ın GEDTM30 v1.2 sayısal arazi modeli (30 m, çıplak yer, binasız ve ağaçsız, EGM2008 geoidine göre, CC BY 4.0). Üreteç, bulut GeoTIFF'ten yalnız haritanın penceresini okur ve oyunun 16 m'lik yükseklik ızgarasına çift doğrusal örnekler. Değerler desimetre olarak Int16 base64 halinde `window.TOPOVERI` olarak yazılır (≈340 KB). `buildHG` bu veriyi kullanır, kıyı rampası 40 m'ye iner. Dosya yoksa ya da ızgara boyutu tutmazsa eski elle tahmin edilmiş tepeler (`HILLS`) devreye girer. Kontrol noktaları: Eminönü ≈7 m, Aksaray ≈21 m, Ayasofya ≈49 m, Galata Kulesi ≈53 m, Beyazıt ≈56 m, Süleymaniye ≈58 m, Tünel ≈75 m, Edirnekapı ≈76 m, Fatih ≈78 m. Yeniden üretmek için `geotiff@2` kurulu bir klasörden `node tools/topo/yukseklik.mjs <depo kökü>` çalıştırılır.
 
+**Eminönü meydanı** (`eminonu.js`): Oyunun başladığı meydan, Commons fotoğraflarına ve ≈0,22 m çözünürlüklü uydu görüntüsüne (Esri World Imagery) bakılarak baştan kuruldu. Taban çizgileri OSM'den alındı (Yeni Camii, Mısır Çarşısı, türbe). **Yeni Cami** ≈3 m yüksek bir sekinin üstündedir. Taç kapıya güvercinlerin toplandığı geniş mermer merdivenle, yan kapılara yan merdivenlerle çıkılır; seki ve basamaklar yürünür (`KOPRUH` zinciri). Avluya girilir: üç yanı kubbeli revak, yedi kubbeli son cemaat yeri, kafesli sekizgen şadırvan. Harimde 17,5 m çaplı ana kubbe (≈36 m), dört yarım kubbe, köşe kubbeleri, ağırlık kuleleri, iki katlı yan galeriler var; köşelerde üç şerefeli iki minare yükselir. **Mısır Çarşısı**, iç sokakları yaya yolu olduğu için yol payı kuralında düşüyordu. Artık kendi kaydıyla L biçiminde duruyor ve içinden yürünüyor. Dış cephede lünet pencereler, dükkânlar ve kırmızı tenteler var. İçeride krem sıvalı beşik tonoz, kırmızı-beyaz almaşık kemer kuşakları, asma kandiller ve baharatçı, lokumcu, aktar gibi tabelalı dükkân sıraları bulunur. Kollar köşede pandantifli kubbeyle birleşir; uçlarda tuğla-taş almaşık kapı yapıları vardır. Bahçenin köşesinde **Turhan Hatice Sultan Türbesi** büyük kubbesi ve küçük kubbeleriyle duruyor. Meydanda üç güvercin sürüsü dolaşır: yaklaşınca (koşarak ya da araçla daha uzaktan) havalanır, döner ve geri konar. Ayrıca yem satıcısı tezgâhları ve bir simitçi arabası var. Gece taşlar sıcak ışıkla aydınlanır, şerefelerde kandiller ve dükkânlarda ışıklar yanar. Bütün dokular tuvalde çizilir, yeni kredi harcanmadı.
+
 **Yol payı** (`yolpayi.js`): Şehirdeki hiçbir bina ve ağaç yola girmez. Her binanın çokgeni yol şeritlerine (araç yolunda kaldırımla birlikte yarım genişlik + 0,4 m, kapalı yolda yarım genişlik, patikada 1,5 m) göre kırpılır. Önce köşeler 0,75 m aralıkla sıklaştırılıp yoldan dışarı itilir. Sonuç geçersizse 0,25-0,5 m'lik ızgarada yol kapsülleri silinip kalan alan yeniden çokgene çevrilir. Yol binayı ikiye bölüyorsa parçalar ayrı bina olur. 12 m²'den küçük kalan artıklar ve tümüyle yolda kalan binalar konmaz. Binanın içinden geçen geçitler (çizgisi en az 3 m içeride kalan yollar) kırpılmaz. Köprüler hesaba girmez. Camilerin tahmini minare yerleri yola düşerse camiye doğru çekilir. Sokak ağaçları kaldırım kenarına itilir, yürünemeyen yere düşerse konmaz; parklardaki ağaç ve çalılar yola taşmaz. Kuleye bakan caddeler kendi gerçek genişliklerini (`pay`) verebilir. Yüklemede ≈0,7 sn sürer (36 bin bina: 21 bini kırpılır, ≈380'i kalkar).
+
+**Ayasofya ve Kız Kulesi** (`simgeler.js`): Sketchfab'dan CC BY 4.0 lisansıyla alınmış hazır modeller (`tools/blender/simgeler.py` ile `assets/simgeler/`e çevrilir; kaynak ve atıf: `assets/simgeler/KAYNAK.md`). Ayasofya, OSM'den kurulan cami kütlesinin yerine çizilir: kubbe çapı 31 m, tepesi 52,7 m, dört minare modeldeki yerlerinde; güneydoğu minaresinin alt kısmı tuğla. Kaydın parçaları modelin ölçülerine çekilir (alt dam 22,5 m, üst dam 38,6 m, kubbe, minareler), böylece çatıya çıkma ve tırmanma modele uyar; minarelerin çarpışması da modeldeki yerlerine taşınır. Gece aşağıdan sıcak ışıkla aydınlanır. Kız Kulesi'nin gerçek yeri haritanın doğu sınırının ≈1,2 km dışında, denizde: tekne ve helikopter oraya gidemez, sis de 1 km'de kapanır. Bu yüzden uzak manzara olarak çizilir: model kameradan bakış doğrultusunda 900 m'ye çekilip aynı oranda küçültülür, ekranda gerçek yerinde ve gerçek boyunda görünür. Sis yerine elle pus verilir, çevresinde puslu bir su halkası vardır; gece pencereleri ve gövdesi yanar. Sarayburnu, Eminönü ve Galata kıyısından Boğaz'ın ağzında görünür.
 
 **Helikopter ve tekneler** (`ulasim.js`):
 - **Üç helikopter pisti:** Eminönü (oyunun başladığı Yeni Cami'nin karşısında, sahilde), Yenikapı ve Sarayburnu. Büyük haritada sarı halkalı mavi **H** ve adıyla görünür; mini haritada en yakın pist ekran dışındaysa kenarda okla gösterilir. Haritadaki adres aramasına "helikopter" (ya da "heli", "pist") yazınca pistler yakından uzağa sıralanır, en yakını işaretlidir; seçince mor rota oraya çizilir. "tekne" yazınca da en yakın tekne bulunur. Yanına gidip <kbd>E</kbd> ile bin. Pervane birkaç saniyede ısınır, sonra <kbd>Space</kbd> ile kalkarsın. <kbd>W</kbd>/<kbd>S</kbd> ileri-geri, <kbd>A</kbd>/<kbd>D</kbd> dön, <kbd>Shift</kbd> alçal; azami ≈180 km/s, 260 m irtifa. Yere ya da bir çatıya konup <kbd>E</kbd> ile inersin (çatıdaysan binanın dibine inersin). Binaya hızlı çarpmak hasar verir. Hasar havada biterse kuyruk rotoru gider: helikopter kendi çevresinde dönerek, alev ve duman içinde düşer (bu sırada <kbd>E</kbd> ile paraşütle atlayabilirsin). Karaya çakılırsa patlar ve parçalara ayrılır: gövde, kuyruk, pervane, kızaklar ayrı ayrı savrulur, sekip yerde yanar, 35 sn sonra kaybolur. Denize düşen ya da suya konan helikopter birkaç saniye yüzer, ağır üstü yüzünden yan yatıp batar; içindeysen kapıdan yüzerek çıkarsın. 40 sn sonra pistinde yenisi durur. Uzakta bırakılan helikopter sen 700 m'den uzaklaşınca pistine döner.
@@ -153,13 +205,19 @@ Dokunmatik ekranlarda ekran düğmeleri otomatik çıkar. Silah varken **SİLAH*
 
 **Zemin malzemeleri** (`zemin.js`): zemin döşemesinin tuvali (metre başına 4 piksel) renk haritası olarak kalır; üstüne altı gerçek malzeme dokusu bindirilir: asfalt, kilit taşı kaldırım, Arnavut kaldırımı, çim, meydan taşı ve beton. Her döşeme için metre başına 2 piksellik iki ağırlık haritası hangi noktada hangi malzemenin olduğunu söyler. Shader dokuyu dünya koordinatıyla tekrarlar, ışık-gölgesini ve kısmen kendi rengini katar; uzakta doku söner (masaüstünde 150 m, mobilde 75 m). Dokular Higgsfield'da (GPT Image 2.6) üretilip `tools/zemin/dikissiz.ps1` ile dikişsiz hale getirildi ve 512 piksele indirildi (`assets/zemin/`).
 
+**Yol boyası** (`yolcizgi.js`): kenar çizgisi, kesik orta çizgi, yaya geçidi ve dur çizgisi artık zemin tuvaline çizilmiyor. Tuval metre başına 4 piksel olduğu için 24 cm'lik çizgi tek piksele düşüyor, yakından bulanık ve çift görünüyordu. Bunun yerine her zemin döşemesine, zeminin 3,5 cm üstünde ince şeritlerden tek bir mesh eklenir (döşeme başına tek çizim çağrısı). Şeritler Higgsfield'da (GPT Image 2.6, 2 kare, 14 kredi) üretilen yol boyası fotoğraflarıyla kaplanır: biri hafif aşınmış çizgi, biri tekerlek izli zebra boyası. `tools/zemin/cizgi.ps1` asfaltı saydam yapar, çizgiyi uzunlamasına dikişsiz hale getirir ve ikisini `assets/zemin/cizgi.png` atlasına (1024×256) dizer. Kenar çizgisi kavşakta öteki yolun asfaltı içinde kesilir; orta çizgi 3 m çizgi, 4 m boşluk. Bir kavşağa iki yol parçasından yaklaşınca üst üste düşen ikinci zebra atlanır. 2D haritada çizgiler yine tuvalden çizilir (`LAYERS` içinde `boya3` işaretli katmanlar). Yollar, değdikleri ilk döşeme kurulurken işlenir; döşeme başına hazırlık en çok ~16 ms.
+
+![Yol boyası: önce ve sonra](docs/yol-cizgileri.jpg)
+
 **Ağaçlar** (`agaclar.js`): eski düz renkli top ağaçların yerine İstanbul türleri geldi: çınar, ıhlamur, at kestanesi, erguvan, fıstık çamı ve servi; çalılar şimşir. Tür bağlamdan seçilir: mezarlıkta servi; cami çevresinde çınar ve servi; sokakta çınar, ıhlamur ve kestane (döşeli zeminde dibine dökme demir ağaç ızgarası); parkta hepsi, kıyıya yakın parklarda fıstık çamı ağırlıklı. Modeller `tools/blender/agaclar.py` ile Blender'da yakın (400–690 üçgen) ve uzak (~30 üçgen) iki ayrıntı düzeyinde kurulur ve tek bir Higgsfield atlasını (`assets/agaclar.jpg`: yaprak, kabuk, ızgara) paylaşır. Atlas hücreleri dikişsizdir; shader yaprağı hücre içinde 5 kez tekrarlar. Her tür ve ayrıntı düzeyi tek InstancedMesh'tir. Yakın model 110 m'ye (mobilde 60 m), uzak model 560 m'ye (mobilde 320 m) kadar çizilir. Taçlar rüzgârda hafifçe salınır.
 
 **Süspansiyon** (`suspansiyon.js`): oyuncunun arabası zemine [Rapier](https://rapier.rs) fizik motorunun ray-cast araç denetleyicisiyle oturur. Rapier, three.js ile en çok kullanılan fizik motoru (`@dimforge/rapier3d-compat`, haftada ~22 milyon indirme). 0.19.3 sürümü oyun başladıktan sonra CDN'den tembel yüklenir (~600 KB); yüklenemezse araç eskisi gibi eğime oturur. Sürüş hissi değişmez: yatay hareket hâlâ oyunun kendi `carPhys`'inde. Rapier yalnız düşeyi çözer: dört tekerlekten aşağı ışın atar, her tekerleğe yay ve sönüm uygular. Gövde yokuşta ve yan eğimde zemine göre yatar, frende burnunu indirir, gazda arkası çöker, virajda dışa yatar (en çok ~3°), sonra yaylar üzerinde sönerek toparlanır. Gövde, tekerleklerin altındaki zeminin eğiminden en çok 7° ayrılabilir; bu yüzden çarpışmada ya da yüksek hızda tek tekerleğe kalkıp devrilmez. Düşey hız da zemine göre sınırlı: tepeden tam hızla geçerken araç ancak küçük bir sıçrama yapar, sert inişte zemine batmaz. Tekerlekler süspansiyon boyuna göre aşağı yukarı oynar. Zemin aracın çevresindeki 60 m'lik bir üçgen ağıdır; araç ilerledikçe yeniden kurulur. Maliyeti kare başına ~0,1–0,5 ms. Trafikteki arabalar fiziksiz, dört noktadan eğime oturur; ters işaretli yan yatış düzeltildi.
 
 **Yokuşta binalar:** bina merkez noktasının yüksekliğine değil, kapladığı yerin en yükseğine oturur (`binaH`, 0,4 m eşik payıyla). Yokuşun üst yanında giriş katı toprağa gömülmez; alt yanda duvar zemine kadar iner, uzunsa pencereli bodrum katları görünür.
 
-**Şehir görünümü:** binaların kat yüksekliği 3,1 m'lik katlara oturtulur ve OSM'nin birkaç değerde toplanan yüksekliklerine kat payı verilir. Cephelerde çerçeveli ve denizlikli pencereler, ana caddelerde zemin katta dükkân vitrini ve tabela bandı (gece yanar), çatı kenarında korniş, bazı binalarda cumba ve çekme kat, düz çatılarda su deposu, güneş paneli, çanak anten ve merdiven kulesi, kiremit çatılarda baca var. Zeminde asfalt dokusu, bordür taşı ve döşeme taşlı kaldırım, ana yollarda kenar çizgisi, yaya yollarında parke taşı, çimde lekeli doku, denizde dalga. Ağaçların tacı birkaç pürüzlü kümeden oluşur; parklarda çalılar var. Harita ve mini harita yüksek çözünürlüklüdür: ana yollar sarı, ara sokaklar beyaz, bina blokları ve kıyı halesi görünür.
+**Bina tipleri:** her bina semtine, kat sayısına ve taban alanına göre İstanbul'un 15 bina tipinden birini alır: ahşap Osmanlı evi, Balat kâgir sıra evi, Fener Rum taş evi, almaşık örgülü han, Pera neoklasik ve Art Nouveau apartmanı, Birinci Ulusal Mimarlık, Art Deco, ellilerin modern apartmanı, yap-satçı betonarme, erkerli doksanlar apartmanı, Laleli otel bloğu, restore ahşap konak, iş hanı ve az katlı mahalle evi. Her tipin kendi cephe dokusu (Higgsfield atlası), kat yüksekliği, pencere aralığı, çatısı, saçağı, cumba ya da erkeri ve renk paleti var. Gece pencerelerin bir kısmı kurayla yanar. Araştırma ve ayrıntılar: `docs/binalar.md`.
+
+**Şehir görünümü:** OSM'nin birkaç değerde toplanan yüksekliklerine kat payı verilir, sonra bina tipinin kat yüksekliğine oturtulur. Ana caddelerde zemin katta dükkân vitrini ve tabela bandı (gece yanar), çatı kenarında korniş, bazı binalarda cumba ve çekme kat, düz çatılarda su deposu, güneş paneli, çanak anten ve merdiven kulesi, kiremit çatılarda baca var. Zeminde asfalt dokusu, bordür taşı ve döşeme taşlı kaldırım, ana yollarda kenar çizgisi, yaya yollarında parke taşı, çimde lekeli doku, denizde dalga. Ağaçların tacı birkaç pürüzlü kümeden oluşur; parklarda çalılar var. Harita ve mini harita yüksek çözünürlüklüdür: ana yollar sarı, ara sokaklar beyaz, bina blokları ve kıyı halesi görünür.
 
 **Suça sürüklenen çocuk:** ara sıra (geceleri ve riskli semtlerde daha sık) eşofmanlı bir çocuk yanına gelip bıçak çeker ve para ister. Ekranda istediği tutar ve geri sayım çıkar: <kbd>E</kbd> ile verirsen gider; 7 saniye beklersen bıçaklar (18 can) ve istediğinin 1,5 katını alıp kaçar; silah çekersen ya da <kbd>F</kbd>'ye basarsan korkup kaçar. Çocuk vurulamaz, öldürülemez: mermi içinden geçer, araba yalnız yere düşürür. Bu bilinçli bir tasarım kararı.
 
@@ -169,6 +227,9 @@ Dokunmatik ekranlarda ekran düğmeleri otomatik çıkar. Silah varken **SİLAH*
 |---|---|
 | `index.html` | Oyunun kendisi (HTML + CSS + JS) |
 | `mmo.js` | Seviye, stat, eşya, tehlikeli semtler, çeteler, itibar, Kapalıçarşı, dünya bossu, günlük görevler, semt hâkimiyeti |
+| `envanter.js` | I ile açılan Knight Online tarzı envanter penceresi (yalnız arayüz; veri `mmo.js`'teki `state.rpg`) |
+| `sokak.js` | Sokak ekonomisi: olta, balıkçılar, su ve simit satıcılığı, kapkaç, yeni karakter karşılaması |
+| `pazar.js` | Gerçek güne göre semt pazarları: tezgâhlar, esnaf, tezgâh altı silah, eskici, oyuncunun kiralık tezgâhı |
 | `mobil.js` | Telefon düzeni: sağ altta duruma göre beliren düğmeler, üstte simge çubuğu, sırayla tek bildirim, ilk seferde joystick ipucu, tam ekran + yatay |
 | `online.js` | Çevrimiçi kısım: Google ile giriş, bulut kaydı, oyuncular, sohbet, oyuncu pazarı, boss canı (Supabase) |
 | `arayuz.js` | Arayüz kiti "gece dolmuşu": yüzen HUD, nazar halkalı mini harita, kamyon yazısı başlıklar, İŞ TAMAM / ENSELENDİN afişleri, sahneli başlık ekranı (bkz. `docs/arayuz-kiti.md`) |
@@ -182,19 +243,26 @@ Dokunmatik ekranlarda ekran düğmeleri otomatik çıkar. Silah varken **SİLAH*
 | `makineli.js` | Helikopterin sabit ağır makinelisi: namlu ve gövde modeli, ışın izleme, isabet, nişan halkası, ATEŞ düğmesi |
 | `galata.js` | Ayrıntılı Galata Kulesi modeli (tuvalde çizilmiş taş dokuları, gece aydınlatması) |
 | `kulecaddeleri.js`, `assets/galipdede/vitrin.jpg` | Kuleye bakan caddeler (Galip Dede, Büyük Hendek): arnavut kaldırımı, cephe kaplamaları, dükkân vitrinleri (Higgsfield atlası, caddeye göre tabela adları), cumba ve balkonlar, fenerler, babalar, süs kabloları, kule görüş koridoru |
+| `eminonu.js` | Eminönü meydanı: Yeni Cami (seki, merdivenler, avlu, şadırvan, kubbe sistemi, minareler), içinden yürünen Mısır Çarşısı, Turhan Hatice Sultan Türbesi, güvercin sürüleri, tezgâhlar; eski harita kayıtlarını gizleme ve çarpışmayı yenileme |
 | `yolpayi.js` | Binaları ve ağaçları yoldan çıkarır: çokgen kırpma, ızgara yedeği, bölünen binalar, geçitler, minare yeri, ağaç itme |
 | `assets/topo/yukseklik.js`, `tools/topo/yukseklik.mjs` | Gerçek zemin yüksekliği (GEDTM30, CC BY 4.0) ve onu üreten betik |
+| `simgeler.js` | Hazır simge modelleri: Ayasofya (OSM kütlesinin yerine) ve uzak manzara olarak Kız Kulesi |
 | `agircekim.js` | Silahla zıplayınca ağır çekim, devrilerek düşme, kafadan vuruş sahnesi (kamera, kan, bantlar) |
+| `bloom.js` | Akşam ve gece ışık parlaması (bloom): MSAA'lı sahne hedefi, parlaklık süzgeci, 5 kademeli dual-filter bulanıklık; menü → GÖRÜNTÜ (KAPALI / HAFİF / GÜÇLÜ), dokunmatikte varsayılan kapalı, gündüz ve WebGL1'de devre dışı |
 | `yumruk.js` | Sokakta yumruk (sol tık / F): isabet, yere serme ve savrulma, tepkiler, yumruk klibi ve boks duruşu |
 | `sinema.js` | Galata Köprüsü seyir sahnesi: park yeri, 2 dakikalık zaman çizelgesi, kamera çekimleri (`camera3` sarılır), kamp sandalyesi, sarma, çay bardağı ve duman, iskelet duruşları (`kemikYon`), altyazılar, sinema bantlı arayüz |
 | `kopruler.js` | Galata ve Atatürk köprüleri yükseltilmiş güverte olarak (ortada 12 m, iki kıyıdan rampa; ayaklar, korkuluklar, fener direkleri, kirişler); yolun haritadaki boyası suya çevrilir, `hAt` güverte yüksekliğini verir |
+| `yaris.js` | Çevrimiçi sokak yarışı: parkurlar, lobi, geri sayım, parkuru trafiğe kapatma, yarış HUD'u, sonuç kartı, kapılardaki 3D skorbordlar |
 | `isiklar.js` | Trafik ışıkları: OSM'deki gerçek konumlar (veri `tools/isiklar.py` ile yazılır), kavşak fazları, trafiğin kırmızıda durması, 2D ve 3D çizim |
 | `dovus.js` | Dövüş ekranının görselleri: karakter tiplerinin salon dövüş oyunu tarzında 2D sprite'ları (12 kare), gerçekçi İstanbul sahneleri, HUD'da yüz portresi; yüklenmeyen görselin yerine eski çizim (bkz. `docs/dovus.md`) |
 | `assets/ui/` | Arayüz görselleri: logo, kapak, yükleme sahneleri, simgeler (Higgsfield · GPT Image 2.6, Nano Banana 2.1) |
 | `donati.js` | Sokak donatısı ve cephe ayrıntıları: kuralla yerleşim, tür başına tek InstancedMesh, oyuncu çevresinde doldurma, gece ışık halesi |
 | `assets/donati.json`, `assets/donati.jpg` | Donatı modelleri (`tools/blender/donati.py` ile Blender'da) ve ortak doku atlası (Higgsfield · GPT Image 2.6) |
+| `assets/binalar/` | Bina cephe atlası (15 tip, 16 karo) ve gece camları: Higgsfield → `tools/binalar/cephe_atlas.ps1` (bkz. `docs/binalar.md`) |
 | `zemin.js` | Zemin malzemeleri: döşeme başına ağırlık haritası, dünya koordinatıyla tekrarlanan dokular (shader), uzakta sönme |
 | `assets/zemin/` | Zemin dokuları (asfalt, kilit, arnavut, cim, tas, beton): Higgsfield → `tools/zemin/dikissiz.ps1` |
+| `yolcizgi.js` | Yol boyası: kenar ve orta çizgi, yaya geçidi, dur çizgisi; zemin döşemesine bağlı dokulu şeritler |
+| `assets/zemin/cizgi.png` | Yol boyası atlası (üst yarı çizgi, alt yarı zebra): Higgsfield → `tools/zemin/cizgi.ps1` |
 | `suspansiyon.js` | Oyuncu arabasının süspansiyonu: Rapier ray-cast araç denetleyicisi, çevredeki zemin ağı, eylemsizlik yatışı |
 | `agaclar.js` | İstanbul ağaçları: türü bağlamdan seçme, iki ayrıntı düzeyi, tür başına tek InstancedMesh, rüzgâr |
 | `assets/agaclar.json`, `assets/agaclar.jpg` | Ağaç modelleri (`tools/blender/agaclar.py`) ve ortak doku atlası (Higgsfield → `tools/zemin/dikissiz.ps1 -Izgara 4`) |
@@ -206,7 +274,7 @@ Dokunmatik ekranlarda ekran düğmeleri otomatik çıkar. Silah varken **SİLAH*
 | `data.js` | Harita verisi (`window.MAPDATA`) — `tools/build_map.py` ile üretilir |
 | `tools/build_map.py` | OSM ham verisini `data.js`'e çeviren betik |
 | `osm_raw/q_*.txt` | Ham veriyi indirmek için Overpass sorguları |
-| `tests/duman.spec.js`, `playwright.config.js` | Tarayıcıda duman testi (bkz. Testler) |
+| `tests/duman.spec.js`, `tests/yaris.spec.js`, `playwright.config.js` | Tarayıcıda duman ve yarış testi (bkz. Testler) |
 | `tools/test/` | Testlerin statik sunucusu ve söz dizimi denetimi |
 | `.github/workflows/test.yml` | Her PR'da testleri çalıştıran GitHub Actions iş akışı |
 
@@ -277,6 +345,7 @@ Her PR'da GitHub Actions iki denetim çalıştırır (`.github/workflows/test.ym
   - Oyuncu araca biniyor.
 
   Sayfada tek bir JavaScript hatası çıkarsa test kalır. Testler kayıt yazmaz.
+- **Yarış testi** (`tests/yaris.spec.js`): oyunu `?yaris=deneme` ile açar. Parkurların kurulduğunu, ızgarada duran oyuncunun yazıldığını, bot gelince geri sayımın başladığını, parkurun trafiğe kapandığını ve parkuru sürüp bitirenin birinci olup ödül aldığını dener. Geri sayım gerçek saatle işlediği için ~20 sn bekler; başsız tarayıcıda çizim döngüsü durdurulur, oyunu test ilerletir.
 
 Yerelde çalıştırmak için (Node 22 gerekir):
 
@@ -293,5 +362,7 @@ Duman testi yaklaşık bir dakika sürer; çoğu oyunun yüklenmesidir. Yeni bir
 Harita verisi © [OpenStreetMap katkıcıları](https://www.openstreetmap.org/copyright), [ODbL](https://opendatacommons.org/licenses/odbl/) lisansıyla. `data.js` bu veriden türetilmiştir ve aynı lisansla paylaşılmalıdır; oyundaki "© OpenStreetMap katkıcıları" yazısını kaldırmayın.
 
 Zemin yüksekliği: Ho, Y. ve Hengl, T. (2025), *GEDTM30: Global Ensemble Digital Terrain Model at 30 m*, OpenGeoHub, [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Örneklenip desimetreye yuvarlandı.
+
+Hazır 3B modeller ([CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)): "Hagia Sophia", [Iron Furkan 7](https://sketchfab.com/firkancelebi) ([kaynak](https://sketchfab.com/3d-models/hagia-sophia-63d3b49f01be4f4995cc08b7f8b66ada)); "Maiden's Tower", [Erbay Çelik](https://sketchfab.com/erbaycelik) ([kaynak](https://sketchfab.com/3d-models/maidens-tower-37f24564b1c446e7b2e99d5ae635ceda)). Modeller kırpılıp boyanarak değiştirildi (ayrıntı: `assets/simgeler/KAYNAK.md`); başlık ekranındaki atıf satırını kaldırmayın.
 
 Araç ve marka adları kurmacadır (Porşa, Ferrara, Lambordana…). Radyodaki müzikler oyun içinde anlık üretilir, hazır şarkı kullanılmaz.
