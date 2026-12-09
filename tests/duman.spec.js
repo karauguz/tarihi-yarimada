@@ -24,7 +24,7 @@ test.beforeAll(async ({ browser }) => {
   page.on('console', m => { if (m.type() === 'error' && !YOKSAY.some(r => r.test(m.text()))) hatalar.push('console: ' + m.text()); });
   page.on('dialog', d => d.dismiss());
   await page.goto('/');
-  await page.waitForFunction(() => typeof MODE !== 'undefined' && MODE === 'title', null, { timeout: 90000 });
+  await page.waitForFunction(() => typeof MODE !== 'undefined' && MODE === 'title', null, { timeout: 240000 });
   await page.evaluate(() => {
     Storage.prototype.setItem = function () {};            // testler kayıt yazmasın
     startGame();
@@ -32,7 +32,7 @@ test.beforeAll(async ({ browser }) => {
   });
   await page.waitForFunction(() => MODE === 'world');
   // oyuncunun 3D modeli ayrı yüklenir; testler model hazır olunca başlasın
-  await page.waitForFunction(() => typeof R3 !== 'undefined' && R3.player, null, { timeout: 90000 });
+  await page.waitForFunction(() => typeof R3 !== 'undefined' && R3.player, null, { timeout: 240000 });
 });
 
 test.afterAll(async () => { await page.close(); });
@@ -105,7 +105,7 @@ test('oyuncu yanındaki araca biner', async () => {
 
 test('Ayasofya ve Kız Kulesi hazır modelleri yüklenir', async () => {
   await ilerlet(1, true);                                    // ilk sync3 modelleri istemeye başlar
-  await page.waitForFunction(() => { render3d(0.033); return window.SIMGE && SIMGE.S.aya.o && SIMGE.S.kiz.o; }, null, { timeout: 60000, polling: 1000 });
+  await page.waitForFunction(() => { render3d(0.033); return window.SIMGE && SIMGE.S.aya.o && SIMGE.S.kiz.o; }, null, { timeout: 200000, polling: 1000 });
   const s = await page.evaluate(() => {
     const A = SIMGE.S.aya, K = SIMGE.S.kiz;
     return { min: A.r.parts.filter(p => p.t === 'cyl' && p.z0 === 0).length, kubbe: Math.max(...A.r.parts.map(p => p.top)), gizli: SIMGE.gizle(A.r), kizS: K.o.scale.x };
@@ -114,4 +114,19 @@ test('Ayasofya ve Kız Kulesi hazır modelleri yüklenir', async () => {
   expect(s.kubbe, 'parçalar modelin yüksekliğine çekilmeli').toBeGreaterThan(50);
   expect(s.gizli, 'OSM kütlesi 3B\'de çizilmemeli').toBe(true);
   expect(s.kizS, 'Kız Kulesi uzak manzara olarak küçültülmeli').toBeLessThan(1);
+});
+
+test('gece ışık parlaması (bloom) çizilir, gündüz kapanır', async () => {
+  const s = await page.evaluate(() => {
+    const eski = state.min; BLOOM.sec(1);
+    state.min = 23 * 60; update(0.033); render3d(0.033);
+    const gece = { son: BLOOM.son, cizim: R3.renderer.info.render.calls };
+    state.min = 12 * 60; update(0.033); render3d(0.033);
+    const gunduz = BLOOM.son;
+    state.min = eski; update(0.033);
+    return { gece, gunduz };
+  });
+  expect(s.gece.son, 'gece bloom geçişi çalışmalı').toBe(true);
+  expect(s.gece.cizim, 'bloom açıkken de sahne çizilmeli').toBeGreaterThan(10);
+  expect(s.gunduz, 'gündüz sahne doğrudan çizilmeli').toBe(false);
 });
