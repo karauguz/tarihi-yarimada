@@ -69,7 +69,8 @@ function nisan(){const px=player.x,py=player.y;S.kilit=null;S.az=null;
 
 // ---------------------------------------------------------------- ışın: (x0,y0)'dan a yönüne ilk bina / insan / araç
 function isin(x0,y0,a,R,haric){const fx=Math.cos(a),fy=Math.sin(a);let t=R;
- for(let s=0.5;s<R;s+=0.5){const x=x0+fx*s,y=y0+fy*s;if(!walk(x,y)){t=s;break;}}
+ const yuk=haric==='oyuncu'&&player.jz>1&&window.ULASIM&&ULASIM.catiZ?hAt(x0,y0)+player.jz+1.2:null;   // çatıdan ateş: yalnız daha yüksek bina keser
+ for(let s=0.5;s<R;s+=0.5){const x=x0+fx*s,y=y0+fy*s;if(yuk!==null?ULASIM.catiZ(x,y)>yuk:!walk(x,y)){t=s;break;}}
  let ped=null,car=null;
  for(const p of peds){if(p===haric||p.olu||p.cocuk)continue;const dx=p.x-x0,dy=p.y-y0,u=dx*fx+dy*fy;if(u<0.3||u>t)continue;const v=Math.abs(-dx*fy+dy*fx);if(v<(p.down>0?0.5:0.42)){t=u;ped=p;}}
  for(const c of cars){if(c===player.car&&haric==='oyuncu')continue;const dx=x0-c.x,dy=y0-c.y;if(Math.abs(dx)>R+c.L||Math.abs(dy)>R+c.L)continue;
@@ -80,7 +81,7 @@ function isin(x0,y0,a,R,haric){const fx=Math.cos(a),fy=Math.sin(a);let t=R;
 
 // ---------------------------------------------------------------- ateş
 function ses(D,d){const k=Math.max(0.05,1-d/140);noise(D.ses[0],D.ses[1]*k);tone([D.ses[2]],0.08,'sawtooth',0.05*k);}
-function namlu(x,y,a,uzun){const g=hAt(x,y);return[x+Math.cos(a)*(uzun?0.95:0.6)-Math.sin(a)*0.18,g+1.38,y+Math.sin(a)*(uzun?0.95:0.6)+Math.cos(a)*0.18];}
+function namlu(x,y,a,uzun){const g=hAt(x,y)+(x===player.x&&y===player.y&&player.jz>0?player.jz:0);return[x+Math.cos(a)*(uzun?0.95:0.6)-Math.sin(a)*0.18,g+1.38,y+Math.sin(a)*(uzun?0.95:0.6)+Math.cos(a)*0.18];}
 function atesEt(){const D=TUR[S.elde],w=state.silah[S.elde];
  if(S.cool>0||S.dol>0)return;
  w.s=D.sarjor;
@@ -104,7 +105,7 @@ function atesEt(){const D=TUR[S.elde],w=state.silah[S.elde];
  dom();}
 // ---------------------------------------------------------------- el bombası ve RPG: uçan cisimler, patlama
 const G_=9.8;
-function elNokta(){const a=player.a,g=hAt(player.x,player.y);return[player.x+Math.cos(a)*0.35-Math.sin(a)*0.25,player.y+Math.sin(a)*0.35+Math.cos(a)*0.25,g+1.55];}
+function elNokta(){const a=player.a,g=hAt(player.x,player.y)+Math.max(0,player.jz||0);return[player.x+Math.cos(a)*0.35-Math.sin(a)*0.25,player.y+Math.sin(a)*0.35+Math.cos(a)*0.25,g+1.55];}
 // el bombası nişanın düştüğü yere (en çok 30 m) kavisle gider; dokunmatikte kilitli hedefe ya da 15 m ileri
 function bombaAt(){const[x,y,z]=elNokta();let tx=S.ax,ty=S.ay;if(isTouch&&!S.kilit){tx=player.x+Math.cos(player.a)*15;ty=player.y+Math.sin(player.a)*15;}
  let dx=tx-x,dy=ty-y,d=Math.hypot(dx,dy);if(d<0.5){dx=Math.cos(player.a);dy=Math.sin(player.a);d=1;}const dd=clamp(d,3,30);dx*=dd/d;dy*=dd/d;
@@ -112,7 +113,7 @@ function bombaAt(){const[x,y,z]=elNokta();let tx=S.ax,ty=S.ay;if(isTouch&&!S.kil
  UCAN.push({tur:'bomba',x,y,z,vx:dx/tf,vy:dy/tf,vz:(gz-z+0.5*G_*tf*tf)/tf,t:2.4,sahip:'oyuncu',don:rnd()*TAU});
  tone([200,160],0.06,'triangle',0.05);noise(0.06,0.08);}
 // RPG: roket omuzdan nişana düz gider (48 m/sn), ilk değdiği yerde patlar
-function roketAt(){const a=player.a,g=hAt(player.x,player.y),x=player.x+Math.cos(a)*0.95-Math.sin(a)*0.2,y=player.y+Math.sin(a)*0.95+Math.cos(a)*0.2,z=g+1.55;
+function roketAt(){const a=player.a,g=hAt(player.x,player.y)+Math.max(0,player.jz||0),x=player.x+Math.cos(a)*0.95-Math.sin(a)*0.2,y=player.y+Math.sin(a)*0.95+Math.cos(a)*0.2,z=g+1.55;
  let tz=S.az;if(tz==null)tz=S.kilit?hAt(S.kilit.x,S.kilit.y)+1.1:z;let dx=S.ax-x,dy=S.ay-y,dz=tz-z;if(Math.hypot(dx,dy)<1){dx=Math.cos(a);dy=Math.sin(a);dz=0;}
  const L=Math.hypot(dx,dy,dz),v=48;UCAN.push({tur:'roket',x,y,z,vx:dx/L*v,vy:dy/L*v,vz:dz/L*v,t:3.4,sahip:'oyuncu'});
  S.flas=0.08;shake=Math.max(shake,0.35);noise(0.35,0.5);tone([90,60],0.25,'sawtooth',0.07);

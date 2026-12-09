@@ -74,7 +74,8 @@ function malzeme(ad,col){const T=TIP[ad],k=ad+(T.boya?':'+col.join(','):'');if(M
  return MAT[k]=mt;}
 
 function tipSec(p,oyuncu){
- if(oyuncu||p.oyuncu)return'oyuncu';if(p.cocuk)return'cocuk';if(p.cop)return'polis';if(p.gang||p.kaba)return'cete';
+ if(oyuncu||p.oyuncu)return'oyuncu';if(p.cocuk)return'cocuk';if(p.asker)return'genc';if(p.cop)return'polis';   // asker: haki boyalı giysi + kask (asker.js)
+ if(p.gang||p.kaba)return'cete';
  if(!p.kt){let r=Math.random()*SIVIL_T;p.kt=SIVIL[SIVIL.length-1][0];for(const[a,w]of SIVIL){if((r-=w)<0){p.kt=a;break;}}}
  return p.kt;}
 

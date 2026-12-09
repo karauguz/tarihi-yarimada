@@ -37,11 +37,27 @@ const SOZ=[
  [61.5,'defne','(gülümser)'],
  [65.5,'sen','Para dediğin martı gibidir. Simidin varken etrafında döner, bitince başka vapura konar.'],
  [75.5,'sen','Dost kalabalıkta belli olmaz, rüzgârda belli olur. Yakanı kaldırdığında kim yanında kalıyorsa odur.'],
- [85,'defne','Bir daha söyle şunu.'],
- [88.5,'sen','Söz bir kere söylenir güzelim. İkincisi tekrardır.'],
+ [85.7,'defne','Bir daha söyle şunu.'],
+ [89.3,'sen','Söz bir kere söylenir güzelim. İkincisi tekrardır.'],
  [98,'sen','Gençken bu şehri fethetmek istedim. Şimdi bir sandalye, bir sigara, bir de sen. Fetih buymuş.'],
  [109,'sen','Hadi kalk. Manzara kaçmaz; biz kaçarız.']];
 const KIM={sen:'Sen',defne:'Defne'};
+
+// ------------------------------------------------------------ ses: Türkçe seslendirme (assets/sinema/sozNN.mp3, SOZ ile aynı sırada) ve arabanın radyosundan hüzünlü müzik
+// Sesler Higgsfield'da üretildi: sözler ElevenLabs v4 (iki hazır ses), müzik ElevenLabs Music v2.5 (bağlama ve piyano, sözsüz, 2 dk).
+const SES={yuk:false,soz:[],muzik:null,kaynak:[],mg:null,mf:null};
+function sesYukle(){if(SES.yuk)return;const a=audio();if(!a)return;SES.yuk=true;
+ const al=(u,f)=>fetch(u).then(r=>r.ok?r.arrayBuffer():Promise.reject(r.status)).then(b=>a.decodeAudioData(b)).then(f).catch(()=>{});
+ SOZ.forEach((_,i)=>al('assets/sinema/soz'+String(i).padStart(2,'0')+'.mp3',b=>{SES.soz[i]=b;}));al('assets/sinema/muzik.mp3',b=>{SES.muzik=b;});}
+function sesCal(b,hedef,kazanc,bas=0){const a=audio();if(!a||!b)return null;const s=a.createBufferSource(),g=a.createGain();s.buffer=b;g.gain.value=kazanc;s.connect(g);g.connect(hedef||a.destination);
+ s.start(a.currentTime+0.02,bas);SES.kaynak.push(s);return{s,g};}
+// müzik arabadan gelir: kapılar kapalıyken boğuk (alçak geçiren süzgeç), kamera arabaya yaklaştıkça yükselir, sessizce başlar ve biter
+function muzikBasla(A){const a=audio();if(!a||!SES.muzik||A.muzik)return;const f=a.createBiquadFilter();f.type='lowpass';f.frequency.value=1600;f.Q.value=0.4;
+ const g=a.createGain();g.gain.value=0;f.connect(g);g.connect(a.destination);const m=sesCal(SES.muzik,f,1,Math.max(0,A.t-0.5));if(!m)return;A.muzik={f,g,m};}
+function muzikAdim(A){const M=A.muzik;if(!M)return;const a=audio(),c=A.c,cam=R3.camera.position,d=Math.hypot(cam.x-c.x,cam.z-c.y);
+ const yakin=clamp(1-(d-4)/60,0.25,1),acik=A.kapi||(A.t>1&&A.t<3.2)?1:0,son=clamp((SURE-0.5-A.t)/3,0,1),bas=clamp(A.t/2.5,0,1);
+ M.g.gain.setTargetAtTime(0.2*yakin*son*bas,a.currentTime,0.25);M.f.frequency.setTargetAtTime(acik?5200:1700+900*(1-yakin),a.currentTime,0.3);}
+function sesDur(){const a=audio();for(const s of SES.kaynak){try{s.stop(a?a.currentTime+0.05:0);}catch(e){}}SES.kaynak.length=0;}
 
 // ------------------------------------------------------------ arayüz: sinema bantları, altyazı, sigara şeklinde süre çizgisi
 const kok=document.createElement('div');kok.id='sinema';kok.hidden=true;
@@ -133,6 +149,9 @@ const OTUR=IKI((H,s,ad)=>{H[ad+'Arm']=[s*0.28,-0.9,0.2];H[ad+'ForeArm']=[s*0.12,
 const SAR=IKI((H,s,ad)=>{H[ad+'Arm']=[s*0.22,-0.78,0.55];H[ad+'ForeArm']=[-s*0.5,0.22,0.85];});
 const AGIZ={RightArm:[0.25,-0.35,0.9],RightForeArm:[0.4,0.79,-0.48]};   // dirsek göğsün önünde, el dudakta
 const CAY={RightArm:[-0.2,-0.92,0.32],RightForeArm:[0.42,-0.05,0.95]};
+const SEN_UZAT={RightArm:[-0.62,-0.45,0.62],RightForeArm:[-0.45,-0.12,0.88]};
+const DEFNE_UZAT={LeftArm:[0.62,-0.45,0.62],LeftForeArm:[0.45,-0.12,0.88]};
+const DEFNE_AGIZ={LeftArm:[-0.25,-0.35,0.9],LeftForeArm:[-0.4,0.79,-0.48]};
 const TASI={RightArm:[-0.32,-1,0.02],RightForeArm:[-0.12,-1,0.2]};
 
 // ------------------------------------------------------------ sahne
@@ -141,10 +160,11 @@ function git(a,h,sure){a.yol=h;a.hiz=clamp(Math.hypot(h[0]-a.p.x,h[1]-a.p.y)/sur
 function baslat(c){const R=R3;if(!R)return;S.akt={t:0,c,olay:0,view:state.view,soz:-1,sigara:0,kor:0,cakmak:0,sunRenk:R.sun.color.clone()};
  if(state.view!=='3d')state.view='3d';if(document.pointerLockElement)document.exitPointerLock();
  c.vx=c.vy=0;document.body.classList.add('sinema');kok.hidden=false;requestAnimationFrame(()=>kok.classList.add('acik'));
- kara.style.opacity=1;tone([98,98],1.6,'sawtooth',0.02);}
+ kara.style.opacity=1;tone([98,98],1.6,'sawtooth',0.02);sesYukle();
+ if(typeof RADIO!=='undefined'){S.akt.radyo=RADIO.st;RADIO.st=-1;}}   // arabanın kendi radyosu susar, müzik sahneden gelir
 function bitir(sessiz){const A=S.akt;if(!A)return;S.akt=null;S.sonBitis=T;S.parkT=0;const sc=R3.scene;
  for(const a of[A.sen,A.defne])if(a)sc.remove(a.o);for(const o of[A.s1,A.s2,A.sarma,A.bardak,A.alev])if(o)sc.remove(o);for(const d of DUMAN){d.t=0;d.s.visible=false;}
- R3.sun.color.copy(A.sunRenk);state.view=A.view;document.body.classList.remove('sinema');kok.classList.remove('acik');yazi.classList.remove('gor');baslik.classList.remove('gor');
+ R3.sun.color.copy(A.sunRenk);state.view=A.view;sesDur();if(A.radyo!=null&&typeof RADIO!=='undefined'&&RADIO.st<0)RADIO.st=A.radyo;document.body.classList.remove('sinema');kok.classList.remove('acik');yazi.classList.remove('gor');baslik.classList.remove('gor');
  kara.style.opacity=sessiz?0:1;setTimeout(()=>{kara.style.transition='opacity .8s';kara.style.opacity=0;setTimeout(()=>{kara.style.transition='';kok.hidden=true;},850);},60);
  if(!sessiz)toast('🚬 Sigara bitti, manzara cebinde. Defne arabada seni bekliyor.','good');}
 function gec(){const A=S.akt;if(!A)return;if(A.t<KAPAN)A.t=KAPAN;}
@@ -171,7 +191,11 @@ const OLAY=[
  [60,()=>{tone([98,98],2.4,'sawtooth',0.018);tone([131,131],2.4,'sawtooth',0.01);}]];
 
 // içiş döngüsü: 9,5 sn'de bir; ağza götür, çek, indir, dumanı üfle
-function nefes(t){if(t<26)return{m:t>24.4&&t<26?ease((t-24.4)/0.7):0,cek:0,ufle:-1};const ph=(t-26)%9.5;
+const tepe=(t,a,b,c,d)=>t<a||t>d?0:t<b?ease((t-a)/(b-a)):t<c?1:1-ease((t-c)/(d-c));
+const DEFNE_FIRT=[78.9,87.6];   // bu arada sigara Defne'de: Sen'in içiş döngüsü durur
+function defneFirt(t){return{senUzat:tepe(t,78.9,79.5,79.9,80.5)+tepe(t,85.8,86.4,86.8,87.4),uzat:tepe(t,79.2,79.6,79.9,80.5)+tepe(t,85.7,86.2,86.8,87.4),
+ m:tepe(t,80.5,81.7,82.9,84),cek:t>81.7&&t<82.9?1:0,ufle:t>84.1&&t<85.7?t-84.1:-1,onda:t>=79.9&&t<86.8};}
+function nefes(t){if(t>DEFNE_FIRT[0]&&t<DEFNE_FIRT[1])return{m:0,cek:0,ufle:-1};if(t<26)return{m:t>24.4&&t<26?ease((t-24.4)/0.7):0,cek:0,ufle:-1};const ph=(t-26)%9.5;
  const m=ph<1.4?ease(ph/1.4):ph<2.8?1:ph<4?1-ease((ph-2.8)/1.2):0;return{m,cek:ph>1.4&&ph<2.8?1:0,ufle:ph>3.3&&ph<5.3?ph-3.3:-1};}
 
 // çekimler: [başlangıç, işlev(u, A) → [kx,ky,kz, bx,by,bz]]
@@ -194,7 +218,7 @@ window.camera3=function(dt){const A=S.akt;if(!A||!R3)return eskiKam(dt);const r=
 // ------------------------------------------------------------ her kare: mantık
 HOOK.tick.push(dt=>{yerBul();if(!S.hazir)return;const A=S.akt,pc=player.car;
  if(!A){if(!pc||MODE!=='world'){S.parkT=0;return;}const d=Math.hypot(pc.x-S.M[0],pc.y-S.M[1]);
-  if(d<350&&!S.yuklendi&&window.KARAKTER){S.yuklendi=true;KARAKTER.yukle('genckadin');}
+  if(d<350&&!S.yuklendi&&window.KARAKTER){S.yuklendi=true;KARAKTER.yukle('genckadin');sesYukle();}
   if(d<90&&!S.ipucu&&T-S.sonBitis>20){S.ipucu=true;toast('🎬 Galata Köprüsü seyir noktası: arabayı sarı işaretin üstüne park et.','');}
   if(d>150)S.ipucu=false;
   const sp=Math.hypot(pc.vx,pc.vy);if(d<8&&sp<0.4&&pc.type!=='moto'&&wanted<1&&!player.anim&&T-S.sonBitis>45){S.parkT+=dt;if(S.parkT>1)baslat(pc);}else S.parkT=0;return;}
@@ -210,12 +234,13 @@ HOOK.tick.push(dt=>{yerBul();if(!S.hazir)return;const A=S.akt,pc=player.car;
  if(A.ac1!=null){A.ac1=Math.min(1,A.ac1+dt*1.5);A.ac2=Math.min(1,A.ac2+dt*1.5);}
  // altyazı
  let si=-1;for(let i=0;i<SOZ.length;i++)if(t>=SOZ[i][0])si=i;
- const goster=si>=0&&t<SOZ[si][0]+(SOZ[si][2].length>70?8:6.2)&&t<KAPAN;
- if(si!==A.soz&&si>=0){A.soz=si;kimEl.textContent=KIM[SOZ[si][1]];kimEl.className='sn-kim '+SOZ[si][1];sozEl.textContent=SOZ[si][2];sozEl.classList.toggle('not',SOZ[si][2][0]==='(');}
+ const goster=si>=0&&t<SOZ[si][0]+Math.max(SOZ[si][2].length>70?8:6.2,SES.soz[si]?SES.soz[si].duration+1:0)&&t<KAPAN;
+ if(t>0.8&&!A.muzik)muzikBasla(A);muzikAdim(A);
+ if(si!==A.soz&&si>=0){A.soz=si;if(t<SOZ[si][0]+1.5)sesCal(SES.soz[si],null,0.95);kimEl.textContent=KIM[SOZ[si][1]];kimEl.className='sn-kim '+SOZ[si][1];sozEl.textContent=SOZ[si][2];sozEl.classList.toggle('not',SOZ[si][2][0]==='(');}
  yazi.classList.toggle('gor',goster);baslik.classList.toggle('gor',t>1&&t<7);
  kagit.style.width=(125*(1-clamp(t/SURE,0,1)*0.82))+'px';
  kara.style.opacity=t<0.9?1-t/0.9:t>KAPAN?clamp((t-KAPAN)/1.8,0,1):0;
- dumanAdim(dt);A.nf=nefes(t);
+ dumanAdim(dt);A.nf=nefes(t);A.df=defneFirt(t);
  if(t>=KAPAN+2.2)bitir(false);});
 
 // ------------------------------------------------------------ her kare: 3D yerleşim
@@ -228,7 +253,7 @@ HOOK.sync3.push(sc=>{if(!S.hazir)return;const A=S.akt;
  if(!A)return;const k=ease(Math.min(A.t/3,(SURE-A.t)/2));
  // altın saat: gök ve güneş sıcak tona kayar
  const sicak=new THREE.Color(0xffa257);sc.background.lerp(sicak,0.5*k);   // sisin rengi aynı nesneR3.sun.color.copy(A.sunRenk).lerp(new THREE.Color(0xffc48a),0.7*k);
- const fA=Math.atan2(S.g[1],S.g[0]),nf=A.nf||{m:0,cek:0,ufle:-1};
+ const fA=Math.atan2(S.g[1],S.g[0]);let nf=A.nf||{m:0,cek:0,ufle:-1};
  for(const[s,o,P,ac]of[[1,A.s1,S.P1,A.ac1],[2,A.s2,S.P2,A.ac2]]){if(!o)continue;
   if(A.tasi){const b=dunya(A.sen.o,'RightHand',_a)||_a.set(A.sen.p.x,S.D+0.8,A.sen.p.y);o.position.set(b.x,b.y-0.5,b.z+(s===1?0.04:-0.04));o.rotation.set(0,-A.sen.p.a+Math.PI/2,0);o.scale.set(0.16,1,0.2);}
   else{const e=ease(ac||0);o.position.set(P[0],hAt(P[0],P[1]),P[1]);o.rotation.set(0,-fA,0);o.scale.set(lerp(0.16,1,e),1,lerp(0.2,1,e));}}
@@ -238,16 +263,20 @@ HOOK.sync3.push(sc=>{if(!S.hazir)return;const A=S.akt;
   let H=ok>0.01?karis(AYAKTA,OTUR,ok):{};   // ayaktayken modelin kendi bekleme / yürüme animasyonu oynar
   if(a===A.sen){if(A.tasi)H=Object.assign({},TASI);
    if(A.sar)H=karis(H,SAR,ease(Math.min(1,(A.t-17.2)/0.8)));else if(A.t>23.4&&A.t<24.2)H=karis(SAR,H,ease((A.t-23.4)/0.8));
-   if(nf.m>0)H=karis(H,Object.assign({},H,AGIZ),nf.m);}
-  else if(ok>0.5&&A.bardak)H=karis(H,Object.assign({},H,CAY),ok);
+   if(nf.m>0)H=karis(H,Object.assign({},H,AGIZ),nf.m);
+   if(A.df&&A.df.senUzat>0)H=karis(H,Object.assign({},H,SEN_UZAT),A.df.senUzat);}
+  else{if(ok>0.5&&A.bardak)H=karis(H,Object.assign({},H,CAY),ok);const df=A.df;
+   if(df&&df.uzat>0)H=karis(H,Object.assign({},H,DEFNE_UZAT),df.uzat);if(df&&df.m>0)H=karis(H,Object.assign({},H,DEFNE_AGIZ),df.m);}
   if(a.yol&&!(a===A.sen&&A.tasi)){for(const ad of['LeftUpLeg','LeftLeg','RightUpLeg','RightLeg','LeftArm','LeftForeArm','RightArm','RightForeArm'])delete H[ad];}
   else if(a.yol)for(const ad of['LeftUpLeg','LeftLeg','RightUpLeg','RightLeg','LeftArm','LeftForeArm'])delete H[ad];
   ULASIM.kemikYon(o,H);}
  // sarma: elde, içerken dudakta; yandıkça kısalır
- if(A.sarma&&A.sen&&A.sen.o.userData.kr){const o=A.sen.o,el=dunya(o,'RightHand',_a),bas=dunya(o,'Head',_h);
-  const fx=Math.cos(A.sen.p.a),fy=Math.sin(A.sen.p.a);
+ const df=A.df||{},dfnd=df.onda&&A.defne&&A.defne.o.userData.kr,sah=dfnd?A.defne:A.sen;   // sigara kimin elinde
+ if(A.sarma&&sah&&sah.o.userData.kr){const o=sah.o,el=dunya(o,dfnd?'LeftHand':'RightHand',_a),bas=dunya(o,'Head',_h);
+  const fx=Math.cos(sah.p.a),fy=Math.sin(sah.p.a);
+  if(dfnd)nf={m:df.m,cek:df.cek,ufle:df.ufle};
   if(A.sar){const sol=dunya(o,'LeftHand',_b);el.lerp(sol,0.5);}
-  const agiz=_e.set(bas.x+fx*0.1,bas.y+0.05,bas.z+fy*0.1);
+  const agiz=_e.set(bas.x+fx*(dfnd?0.09:0.1),bas.y+(dfnd?0.04:0.05),bas.z+fy*(dfnd?0.09:0.1));
   const m=A.sar?0:nf.m,dx=lerp(fx,fx,m),dz=lerp(fy,fy,m),dy=lerp(A.sar?0:-0.25,-0.18,m);
   const boy=1-0.55*clamp((A.t-26)/90,0,1),L=0.065*boy;A.sarma.scale.set(A.sar?ease((A.t-17.6)/4.5)*boy:boy,1,1);
   const cx=lerp(el.x+fx*0.04,agiz.x+dx*L,m),cy=lerp(el.y,agiz.y+dy*L,m),cz=lerp(el.z+fy*0.04,agiz.z+dz*L,m);
