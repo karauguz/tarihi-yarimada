@@ -497,5 +497,5 @@ HOOK.tick.push(dt=>{if(!window.ULASIM||!ULASIM.parcacik)return;for(const c of ca
 // araç patlayınca 3D ateş topu (index.html explode yalnız 2D parçacık atar)
 {const eskiPatla=window.explode;window.explode=function(c){eskiPatla(c);if(!window.ULASIM||!ULASIM.parcacik||Math.hypot(c.x-CX,c.y-CY)>200)return;const g=hAt(c.x,c.y);
  for(let i=0;i<22;i++)ULASIM.parcacik('f',c.x+R(-1.8,1.8),c.y+R(-1.8,1.8),g+R(0.3,2.2),R(2,3.8),R(0.5,1.0),R(2,6));for(let i=0;i<10;i++)ULASIM.parcacik('d',c.x+R(-2,2),c.y+R(-2,2),g+R(1,3),R(2,3),R(3,5),R(2,4));};}
-window.SILAH={S,TUR,DUSEN,UCAN,PATLA,IZ,kivilcim,aracHasar,hedefNokta,namlu,ses,patla,techizat,cek,al,doldur:()=>aktif()?(doldur(),true):false,atesEt,vur,oldur,ezildi,dus,yarala,dusmanAtes,cocukVer,cocukDogur,aktif};
+window.SILAH={S,TUR,DUSEN,UCAN,PATLA,IZ,kivilcim,aracHasar,hedefNokta,namlu,ses,patla,techizat,cek,al,doldur:()=>aktif()?(doldur(),true):false,atesEt,vur,oldur,ezildi,dus,yarala,dusmanAtes,cocukVer,cocukDogur,aktif,kolIK,kemikler};
 })();

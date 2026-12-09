@@ -4,6 +4,7 @@
 #   <ad>_yuru.glb  yürüme (mesh ve iskelet de buradan alınır)
 #   <ad>_kos.glb   koşu
 #   <ad>_dur.glb   bekleme (animate_model ile)
+#   <ad>_yumruk.glb  (isteğe bağlı) yumruk, animate_model action 210
 # Çıktı: assets/karakterler/<ad>.json + <ad>.jpg (1024 px).
 # JSON:
 #   boy      karakterin boyu (m; 1,75'e ölçeklenir)
@@ -23,7 +24,7 @@ os.makedirs(CIKTI, exist_ok=True)
 BOY = 1.75
 FPS = 30
 TEX = 1024
-KLIPLER = ['yuru', 'kos', 'dur']
+KLIPLER = ['yuru', 'kos', 'dur', 'yumruk']   # yumruk: isteğe bağlı, tek seferlik (Boxing Guard, Prep Straight Punch)
 # Blender → oyun dönüşümü (dönme kısmı)
 C = Matrix(((1, 0, 0, 0), (0, 0, 1, 0), (0, -1, 0, 0), (0, 0, 0, 1)))
 

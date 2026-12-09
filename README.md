@@ -81,7 +81,8 @@ Bu sistemler `mmo.js`'dedir ve çevrimdışı da çalışır; ilerleme kayda (`s
 | R / Y | radyo istasyonu (araçtayken; alttaki radyo yazısına tıklamak da olur) |
 | M | büyük harita + adres arama |
 | C | kamera: 3D → dönen 2D → klasik 2D |
-| F | kavga; helikopterde ağır makineli |
+| F | dururken kavga, yürürken / koşarken yumruk; helikopterde ağır makineli |
+| Sol tık | silahsızken yumruk; silah eldeyken ateş |
 | T | görev (taksi, kurye, polis, otobüs) |
 | I | karakter: seviye, stat puanı, eşyalar, itibar |
 | G | çantadaki yiyecekle can doldur |
@@ -116,6 +117,12 @@ Dokunmatik ekranlarda ekran düğmeleri otomatik çıkar. Silah varken **SİLAH*
 **Polis barikatı ve çevirme** (`barikat.js`, `index.html` `updateCop`): 2 yıldız ve üstünde arabayla kaçarken polis ≈20-30 sn'de bir gittiğin yolun 110-180 m ilerisine barikat kurar (aynı anda en çok iki): 2-3 polis arabası yolu enlemesine kapatır, önlerine turuncu-beyaz bariyerler dizilir, arkalarında 2-3 polis (4 yıldızda bir kısmı M16'lı) sana ateş eder. Haritada turuncu dikdörtgenle görünür. Bariyerlere arabayla girince savrulup yere düşerler; barikat arabalarına çarparsan iterek geçersin, çarpılan araba kovalamaya katılır. Geçip uzaklaşınca ya da aranma bitince barikat kalkar. Durduğunda ya da yaya olduğunda kovalayan polis arabaları artık üstüne sürüp çarpmaz: ≈11,5 m uzağında çevrende ayrı ayrı yerlere park eder, polisler inip ateş eder. Hızla giderken arkandan takip ederler, sana bindirmezler. 1 yıldızda polis eskisi gibi yanına gelip enseler.
 
 **Helikopter makinelisi** (`makineli.js`): Her helikopterin burnunun iki yanında sabit ağır makineli var. Pilotken sol tık ya da <kbd>F</kbd> basılı tuttukça (dokunmatikte ATEŞ düğmesi) namlular sırayla ateş eder (dakikada ≈700 atım, cephane sınırsız). Namlular gövdeye sabittir: nişanı helikopteri çevirip burnu indirerek alırsın; ekrandaki halka mermilerin değeceği yeri gösterir, hedefin üstündeyken kırmızıya döner. İki namlu nişan noktasında kesişir. Yaya tek atışta, asker iki atışta düşer; araba ≈1 sn'de tutuşup birkaç saniyede patlar; askerî helikopter ≈1 sn'de düşer. Yere değen mermi toz ve kıvılcım çıkarır, çevredekiler kaçar. Helikopterden ateş etmek suçtur (2 yıldız, 20 sn'de bir).
+
+**Sokakta yumruk** (`yumruk.js`): Silahsız yayayken sol tık (dururken de) ya da hareket halindeyken <kbd>F</kbd> (dokunmatikte KAVGA/YUMRUK) önündekine yumruk attırır; 3D'de karakter kameranın baktığı yöne, yakında biri varsa ona döner. Animasyon Meshy kütüphanesinin "Boxing Guard, Prep Straight Punch" klibinden (oyuncu modelinin `yumruk` klibi): düz sağ yumruk, ardından 4 sn boks duruşu (dururken tüm gövde, yürürken üst gövde). Tek yumruk sivili sırtüstü yere serer; koşarken vurursan daha uzağa savrulur. Kalkan kaçar, çevredekiler dağılır. Polis, asker, kabadayı ve çete üyesine yürürken iki yumruk gerekir (koşarken bir). Kabadayı ve çete karşılık vermeye gelir; yakalarsa dövüş ekranı açılır. Sivile yumruk 1, polise 2 yıldız. Dururken <kbd>F</kbd> eskisi gibi dövüş ekranını açar; elinde silah varken yumruk yok.
+
+**Kavga arası:** Bir dövüş bittikten sonra 1 dakika boyunca o rakip dışında kimse seni kavgaya çağıramaz: kabadayılar çarpınca kızmaz, kızgın olanlar sakinleşir, çeteler saldırmaz. Hikâye ve görev kavgaları bundan etkilenmez.
+
+**Ağır çekim ve kafadan vuruş** (`agircekim.js`): Elinde tabanca ya da M16 varken <kbd>Space</kbd> ile zıplarsan oyun havadayken ağır çekime geçer (zaman ≈0,3), yere inince toparlanır. Bu sırada senin atış hızın görece hızlı kalır, görüntü soğuklaşır, köşeler kararır. Yere yığılan herkes (vurulan, yumruklanan, ezilen) ayaklarının üstünden devrilerek düşer; vurduğun kişi senden uzağa sırtüstü düşer, ağır çekimde bu düşüş de yavaştır. Fareyle nişan alırken mermi başı bulursa (dokunmatikte ağır çekimdeyken şans eseri) ≈1,6 sn'lik bir sahne girer: zaman neredeyse durur, kamera kurbanın başının yanına keser ve düşen başı izler, kan havada asılı kalır, sinema bantları iner. Sahneler arasında 6 sn beklenir; yalnız 3D görünümde.
 
 **Galata Kulesi** (`galata.js`): Haritadaki basit silindir yerine gerçek ölçülere yakın ayrıntılı bir model: 16,5 m çaplı moloz taş gövde (taş taş çizilmiş doku ve kabartma), yedi sıra demir parmaklıklı mazgal pencere, iki silme kuşağı, kesme taş kemerli pencere kuşağı (16 kemer), seyir balkonunu taşıyan 48 kademeli taş konsol, dikmeli ve parmaklıklı demir korkuluk, geri çekilmiş açık renk üst kat (16 camlı kemer pencere), dişli korniş, 24 kaburgalı kurşun külah ve dört çatı penceresi, yaldızlı alem (≈67 m). Güney yüzde kesme taş kemerli ahşap giriş kapısı, iki yanında fenerler. Gece taşlar aşağıdan sıcak ışıkla aydınlanır, pencereler yanar. Oyun mantığında da kule gerçek yükseklikte: tırmanınca seyir balkonuna (49,6 m) çıkarsın.
 
@@ -156,6 +163,8 @@ Dokunmatik ekranlarda ekran düğmeleri otomatik çıkar. Silah varken **SİLAH*
 | `barikat.js` | Polis barikatı: önündeki yolu bulma, enlemesine polis arabaları, savrulan bariyerler, barikat polisleri, haritada turuncu işaret |
 | `makineli.js` | Helikopterin sabit ağır makinelisi: namlu ve gövde modeli, ışın izleme, isabet, nişan halkası, ATEŞ düğmesi |
 | `galata.js` | Ayrıntılı Galata Kulesi modeli (tuvalde çizilmiş taş dokuları, gece aydınlatması) |
+| `agircekim.js` | Silahla zıplayınca ağır çekim, devrilerek düşme, kafadan vuruş sahnesi (kamera, kan, bantlar) |
+| `yumruk.js` | Sokakta yumruk (sol tık / F): isabet, yere serme ve savrulma, tepkiler, yumruk klibi ve boks duruşu |
 | `sinema.js` | Galata Köprüsü seyir sahnesi: park yeri, 2 dakikalık zaman çizelgesi, kamera çekimleri (`camera3` sarılır), kamp sandalyesi, sarma, çay bardağı ve duman, iskelet duruşları (`kemikYon`), altyazılar, sinema bantlı arayüz |
 | `kopruler.js` | Galata ve Atatürk köprüleri yükseltilmiş güverte olarak (ortada 12 m, iki kıyıdan rampa; ayaklar, korkuluklar, fener direkleri, kirişler); yolun haritadaki boyası suya çevrilir, `hAt` güverte yüksekliğini verir |
 | `isiklar.js` | Trafik ışıkları: OSM'deki gerçek konumlar (veri `tools/isiklar.py` ile yazılır), kavşak fazları, trafiğin kırmızıda durması, 2D ve 3D çizim |
