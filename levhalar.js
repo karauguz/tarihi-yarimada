@@ -163,7 +163,7 @@ function tasi(arr,grp,M,uvr,A){ // grp: {p,n,uv?}; M: {x,y,z,ps,pc,sx,sy,sz,rz}
   if(arr.U){if(uvr){const[x,y,w,h]=uvr;const u=uv[k],v=uv[k+1];arr.U.push((x+u*w)/A.AW,1-(y+h)/A.AH+v*h/A.AH);}else arr.U.push(0,0);}}}
 function doseme3(k){const list=GR.get(k);if(!list||!MOD)return null;
  const A=atlasYap(list),Y={P:[],N:[],U:[]},Mt={P:[],N:[]};
- list.forEach((l,i)=>{const h=hAt(l.x,l.y),ps=-l.dx,pc=-l.dy;  // ön yüz yaklaşan sürücüye bakar
+ list.forEach((l,i)=>{if(l.gizle)return;const h=hAt(l.x,l.y),ps=-l.dx,pc=-l.dy;  // ön yüz yaklaşan sürücüye bakar
   const yy=-l.dy,yc=l.dx;                                     // sokak tabelası yola paralel (iki yüzlü)
   const m=MOD[MODEL[l.t]];if(!m)return;
   if(l.t==='pano'){const sx=l.bw,sy=l.bh,zc=h+2.5+sy/2;
@@ -206,7 +206,7 @@ function ciz2(l){if(SC<5.5)return;const H_=l.t==='pano'?2.5+l.bh:l.t==='sokak'?2
  g.save();g.translate(tx,ty);g.rotate(Math.PI/2+VROT);g.shadowColor='rgba(0,0,0,0.35)';g.shadowBlur=3;g.drawImage(im,-w/2,-h,w,h);g.restore();}
 HOOK.dyn.push(dyn=>{if(!HAZIR||SC<5.5)return;const ra=-Math.PI/2-VROT,ca=Math.abs(Math.cos(ra)),sa=Math.abs(Math.sin(ra)),hw=(W/2*ca+H/2*sa)/SC,hh=(W/2*sa+H/2*ca)/SC;
  const i0=clamp(Math.floor((VX-hw)/TS),0,TW-1),i1=clamp(Math.floor((VX+hw)/TS),0,TW-1),j0=clamp(Math.floor((VY-hh)/TS),0,THh-1),j1=clamp(Math.floor((VY+hh)/TS),0,THh-1);
- for(let j=j0;j<=j1;j++)for(let i=i0;i<=i1;i++){const L=GR.get(j*TW+i);if(L)for(const l of L)dyn(l.x,l.y,3,ciz2,l);}});
+ for(let j=j0;j<=j1;j++)for(let i=i0;i<=i1;i++){const L=GR.get(j*TW+i);if(L)for(const l of L)if(!l.gizle)dyn(l.x,l.y,3,ciz2,l);}});
 
 // dünya hazır olunca kur (init() bu dosyadan sonra çalışabilir)
 const bekle=setInterval(()=>{if(typeof EDGES==='undefined'||!EDGES.length||typeof NADJ==='undefined'||!NADJ.length||!LANDMARKS.length||!SGRID)return;clearInterval(bekle);

@@ -18,7 +18,8 @@ const TIP={
  takim:{},
  genc:{boya:[0.80,1.66]},
  polis:{},
- cete:{boya:[0.84,1.60]}};
+ cete:{boya:[0.84,1.60]},
+ cocuk:{}};   // suça sürüklenmiş çocuk (silahlar.js); oyunda %90 boyda
 // sivillerde tip ağırlıkları
 const SIVIL=[['amca',2],['teyze',2],['carsafli',1.2],['genckadin',2],['takim',1.4],['genc',2]];
 const SIVIL_T=SIVIL.reduce((s,x)=>s+x[1],0);
@@ -73,7 +74,8 @@ function malzeme(ad,col){const T=TIP[ad],k=ad+(T.boya?':'+col.join(','):'');if(M
  return MAT[k]=mt;}
 
 function tipSec(p,oyuncu){
- if(oyuncu||p.oyuncu)return'oyuncu';if(p.cop)return'polis';if(p.gang||p.kaba)return'cete';
+ if(oyuncu||p.oyuncu)return'oyuncu';if(p.cocuk)return'cocuk';if(p.asker)return'genc';if(p.cop)return'polis';   // asker: haki boyalı giysi + kask (asker.js)
+ if(p.gang||p.kaba)return'cete';
  if(!p.kt){let r=Math.random()*SIVIL_T;p.kt=SIVIL[SIVIL.length-1][0];for(const[a,w]of SIVIL){if((r-=w)<0){p.kt=a;break;}}}
  return p.kt;}
 

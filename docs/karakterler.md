@@ -1,6 +1,6 @@
 # Karakterler: iskeletli Türk sokak tipleri
 
-Oyuncu ve yayalar artık kutu insan değil: Türk sokaklarından dokuz tip, kemik dizilmiş modellerle yürüyor, koşuyor ve bekliyor. Kollar dirsekten, bacaklar dizden bükülür; adımlar alınan yola göre atılır, ayak kaymaz.
+Oyuncu ve yayalar artık kutu insan değil: Türk sokaklarından on tip, kemik dizilmiş modellerle yürüyor, koşuyor ve bekliyor. Kollar dirsekten, bacaklar dizden bükülür; adımlar alınan yola göre atılır, ayak kaymaz.
 
 ![Üç açıdan referans kareler](karakterler-referans.jpg)
 
@@ -19,6 +19,7 @@ Oyuncu ve yayalar artık kutu insan değil: Türk sokaklarından dokuz tip, kemi
 | `genc` | kapüşonlu, eşofman altı | sivil | kapüşonlu |
 | `polis` | lacivert üniforma, şapka, kemer | `p.cop` | — |
 | `cete` | eşofman üstü, bıyık | `p.gang`, `p.kaba` | ceket (çetenin rengi) |
+| `cocuk` | siyah eşofman takımı, beyaz spor ayakkabı, kısa saç; %90 boyda çizilir | `p.cocuk` (suça sürüklenen çocuk, `silahlar.js`) | — |
 
 Sivillerde tip, ilk kurulumda ağırlıklı rastgele seçilip `p.kt`'ye yazılır (amca, teyze, genç kadın, genç 2; takım 1,4; çarşaflı 1,2).
 
@@ -57,14 +58,20 @@ Sivillerde tip, ilk kurulumda ağırlıklı rastgele seçilip `p.kt`'ye yazılı
    - **Boya:** Dokudaki parlak ve doygunluğu düşük pikseller maskeye çıkar (araclar.js ile aynı yol). Maske yalnız tipin `boya` yükseklik aralığında uygulanır. Böylece tişört boyanır, beyaz ayakkabılar beyaz kalır.
    - **Yere düşen insan:** yan yatırılır ve bekleme duruşunda donar.
 
+## Suça sürüklenen çocuk
+
+![Çocuğun üç açıdan referans kareleri](cocuk-referans.jpg)
+
+Aynı hatla üretildi (önden kare yaşı ve kıyafeti tarif eder, yandan ve arkadan kareler önden karenin kimliğine bağlıdır). Blender çıktısı: 8000 üçgen, 6110 köşe, 28 kemik; yürüme adımı 1,43 m, koşu 2,92 m. Elindeki bıçak ve oyuncunun silahları modelde yok, `silahlar.js` kodla kurup sağ ele bağlar.
+
 ## Kredi
 
-- Higgsfield: 27 × 7 = **189** (9 önden, 9 yandan, 9 arkadan).
-- Meshy: **378**, kalem kalem:
-  - 9 × 30 model = 270
-  - 9 × 1 rig denetimi = 9
-  - 9 × 5 rig = 45
-  - 18 × 3 bekleme = 54 (ilk deneme `Idle` 27, son hâli `Idle 3` 27)
+- Higgsfield: 30 × 7 = **210** (10 önden, 10 yandan, 10 arkadan).
+- Meshy: **417**, kalem kalem:
+  - 10 × 30 model = 300
+  - 10 × 1 rig denetimi = 10
+  - 10 × 5 rig = 50
+  - 19 × 3 bekleme = 57 (ilk deneme `Idle` 27, son hâli `Idle 3` 30)
 
 ## İş kimlikleri
 
@@ -79,6 +86,7 @@ Sivillerde tip, ilk kurulumda ağırlıklı rastgele seçilip `p.kt`'ye yazılı
 | genc | b1974bc3 | 01a25742-1dda | 01a25745-1732 | 01a2574b-6d6d |
 | polis | 036b6be8 | 01a25742-3575 | 01a25745-19e3 | 01a2574b-6fb6 |
 | cete | 38253920 | 01a25742-4dc5 | 01a25745-1caf | 01a2574b-7248 |
+| cocuk | b6b4d983 (yan e036132e, arka 6be0c6ac) | 01a257dc-c13b | 01a257e1-7da6 | 01a257e3-172a |
 
 ## Bilinen sınırlar
 
