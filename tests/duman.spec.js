@@ -102,3 +102,18 @@ test('oyuncu yanındaki araca biner', async () => {
   expect(await page.evaluate(() => player.car === window.__testAraci), 'oyuncu test aracının içinde olmalı').toBe(true);
   await ilerlet(1, true);
 });
+
+test('gece ışık parlaması (bloom) çizilir, gündüz kapanır', async () => {
+  const s = await page.evaluate(() => {
+    const eski = state.min; BLOOM.sec(1);
+    state.min = 23 * 60; update(0.033); render3d(0.033);
+    const gece = { son: BLOOM.son, cizim: R3.renderer.info.render.calls };
+    state.min = 12 * 60; update(0.033); render3d(0.033);
+    const gunduz = BLOOM.son;
+    state.min = eski; update(0.033);
+    return { gece, gunduz };
+  });
+  expect(s.gece.son, 'gece bloom geçişi çalışmalı').toBe(true);
+  expect(s.gece.cizim, 'bloom açıkken de sahne çizilmeli').toBeGreaterThan(10);
+  expect(s.gunduz, 'gündüz sahne doğrudan çizilmeli').toBe(false);
+});

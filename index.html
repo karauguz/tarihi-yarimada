@@ -2709,7 +2709,7 @@ function render3d(dt){if(!R3)return;
  R3.hemi.intensity=0.25+0.55*day;R3.sun.intensity=0.08+0.85*day;for(const m_ of[R3.bmat,R3.smat]){m_.emissive.setScalar(DARK>0.2?1:0);m_.emissiveIntensity=DARK*0.9;}
  const sh=hAt(tx,ty);R3.sun.position.set(tx+60,140+sh,ty+80);R3.sun.target.position.set(tx,sh,ty);
  tiles3(tx,ty,false);sync3();skids3D();
- VROT=cam3.yaw+cam3.uYaw;R3.renderer.render(R3.scene,R3.camera);
+ VROT=cam3.yaw+cam3.uYaw;if(!(window.BLOOM&&BLOOM.ciz(R3.renderer,R3.scene,R3.camera)))R3.renderer.render(R3.scene,R3.camera); // bloom.js: akşam/gece ışık parlaması
  // 2D katman: sadece arayüz (yön oku, büyük harita)
  g.setTransform(DPR,0,0,DPR,0,0);g.clearRect(0,0,W,H);drawGuide3();hook('overlay',true);if(bigMap)drawBigMap();}
 function drawGuide3(){const t=curTarget();if(!t)return;const v=new THREE.Vector3(t.x,1+hAt(t.x,t.y),t.y).project(R3.camera);let sx=(v.x+1)/2*W,sy=(1-v.y)/2*H;const behind=v.z>1;
@@ -3007,5 +3007,6 @@ setTimeout(()=>{try{init();}catch(e){document.getElementById('loading').innerHTM
 <script src="suspansiyon.js" charset="utf-8"></script>
 <script src="yumruk.js" charset="utf-8"></script>
 <script src="agircekim.js" charset="utf-8"></script>
+<script src="bloom.js" charset="utf-8"></script>
 </body>
 </html>
