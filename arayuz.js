@@ -15,7 +15,7 @@ document.head.appendChild(f);
 const SIM={menu:0,map:1,chat:2,radio:3,cam:4,saat:5,car:6,fist:7,run:8,wheel:9,lira:10,heart:11,star:12,bag:13,garage:14,gorev:15};
 const sim=(sel,k,px=20)=>{const i=SIM[k];return `${sel}::before{content:'';flex:none;width:${px}px;height:${px}px;background:currentColor;
  -webkit-mask:url(${U}simgeler.png) ${(i%4)*100/3}% ${((i/4)|0)*100/3}%/400% 400% no-repeat;mask:url(${U}simgeler.png) ${(i%4)*100/3}% ${((i/4)|0)*100/3}%/400% 400% no-repeat}`;};
-const YUK=[1,2,3,4,5].map(i=>`${U}yukleme${i}.jpg`),SAHNE=[`${U}kapak.jpg`,...YUK];
+const YUK=[1,2,3,4,5,6].map(i=>`${U}yukleme${i}.jpg`),SAHNE=[`${U}kapak.jpg`,...YUK];
 const css=`
 :root{--asfalt:#0d0e12;--cam:rgba(13,14,18,.86);--taksi:#ffc61a;--turuncu:#ff8a00;--nazar:#1f4fe0;--nazar2:#7cc8ff;--neon:#ff3b3b;--para:#6fdc8c;--ak:#f5f1e8;--soluk:#a9adb8;
  --fd:'Bungee',Impact,'Arial Black',sans-serif;--fb:'Barlow Condensed','Arial Narrow',Arial,sans-serif;
