@@ -108,7 +108,7 @@ test('keskin nişancı: 5 tuşu, sağ tık 8× dürbün, insana isabette mermi k
   // 5 ile tüfeği çek, sağ tuşa bas: dürbün (dar görüş açısı, düşük fare hassasiyeti)
   await ayaktaBekle();
   const d = await page.evaluate(() => {
-    wanted = 0; if (SILAH.S.elde) SILAH.cek(SILAH.S.elde);
+    wanted = 0; SILAH.al('sniper', 5); if (SILAH.S.elde) SILAH.cek(SILAH.S.elde);   // yeni karakter silahsız başlar (state.eko 2): tüfeği ver
     dispatchEvent(new KeyboardEvent('keydown', { code: 'Digit5', key: '5', bubbles: true }));
     const elde = SILAH.S.elde;
     // önünde 30 m boyunca yürünebilir bir doğrultu, oraya bir yaya; kamera göğsüne baksın
