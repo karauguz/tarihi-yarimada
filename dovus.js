@@ -40,7 +40,7 @@ function kare(f,t){const s=f.state;
  if(s==='walk')return[1,0,2,0][Math.floor(f.walk/1.7)&3];
  if(s==='atk'&&f.atk){const A=f.atk,D=A.def;if(A.t<D.w*0.55)return 0;if(A.t>D.w+D.a+D.r*0.7)return 0;return{jab:3,cross:4,upper:5,kick:6}[A.k]??0;}
  return 0;}
-const isik=document.createElement('canvas'),ix=isik.getContext('2d');
+const isik=document.createElement('canvas'),ix=isik.getContext('2d',{willReadFrequently:false});   // her karede çizilir: hızlandırılmış kalsın (kalite.js)
 function ciz(c2,f,px,gy,s,t){const kt=f.kt;if(!kt)return false;if(!ATLAS[kt]&&!ISTENDI[kt]){ISTENDI[kt]=1;hazirla([kt]);}if(!KARE)return false;
  const im=ATLAS[kt];if(!KARE[kt]||!hazir(im))return false;
  const K=KARE[kt],k=kare(f,t||0),r=K.kare[k],o=BOY*s*(IRI[kt]||1)/K.boy;
