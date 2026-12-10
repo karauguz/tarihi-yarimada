@@ -148,6 +148,7 @@ function kur(sc){const r=bul();if(!r)return;const R=G.R,cx=G.cx,cy=G.cy;
   d.position.set(Math.cos(t)*(rr-0.35),zz-0.35,Math.sin(t)*(rr-0.35));d.rotation.y=Math.PI/2-t;gr.add(d);}
  // alem: yaldızlı, boğumlu
  ekle(torna([[0,CT-0.2],[0.42,CT-0.2],[0.46,CT-0.02],[0.3,CT+0.18],[0.38,CT+0.42],[0.34,CT+0.62],[0.14,CT+0.82],[0.11,CT+1.4],[0.24,CT+1.62],[0.26,CT+1.78],[0.1,CT+2.0],[0.07,CT+2.7],[0.17,CT+2.86],[0.17,CT+2.98],[0.05,CT+3.1],[0.03,CT+3.5],[0,CT+3.55]],24),altin);
+ gr.traverse(m=>{if(m.isInstancedMesh)ornekKure(m);});   // çevreye dizili süsler: görüş dışındayken çizilmesin (index.html ornekKure)
  sc.add(gr);G.o=gr;}
 
 HOOK.sync3.push(sc=>{if(!G.o){if(!G.denT||T>G.denT){G.denT=T+2;kur(sc);}return;}
