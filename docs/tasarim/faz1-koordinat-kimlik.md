@@ -85,6 +85,8 @@ Faz 0'da hiçbir veri değişmedi. Faz 1'in ilk işi araştırma, ikincisi (ayr�
 
 **İlke:** Oyunun yapı kimliği (`yid`) oyunun kendi kaydıdır. OSM kimliği yalnızca *kaynak referansıdır*. OSM'de bir bina silinip yeniden çizilse, bölünse ya da kimliği değişse bile satın alınmış bir mülkün `yid`'si kaybolmaz. Gerekirse insan kararına düşer.
 
+> **Uygulandı (Faz 1.2, 2026-12-11):** kayıt defteri `tools/sehir/istanbul-yapilar.tsv` (TSV, yid sırasıyla; JSONL yerine, boyut için: 78.636 yapı ≈ 3,8 MB). Eşleştirme `tools/kimlik/eslestir.py`, birim testleri `tools/kimlik/test_eslestir.py` (17 senaryo, her PR'da). `build_map.py` kayıt defteri varsa her binaya yid verir ve `data.js`'e fark kodlu `Y` dizisi ekler; önceki `data.js` eski tabanların kaynağıdır (`--onceki` ile başka dosya verilebilir). Kaynak biçimi `w123#0` (tür, OSM kimliği, halka sırası); bir OSM kaydı birden çok bina verebildiği için halka sırası gerekir. `yid` dışarıya `ist-y-0000123` biçiminde gösterilir; içeride tamsayıdır. Oyun kodu `Y`'yi henüz kullanmıyor. Meta alanlarından yalnız OSM `building` türü (`tur`) kayıtlı; adres, kat ve semt sonraki adım.
+
 ### Kayıt defteri
 
 `packs/istanbul/yapilar.jsonl`, satır başına bir yapı. Yalnız eklenir, hiçbir `yid` silinmez ve yeniden kullanılmaz.

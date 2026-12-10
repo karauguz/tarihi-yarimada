@@ -83,6 +83,32 @@ for (const f of ['tools/build_map.py', 'tools/isiklar.py', 'tools/bolgeler/sorgu
   if (/^\s*(LAT0\s*,[^=\n]*=\s*-?[0-9]|SINIR\s*=\s*\(\s*-?[0-9]|S\s*,\s*W\s*,\s*N\s*,\s*E\s*=\s*-?[0-9])/m.test(k)) hata(`${f}: köken ya da sınır sabit sayıyla yazılmış; tek kaynak istanbul.json olmalı`);
 }
 
+// ---------------------------------------------------------------- kalıcı yapı kimliği (data.js Y + tools/sehir/istanbul-yapilar.tsv)
+// yid satırları hiç silinmez: kayıt defterinde satır sayısı = en büyük yid. Aktif her yid haritada bir kez geçer.
+const KAYIT = 'tools/sehir/istanbul-yapilar.tsv';
+if (D) {
+  let binaSay = 0; for (let i = 0; i < D.B.length; i += 4 + 2 * D.B[i + 3]) binaSay++;
+  let K = null;
+  try { K = oku(KAYIT).split('\n').filter(Boolean); } catch (e) { if (D.Y) hata(`data.js yid içeriyor ama ${KAYIT} yok`); else uyari(`${KAYIT} yok: binaların kalıcı kimliği kurulmamış (python -I tools/build_map.py osm_raw data.js --kimlik-baslat)`); }
+  if (K && !D.Y) hata(`${KAYIT} var ama data.js yid (Y) içermiyor: data.js kimliksiz üretilmiş`);
+  if (K && D.Y) {
+    if (K[0] !== 'yid\tdurum\tsahipli\tkaynak\tcx\tcy\talan\ttur') hata(`${KAYIT}: başlık satırı beklenen biçimde değil`);
+    const satir = K.slice(1), durum = new Map();
+    satir.forEach((s, i) => { const p = s.split('\t'); if (+p[0] !== i + 1) { if (!durum.has('bosluk')) hata(`${KAYIT}: ${i + 2}. satırda yid ${p[0]}, ${i + 1} olmalı (satır silinmiş ya da sıra bozuk)`); durum.set('bosluk', 1); } durum.set(i + 1, p[1]); });
+    if (D.Y.length !== binaSay) hata(`data.js: ${binaSay} bina, ${D.Y.length} yid`);
+    let t = 0, cift = 0, kayitsiz = 0, emekli = 0; const gor = new Set();
+    for (const d of D.Y) { t += d; if (gor.has(t)) cift++; gor.add(t); const st = durum.get(t); if (!st) kayitsiz++; else if (st === 'emekli') emekli++; }
+    if (cift) hata(`data.js: ${cift} yid birden çok binada`);
+    if (kayitsiz) hata(`data.js: ${kayitsiz} yid kayıt defterinde yok`);
+    if (emekli) hata(`data.js: ${emekli} bina emekli bir yid taşıyor`);
+    const aktif = [...durum].filter(([k, v]) => typeof k === 'number' && v !== 'emekli').length;
+    if (aktif !== gor.size) hata(`kayıt defterinde ${aktif} aktif/inceleme yid, haritada ${gor.size}: defter ile harita uyuşmuyor`);
+    const inc = [...durum.values()].filter(v => v === 'inceleme').length;
+    if (inc) uyari(`${inc} sahipli yapı incelemede (OSM değişikliğinden sonra elle karar bekliyor)`);
+    OZET.yapiKimligi = `${gor.size} aktif / ${satir.length} kayıt`;
+  }
+}
+
 // ---------------------------------------------------------------- yükseklik ızgarası
 let T = null;
 try { T = pencere('assets/topo/yukseklik.js').TOPOVERI; } catch (e) { uyari('assets/topo/yukseklik.js okunamadı (oyun yaklaşık tepe modeline düşer): ' + e.message); }
