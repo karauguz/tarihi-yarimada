@@ -6,7 +6,8 @@
     "sozdizimi": "node tools/test/sozdizimi.js",
     "duman": "playwright test",
     "kahve": "node tools/test/kahve.js",
-    "test": "node tools/test/sozdizimi.js && node tools/test/kahve.js && playwright test"
+    "veri": "node tools/denetim/veri.js",
+    "test": "node tools/test/sozdizimi.js && node tools/test/kahve.js && node tools/denetim/veri.js && playwright test"
   },
   "devDependencies": {
     "@playwright/test": "^1.49.0"
