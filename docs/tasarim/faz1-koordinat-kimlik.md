@@ -50,14 +50,31 @@ Faz 0'da hiçbir veri değişmedi. Faz 1'in ilk işi araştırma, ikincisi (ayr�
    - Aranan iki an:
      - **A:** notlar özelliğini içeren ilk başarılı yayın (`74c1c89` ya da sonrası).
      - **B:** köken kaymasını içeren ilk başarılı yayın (`db64cb0` ya da sonrası).
+   **Faz 0'da okunan sonuç** (GitHub API, `deployments?environment=github-pages` ve her yayının `statuses`'ı; kimlik doğrulamasız, 2026-12-11):
+
+   | Yayın | Commit | Başarılı (UTC) | Türkiye saati |
+   |---|---|---|---|
+   | Notlar özelliğini içeren ilk yayın (`74c1c89` bu commit'in atası) | `f10f279` | 2026-12-10 20:52:47 | 23:52:47 |
+   | Köken kaymasını içeren ilk yayın | `db64cb0` | 2026-12-10 21:21:58 | 00:21:58 |
+
+   - **A = 2026-12-10T20:52:47Z**, **B = 2026-12-10T21:21:58Z**. Kesin aralık yaklaşık 29 dakika.
+   - Commit zamanlarıyla fark küçük (yaklaşık 1–2 dk), ama karar yayın zamanına göre verilir.
+   - A'dan önceki yayın (`a9fe573`, 18:47Z) notlar kodunu içermiyor: A'dan önce yazılmış not olamaz (tablo o sırada boştu ya da yalnız deneme notu vardı).
+   - B'den sonra da eski sekmeler yenilenene dek eski kökenle not yazabilir. Bu yüzden B sonrası satırlar da 3. adımdaki y sınamasından geçer.
+
 2. **Etkilenen satırlar.** `created_at` A ile B arasındaki notlar eski kökene göre yazılmıştır. B'den sonrakiler yenisine göre yazılmıştır. Panoda yönetici şunu çalıştırır:
 
    ```sql
-   select id, created_at, x, y from public.notlar
-   where created_at >= :A and created_at < :B order by created_at;
+   -- salt okunur: A–B aralığındakiler kesin eski kökenli; B'den sonraki 24 saat elle incelenecek
+   select id, created_at, x, y, y + 6233.92 as y_eski_kokenle, left(metin, 80) as metin,
+          case when created_at < '2026-12-10T21:21:58Z' then 'kesin-eski-koken' else 'supheli' end as durum
+   from public.notlar
+   where created_at >= '2026-12-10T20:52:47Z'
+     and created_at <  '2026-12-11T21:21:58Z'
+   order by created_at;
    ```
 
-3. **Sınır durumu.** Oyuncunun sekmesi B'den önce açılmış ve B'den sonra not bırakmışsa not eski kökenle yazılmıştır. Bu yüzden B'den sonraki ilk birkaç saat "şüpheli" sayılır. Bu notlarda konum makul mü diye bakılır. Eski kökene göre yazılan bir not bugün haritanın kuzey şeridine (y < 6.300 m) düşer; yeni kökene göre yazılan bir not Tarihi Yarımada'daysa y > 9.000 m'dir. Bu ayrım kesine yakındır.
+3. **Sınır durumu.** Oyuncunun sekmesi B'den önce açılmış ve B'den sonra not bırakmışsa not eski kökenle yazılmıştır. Koordinata bakarak kesin ayrım **yapılamaz**: eski haritanın boyu ≈9.900 m olduğu için eski kökenle yazılmış bir notun y'si 0–9.900 m arasındadır; bu aralık yeni kökenle yazılmış meşru notlarla (Levent–Maslak y < 6.234, Tarihi Yarımada y ≈ 12.000) kısmen çakışır. Bu yüzden B'den sonraki 24 saatteki notlar "şüpheli" listesine alınır ve her biri iki konumda (olduğu gibi ve y + 6.233,92) haritada gösterilip not metniyle birlikte elle değerlendirilir. A–B aralığındaki notların hepsi eski kökenle yazılmıştır; onlarda belirsizlik yoktur.
 
 **Düzeltme (ayrı onay):**
 - Tek seferlik `update notlar set y = y + 6233.92 where id in (…)`.
