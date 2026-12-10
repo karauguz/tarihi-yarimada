@@ -1,6 +1,6 @@
 # İstanbulmaca
 
-İstanbul'un Tarihi Yarımada'sında, Beyoğlu'nda, Beşiktaş'ta ve Boğaz'ın karşı yakasında, Üsküdar ile Kadıköy'de (Eminönü, Sultanahmet, Fatih, Balat, Galata, Karaköy, İstiklal, Taksim, Beşiktaş, Ortaköy, Boğaziçi Köprüsü, Üsküdar, Kadıköy, Moda…) geçen, gerçek sokak haritası üzerinde serbest dolaşımlı bir tarayıcı oyunu. Three.js ile 3D, ayrıca 2D kuşbakışı görünümü var.
+İstanbul'un Tarihi Yarımada'sında, Beyoğlu'nda, Beşiktaş'ta, Şişli'den Maslak'a ve Boğaz'ın karşı yakasında, Üsküdar ile Kadıköy'de (Eminönü, Sultanahmet, Fatih, Balat, Galata, Karaköy, İstiklal, Taksim, Beşiktaş, Ortaköy, Mecidiyeköy, Levent, Maslak, Boğaziçi Köprüsü, Üsküdar, Kadıköy, Moda…) geçen, gerçek sokak haritası üzerinde serbest dolaşımlı bir tarayıcı oyunu. Three.js ile 3D, ayrıca 2D kuşbakışı görünümü var.
 
 Oyunun eski çalışma adı "Tarihi Yarımada"ydı; depo ve yayın adresi bu adla (`tarihi-yarimada`) duruyor.
 
@@ -323,7 +323,7 @@ Dokunmatik ekranlarda ekran düğmeleri otomatik çıkar. Silah varken **SİLAH*
 2. `pip install shapely`
 3. `python -I tools/build_map.py osm_raw data.js`
 
-Harita, `tools/bolgeler/bolgeler.json`'daki bölgelerin birleşimidir: Tarihi Yarımada + Beyoğlu dikdörtgeni (40.990, 28.915, 41.049, 28.997) ile Beşiktaş, Boğaziçi Köprüsü şeridi, Üsküdar ve Kadıköy çokgenleri. Bölgeler dışında kalan kara boş durur. Sorgular elle yazılmaz: `python -I tools/bolgeler/sorgu.py` hangi bölgelerin açık olduğunu (`AKTIF`) okuyup `osm_raw/q_main.txt`, `q_signals.txt` ve `q_coast.txt`'yi üretir. Dış sınır (S, W, N, E = 40.975, 28.915, 41.069, 29.066) `sorgu.py`, `tools/build_map.py` ve `tools/isiklar.py` içinde aynı yazılır.
+Harita, `tools/bolgeler/bolgeler.json`'daki bölgelerin birleşimidir: Tarihi Yarımada + Beyoğlu dikdörtgeni (40.990, 28.915, 41.049, 28.997) ile Beşiktaş, Şişli–Mecidiyeköy, Levent–Maslak, Boğaziçi Köprüsü şeridi, Üsküdar ve Kadıköy çokgenleri. Bölgeler dışında kalan kara boş durur. Sorgular elle yazılmaz: `python -I tools/bolgeler/sorgu.py` hangi bölgelerin açık olduğunu (`AKTIF`) okuyup `osm_raw/q_main.txt`, `q_signals.txt` ve `q_coast.txt`'yi üretir. Dış sınır (S, W, N, E = 40.975, 28.915, 41.125, 29.066) `sorgu.py`, `tools/build_map.py` ve `tools/isiklar.py` içinde aynı yazılır.
 
 Oyun koordinatının başlangıcı haritanın kuzeybatı köşesidir (`lat0`, `lon0`): kuzey sınırı büyüyünce bütün oyun koordinatları aşağı kayar. O zaman sabit koordinat tutan dosyalar (`eminonu.js`, `yaris.js`) aynı farkla kaydırılır, `node tools/topo/yukseklik.mjs` ile yükseklik ızgarası yeniden üretilir; kayıttaki GPS hedefi `index.html`'deki `state.koken` dönüşümüyle kendiliğinden düzelir. Yeni kodda konumu `P(enlem, boylam)` ile yazın.
 

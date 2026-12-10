@@ -9,8 +9,8 @@ import json, os
 KOK = os.path.normpath(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..'))
 # Mevcut harita (Tarihi Yarımada + Beyoğlu) dikdörtgen olarak kalır; üstüne şu bölgeler eklenir.
 KUTU = (40.990, 28.915, 41.049, 28.997)
-AKTIF = ['besiktas', 'kopru', 'uskudar', 'kadikoy']
-SINIR = (40.975, 28.915, 41.069, 29.066)   # S, W, N, E: build_map.py ile aynı
+AKTIF = ['besiktas', 'kopru', 'uskudar', 'kadikoy', 'sisli', 'levent']
+SINIR = (40.975, 28.915, 41.125, 29.066)   # S, W, N, E: build_map.py ile aynı
 
 D = json.load(open(os.path.join(KOK, 'tools', 'bolgeler', 'bolgeler.json'), encoding='utf-8'))
 B = {b['id']: b for b in D['bolgeler']}

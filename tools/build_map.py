@@ -7,8 +7,8 @@ from shapely.ops import linemerge, unary_union, polygonize
 from shapely import STRtree
 
 RAW, OUT = sys.argv[1], sys.argv[2]
-LAT0, LON0, KX, KY = 41.069, 28.915, 84020.0, 111320.0
-S, W, N, E = 40.975, 28.915, 41.069, 29.066
+LAT0, LON0, KX, KY = 41.125, 28.915, 84020.0, 111320.0
+S, W, N, E = 40.975, 28.915, 41.125, 29.066
 WX, WY = (E - W) * KX, (N - S) * KY
 def xy(lat, lon): return ((lon - LON0) * KX, (LAT0 - lat) * KY)
 def gxy(g): return [xy(p['lat'], p['lon']) for p in g]
