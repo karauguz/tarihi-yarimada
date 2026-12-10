@@ -7,6 +7,7 @@
     "duman": "playwright test",
     "kahve": "node tools/test/kahve.js",
     "veri": "node tools/denetim/veri.js",
+    "olcum": "node tools/olcum/olcum.js",
     "test": "node tools/test/sozdizimi.js && node tools/test/kahve.js && node tools/denetim/veri.js && playwright test"
   },
   "devDependencies": {
