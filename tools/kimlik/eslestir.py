@@ -31,10 +31,10 @@ class KimlikHatasi(Exception):
 def oku(yol):
     satirlar = []
     with open(yol, encoding='utf-8') as f:
-        bas = f.readline().rstrip('\n').split('\t')
+        bas = f.readline().rstrip('\r\n').split('\t')
         if bas != BASLIK: raise KimlikHatasi(f'{yol}: başlık {bas} beklenen {BASLIK}')
         for s in f:
-            s = s.rstrip('\n')
+            s = s.rstrip('\r\n')
             if not s: continue
             p = s.split('\t')
             satirlar.append({'yid': int(p[0]), 'durum': p[1], 'sahipli': p[2] == '1', 'kaynak': p[3].split(';') if p[3] else [],

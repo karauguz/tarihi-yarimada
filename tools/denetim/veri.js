@@ -89,7 +89,7 @@ const KAYIT = 'tools/sehir/istanbul-yapilar.tsv';
 if (D) {
   let binaSay = 0; for (let i = 0; i < D.B.length; i += 4 + 2 * D.B[i + 3]) binaSay++;
   let K = null;
-  try { K = oku(KAYIT).split('\n').filter(Boolean); } catch (e) { if (D.Y) hata(`data.js yid içeriyor ama ${KAYIT} yok`); else uyari(`${KAYIT} yok: binaların kalıcı kimliği kurulmamış (python -I tools/build_map.py osm_raw data.js --kimlik-baslat)`); }
+  try { K = oku(KAYIT).split(/\r?\n/).filter(Boolean); } catch (e) { if (D.Y) hata(`data.js yid içeriyor ama ${KAYIT} yok`); else uyari(`${KAYIT} yok: binaların kalıcı kimliği kurulmamış (python -I tools/build_map.py osm_raw data.js --kimlik-baslat)`); }
   if (K && !D.Y) hata(`${KAYIT} var ama data.js yid (Y) içermiyor: data.js kimliksiz üretilmiş`);
   if (K && D.Y) {
     if (K[0] !== 'yid\tdurum\tsahipli\tkaynak\tcx\tcy\talan\ttur') hata(`${KAYIT}: başlık satırı beklenen biçimde değil`);
