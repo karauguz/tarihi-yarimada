@@ -1,5 +1,5 @@
 /* Kadıköy (Yeldeğirmeni, Rasimpaşa, Osmanağa) bina tipleri ve mural binaları.
-   Henüz index.html'e bağlı değil; oyuna eklenince binaTipi() Kadıköy semtlerinde BTIP yerine bu tipleri kullanacak.
+   index.html bu tipleri BTIP'in sonuna ekler (15-24); binaTipi() Kadıköy semtlerinde bunları seçer, mural binaları makeBuilding'de tanınır.
    Alanlar index.html'deki BTIP ile aynı (bkz. docs/binalar.md); hc buradaki atlasın hücresidir (assets/kadikoy/cephe.jpg).
    Araştırma, Street View notları ve kaynaklar: docs/kadikoy.md. Taban planları © OpenStreetMap katkıcıları (ODbL). */
 window.KADIKOY=(()=>{
