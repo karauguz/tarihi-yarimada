@@ -1,0 +1,146 @@
+{
+ "aciklama": "Meslekler: bir ana beceri ve yan beceriler. silahsiz_ilerleme: bu meslekte suç ve çatışma olmadan en üst seviyeye çıkılabilir mi (vizyonun temel ilkesi).",
+ "surum": 1,
+ "kayitlar": [
+  {
+   "id": "mekanikci",
+   "ad": "Mekanikçi / Mühendis",
+   "ana_beceri": "otomotiv",
+   "yan_beceriler": [
+    "tamir",
+    "ticaret",
+    "surus"
+   ],
+   "silahsiz_ilerleme": true,
+   "aciklama": "Parça üretir, araç onarır ve modifiye eder; oto servis ve galeri açabilir."
+  },
+  {
+   "id": "elektronikci",
+   "ad": "Elektronikçi",
+   "ana_beceri": "elektronik",
+   "yan_beceriler": [
+    "tamir",
+    "guvenlik"
+   ],
+   "silahsiz_ilerleme": true,
+   "aciklama": "Devre kartı, cihaz ve sensör üretir; tamirhane açabilir."
+  },
+  {
+   "id": "teknoloji_uzmani",
+   "ad": "Hacker / Teknoloji uzmanı",
+   "ana_beceri": "yazilim",
+   "yan_beceriler": [
+    "elektronik",
+    "guvenlik"
+   ],
+   "silahsiz_ilerleme": true,
+   "aciklama": "Yazılım ve güvenlik hizmeti satar; teknoloji şirketi kurabilir."
+  },
+  {
+   "id": "doktor",
+   "ad": "Doktor / Sağlık uzmanı",
+   "ana_beceri": "tip",
+   "yan_beceriler": [
+    "kimya",
+    "yonetim"
+   ],
+   "silahsiz_ilerleme": true,
+   "aciklama": "Tedavi eder, ilaç reçetesi kullanır; muayenehane ve eczane işletebilir."
+  },
+  {
+   "id": "tuccar",
+   "ad": "Girişimci / Tüccar",
+   "ana_beceri": "ticaret",
+   "yan_beceriler": [
+    "yonetim",
+    "surus"
+   ],
+   "silahsiz_ilerleme": true,
+   "aciklama": "Toptan alır, dağıtır, işletme ve şirket kurar."
+  },
+  {
+   "id": "polis",
+   "ad": "Polis / Dedektif",
+   "ana_beceri": "sorusturma",
+   "yan_beceriler": [
+    "surus",
+    "guvenlik"
+   ],
+   "silahsiz_ilerleme": false,
+   "aciklama": "Asayiş görevleri; çatışma içerebilir."
+  },
+  {
+   "id": "guvenlik_uzmani",
+   "ad": "Güvenlik uzmanı",
+   "ana_beceri": "guvenlik",
+   "yan_beceriler": [
+    "elektronik",
+    "yonetim"
+   ],
+   "silahsiz_ilerleme": true,
+   "aciklama": "Alarm ve kamera kurar, güvenlik şirketi işletir."
+  },
+  {
+   "id": "asci",
+   "ad": "Aşçı / Restoran işletmecisi",
+   "ana_beceri": "gida",
+   "yan_beceriler": [
+    "ticaret",
+    "yonetim"
+   ],
+   "silahsiz_ilerleme": true,
+   "aciklama": "Yemek üretir, restoran ve şube açar."
+  },
+  {
+   "id": "terzi",
+   "ad": "Terzi / Modacı",
+   "ana_beceri": "terzilik",
+   "yan_beceriler": [
+    "ticaret"
+   ],
+   "silahsiz_ilerleme": true,
+   "aciklama": "Giysi üretir, giyim mağazası açar."
+  },
+  {
+   "id": "marangoz",
+   "ad": "Marangoz",
+   "ana_beceri": "marangozluk",
+   "yan_beceriler": [
+    "ticaret"
+   ],
+   "silahsiz_ilerleme": true,
+   "aciklama": "Mobilya üretir; emlak ve dekorasyon sektörüne satar."
+  },
+  {
+   "id": "kuyumcu",
+   "ad": "Kuyumcu",
+   "ana_beceri": "mucevherat",
+   "yan_beceriler": [
+    "ticaret"
+   ],
+   "silahsiz_ilerleme": true,
+   "aciklama": "Takı üretir ve değerli taş işler."
+  },
+  {
+   "id": "kimyager",
+   "ad": "Kimyager",
+   "ana_beceri": "kimya",
+   "yan_beceriler": [
+    "tip"
+   ],
+   "silahsiz_ilerleme": true,
+   "aciklama": "İlaç hammaddesi, boya ve yakıt katkısı üretir."
+  },
+  {
+   "id": "yeralti",
+   "ad": "Yeraltı dünyası uzmanı",
+   "ana_beceri": "sokak",
+   "yan_beceriler": [
+    "surus",
+    "ticaret"
+   ],
+   "silahsiz_ilerleme": false,
+   "aciklama": "Kaçakçılık ve organizasyon işleri; suç ve çatışma içerir."
+  }
+ ]
+}

@@ -1,0 +1,108 @@
+{
+ "aciklama": "Geliştirilebilir beceriler. tur: uretim (crafting dalı) ya da hizmet. Haritadan bağımsız.",
+ "surum": 1,
+ "kayitlar": [
+  {
+   "id": "otomotiv",
+   "ad": "Otomotiv",
+   "tur": "uretim",
+   "aciklama": "Araç parçası ve araç üretimi, modifiye"
+  },
+  {
+   "id": "elektronik",
+   "ad": "Elektronik",
+   "tur": "uretim",
+   "aciklama": "Devre, cihaz ve sensör üretimi"
+  },
+  {
+   "id": "terzilik",
+   "ad": "Terzilik",
+   "tur": "uretim",
+   "aciklama": "Kumaş, giysi ve aksesuar"
+  },
+  {
+   "id": "ekipman",
+   "ad": "Silah ve ekipman",
+   "tur": "uretim",
+   "aciklama": "Koruyucu donanım ve ekipman"
+  },
+  {
+   "id": "gida",
+   "ad": "Yemek ve gıda",
+   "tur": "uretim",
+   "aciklama": "Mutfak, yarı mamul ve yemek"
+  },
+  {
+   "id": "kimya",
+   "ad": "Kimya",
+   "tur": "uretim",
+   "aciklama": "İlaç, boya, yakıt katkısı"
+  },
+  {
+   "id": "marangozluk",
+   "ad": "Marangozluk",
+   "tur": "uretim",
+   "aciklama": "Mobilya ve ahşap"
+  },
+  {
+   "id": "mucevherat",
+   "ad": "Mücevherat",
+   "tur": "uretim",
+   "aciklama": "Kuyumculuk ve değerli taş"
+  },
+  {
+   "id": "tamir",
+   "ad": "Tamir",
+   "tur": "hizmet",
+   "aciklama": "Araç ve cihaz onarımı"
+  },
+  {
+   "id": "yazilim",
+   "ad": "Yazılım ve sızma",
+   "tur": "hizmet",
+   "aciklama": "Yazılım, güvenlik açığı, sistem erişimi"
+  },
+  {
+   "id": "tip",
+   "ad": "Tıp",
+   "tur": "hizmet",
+   "aciklama": "Tedavi, ilk yardım"
+  },
+  {
+   "id": "ticaret",
+   "ad": "Ticaret",
+   "tur": "hizmet",
+   "aciklama": "Pazarlık, toptan alım, sözleşme"
+  },
+  {
+   "id": "yonetim",
+   "ad": "Yönetim",
+   "tur": "hizmet",
+   "aciklama": "Çalışan, şube ve işletme yönetimi"
+  },
+  {
+   "id": "sorusturma",
+   "ad": "Soruşturma",
+   "tur": "hizmet",
+   "aciklama": "Delil, iz sürme, sorgu"
+  },
+  {
+   "id": "guvenlik",
+   "ad": "Güvenlik",
+   "tur": "hizmet",
+   "aciklama": "Koruma, alarm ve kamera sistemleri"
+  },
+  {
+   "id": "surus",
+   "ad": "Sürüş",
+   "tur": "hizmet",
+   "aciklama": "Araç kullanımı, taşımacılık, yarış"
+  },
+  {
+   "id": "sokak",
+   "ad": "Sokak bilgisi",
+   "tur": "hizmet",
+   "aciklama": "Yeraltı bağlantıları, kaçakçılık"
+  }
+ ]
+}

@@ -1,0 +1,185 @@
+{
+ "aciklama": "İşletme türleri. istasyonlar: içinde üretilebilen reçete istasyonları. Mülke ve haritaya bağlanması Faz 6'da (yapı kimliği yid üzerinden).",
+ "surum": 1,
+ "kayitlar": [
+  {
+   "id": "oto_servis",
+   "ad": "Oto servis",
+   "istasyonlar": [
+    "atolye"
+   ],
+   "ilgili_meslekler": [
+    "mekanikci"
+   ],
+   "ruhsat_ucreti": 15000,
+   "azami_calisan": 6,
+   "aciklama": "Onarım hizmeti ve parça üretimi"
+  },
+  {
+   "id": "oto_galeri",
+   "ad": "Oto galeri",
+   "istasyonlar": [],
+   "ilgili_meslekler": [
+    "tuccar",
+    "mekanikci"
+   ],
+   "ruhsat_ucreti": 40000,
+   "azami_calisan": 4,
+   "aciklama": "Araç alım satımı"
+  },
+  {
+   "id": "elektronik_tamirhanesi",
+   "ad": "Elektronik tamirhanesi",
+   "istasyonlar": [
+    "elektronik_tezgahi"
+   ],
+   "ilgili_meslekler": [
+    "elektronikci"
+   ],
+   "ruhsat_ucreti": 12000,
+   "azami_calisan": 4,
+   "aciklama": "Cihaz onarımı ve üretimi"
+  },
+  {
+   "id": "teknoloji_sirketi",
+   "ad": "Teknoloji şirketi",
+   "istasyonlar": [
+    "elektronik_tezgahi"
+   ],
+   "ilgili_meslekler": [
+    "teknoloji_uzmani",
+    "elektronikci"
+   ],
+   "ruhsat_ucreti": 60000,
+   "azami_calisan": 20,
+   "aciklama": "Yazılım ve cihaz; sözleşmeli hizmet"
+  },
+  {
+   "id": "guvenlik_sirketi",
+   "ad": "Güvenlik şirketi",
+   "istasyonlar": [
+    "elektronik_tezgahi"
+   ],
+   "ilgili_meslekler": [
+    "guvenlik_uzmani"
+   ],
+   "ruhsat_ucreti": 35000,
+   "azami_calisan": 15,
+   "aciklama": "Alarm ve kamera kurulumu, koruma"
+  },
+  {
+   "id": "restoran",
+   "ad": "Restoran",
+   "istasyonlar": [
+    "mutfak"
+   ],
+   "ilgili_meslekler": [
+    "asci"
+   ],
+   "ruhsat_ucreti": 20000,
+   "azami_calisan": 10,
+   "aciklama": "Yemek üretip satar, şube açabilir"
+  },
+  {
+   "id": "gece_kulubu",
+   "ad": "Gece kulübü",
+   "istasyonlar": [
+    "mutfak"
+   ],
+   "ilgili_meslekler": [
+    "tuccar"
+   ],
+   "ruhsat_ucreti": 50000,
+   "azami_calisan": 12,
+   "aciklama": "Eğlence ve içecek"
+  },
+  {
+   "id": "market",
+   "ad": "Market",
+   "istasyonlar": [],
+   "ilgili_meslekler": [
+    "tuccar"
+   ],
+   "ruhsat_ucreti": 10000,
+   "azami_calisan": 5,
+   "aciklama": "Gıda ve gündelik ürün perakendesi"
+  },
+  {
+   "id": "eczane",
+   "ad": "Eczane",
+   "istasyonlar": [
+    "laboratuvar"
+   ],
+   "ilgili_meslekler": [
+    "doktor",
+    "kimyager"
+   ],
+   "ruhsat_ucreti": 25000,
+   "azami_calisan": 4,
+   "aciklama": "İlaç ve ilk yardım ürünleri"
+  },
+  {
+   "id": "giyim_magazasi",
+   "ad": "Giyim mağazası",
+   "istasyonlar": [
+    "dikis_atolyesi"
+   ],
+   "ilgili_meslekler": [
+    "terzi"
+   ],
+   "ruhsat_ucreti": 15000,
+   "azami_calisan": 6,
+   "aciklama": "Giysi üretimi ve satışı"
+  },
+  {
+   "id": "marangoz_atolyesi",
+   "ad": "Marangoz atölyesi",
+   "istasyonlar": [
+    "marangoz_atolyesi"
+   ],
+   "ilgili_meslekler": [
+    "marangoz"
+   ],
+   "ruhsat_ucreti": 8000,
+   "azami_calisan": 4,
+   "aciklama": "Mobilya üretimi"
+  },
+  {
+   "id": "kuyumcu",
+   "ad": "Kuyumcu",
+   "istasyonlar": [
+    "kuyumcu_tezgahi"
+   ],
+   "ilgili_meslekler": [
+    "kuyumcu"
+   ],
+   "ruhsat_ucreti": 30000,
+   "azami_calisan": 3,
+   "aciklama": "Takı üretimi ve satışı"
+  },
+  {
+   "id": "emlak_ofisi",
+   "ad": "Emlak ofisi",
+   "istasyonlar": [],
+   "ilgili_meslekler": [
+    "tuccar"
+   ],
+   "ruhsat_ucreti": 20000,
+   "azami_calisan": 6,
+   "aciklama": "Mülk kiralama ve satış aracılığı"
+  },
+  {
+   "id": "ekipman_atolyesi",
+   "ad": "Ekipman atölyesi",
+   "istasyonlar": [
+    "ekipman_atolyesi"
+   ],
+   "ilgili_meslekler": [
+    "guvenlik_uzmani"
+   ],
+   "ruhsat_ucreti": 30000,
+   "azami_calisan": 5,
+   "aciklama": "Koruyucu donanım üretimi"
+  }
+ ]
+}
