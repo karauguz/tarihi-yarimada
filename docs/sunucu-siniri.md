@@ -82,11 +82,13 @@ Migration bunlar olmadan yayına alınırsa pazar ve profil güncellemesi bozulu
 
 ## Test listesi
 
+> **Not (Faz 0, 2026-12-11):** `tools/test_sunucu.mjs` depoda yok; hiçbir dalın geçmişinde de bulunmuyor (`git log --all -- tools/test_sunucu.mjs` boş). Aşağıdaki komut bu yüzden bugün çalıştırılamaz. Migration'ın gerçek adı `20261208180000_sunucu_otoritesi.sql`'dir; komuttaki `…160000…` adı eskidir. Ayrıca bu komut `semt_hakimiyet`, `sohbet_guvenligi` ve sonraki migration'ları kapsamaz. Betiğin yeniden yazılıp depoya eklenmesi Faz 2'nin (ekonomi otoritesi) test işidir. Aşağıdaki liste o testin kapsaması gerekenleri anlatır.
+
 `tools/test_sunucu.mjs`, iki migration'ı PGlite'ta (Node içinde çalışan Postgres) Supabase'i taklit eden bir ortamda çalıştırır: `anon`/`authenticated` rolleri, `auth.uid()`, varsayılan yetkiler. Ardından aşağıdakileri ve fazlasını dener (68 kontrol). PGlite'ı depoya eklemeden geçici bir klasöre kur:
 
 ```bash
 mkdir -p /tmp/pg && (cd /tmp/pg && npm init -y && npm install @electric-sql/pglite@0.6.2)
-node tools/test_sunucu.mjs /tmp/pg supabase/migrations/20261208120000_cevrimici.sql supabase/migrations/20261208160000_sunucu_otoritesi.sql
+node tools/test_sunucu.mjs /tmp/pg supabase/migrations/20261208120000_cevrimici.sql supabase/migrations/20261208180000_sunucu_otoritesi.sql
 ```
 
 PGlite tek bağlantılıdır. Bu yüzden aynı ilanı iki kişinin aynı anda alması gibi eşzamanlılık durumları burada denenemez; onlar satır kilidine (`for update`) dayanır ve Supabase dalında denenmelidir.
