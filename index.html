@@ -643,6 +643,12 @@ const DISC=[
 ];
 let LANDMARKS=[];
 const DISTRICTS=[['Sultanahmet',41.0060,28.9770],['Eminönü',41.0170,28.9720],['Sirkeci',41.0150,28.9778],['Cankurtaran',41.0035,28.9810],['Kumkapı',41.0030,28.9660],['Beyazıt',41.0100,28.9640],['Süleymaniye',41.0150,28.9630],['Vezneciler',41.0130,28.9585],['Unkapanı',41.0210,28.9615],['Aksaray',41.0080,28.9500],['Laleli',41.0095,28.9560],['Yenikapı',41.0005,28.9510],['Fatih',41.0195,28.9495],['Çarşamba',41.0255,28.9450],['Fener',41.0300,28.9505],['Balat',41.0345,28.9465],['Ayvansaray',41.0350,28.9415],['Edirnekapı',41.0300,28.9350],['Karagümrük',41.0255,28.9380],['Topkapı',41.0170,28.9250],['Fındıkzade',41.0150,28.9410],['Cerrahpaşa',41.0055,28.9400],['Samatya',40.9985,28.9360],['Yedikule',40.9955,28.9240],['Kocamustafapaşa',41.0020,28.9300],['Karaköy',41.0240,28.9765],['Galata',41.0262,28.9735],['Tophane',41.0270,28.9830],['Kasımpaşa',41.0320,28.9640],['Azapkapı',41.0250,28.9680]].map(([n,a,b])=>{const[x,y]=P(a,b);return{n,x,y};});
+// Anadolu yakası semtleri: yalnızca ad için (arayüz, harita, arama). DISTRICTS çevrimiçi semt hakimiyetinin listesidir
+// (sunucudaki semt tablosu); bunlar oraya girmez, mmo.js'te çetesiz güvenli bölgedir. a:1 = Anadolu yakası.
+const SEMT_ANADOLU=KSEMT.map(d=>({n:d.n,x:d.x,y:d.y,a:1})).concat([['Üsküdar',41.0260,29.0150],['Harem',41.0170,29.0110],['Selimiye',41.0060,29.0165],
+ ['Haydarpaşa',40.9990,29.0200],['Kuzguncuk',41.0370,29.0300],['Bağlarbaşı',41.0225,29.0300],['Altunizade',41.0225,29.0450],['Koşuyolu',41.0110,29.0390],
+ ['Acıbadem',41.0030,29.0470],['Hasanpaşa',40.9930,29.0450]].map(([n,a,b])=>{const[x,y]=P(a,b);return{n,x,y,a:1};}));
+const SEMTLER=DISTRICTS.concat(SEMT_ANADOLU);
 
 // =============================================================== oyuncu & girdi
 const player={x:0,y:0,a:0,car:null,step:0,anim:null,hidden:false,hp:100,knock:0};
@@ -1285,7 +1291,7 @@ function drawBigMap(){const pad=30,{sc,ox,oy}=bmGeom();
  if(gps.path){const Q=gps.path;g.strokeStyle=gps.col;g.lineWidth=4;g.lineJoin='round';g.lineCap='round';g.beginPath();for(let i=gps.pi;i<Q.length;i++){const x=ox+Q[i][0]*sc,y=oy+Q[i][1]*sc;i===gps.pi?g.moveTo(x,y):g.lineTo(x,y);}g.stroke();}
  for(const p of peds)if(p.quest){const x=ox+p.x*sc,y=oy+p.y*sc;g.fillStyle='#ffd84a';g.strokeStyle='#000';g.lineWidth=1;g.beginPath();g.arc(x,y,6,0,TAU);g.fill();g.stroke();g.fillStyle='#000';g.font='bold 10px sans-serif';g.textAlign='center';g.fillText('!',x,y+3.5);}
  const tp=(x,y)=>[ox+x*sc,oy+y*sc];g.textAlign='center';
- g.font='bold 10px "Trebuchet MS",sans-serif';for(const d of DISTRICTS){const[x,y]=tp(d.x,d.y);g.fillStyle='rgba(60,50,30,0.7)';g.fillText(d.n.toUpperCase(),x,y);}
+ g.font='bold 10px "Trebuchet MS",sans-serif';for(const d of SEMTLER){const[x,y]=tp(d.x,d.y);g.fillStyle='rgba(60,50,30,0.7)';g.fillText(d.n.toUpperCase(),x,y);}
  for(const l of LANDMARKS){const[x,y]=tp(l.x,l.y);const dd=state.disc[l.n];g.fillStyle=dd?'#ffd84a':'#c9cdd2';g.strokeStyle='#000';g.lineWidth=1;g.beginPath();g.arc(x,y,3.5,0,TAU);g.fill();g.stroke();
   if(W>700){g.font='bold 10px sans-serif';g.lineWidth=3;g.strokeStyle='rgba(0,0,0,0.8)';g.strokeText(l.n,x,y-6);g.fillStyle=dd?'#fff':'#bbb';g.fillText(l.n,x,y-6);}}
  for(const s of SHOPPOS){const[x,y]=tp(s[0],s[1]);g.fillStyle='#ff8c1e';g.fillRect(x-4,y-4,8,8);}
@@ -1369,7 +1375,7 @@ function update(dt){
  // arayüz
  objFlash=Math.max(0,objFlash-dt);
  uiT-=dt;if(uiT<0){uiT=0.2;
-  let best=null,bd=1e9;for(const d of DISTRICTS){const dd=Math.hypot(d.x-player.x,d.y-player.y);if(dd<bd){bd=dd;best=d;}}
+  let best=null,bd=1e9;for(const d of SEMTLER){const dd=Math.hypot(d.x-player.x,d.y-player.y);if(dd<bd){bd=dd;best=d;}}
   if(best.n!==curZone){curZone=best.n;zoneEl.textContent=best.n;zoneEl.style.opacity=1;zoneT=3.2;}
   {const px=c?c.x:player.x,py=c?c.y:player.y,sn=streetAt(px,py,c?12:26);if(sn)lastStreet=sn;else if(lastStreetT>4)lastStreet='';lastStreetT=sn?0:lastStreetT+0.2;
    const txt=lastStreet||'Ara sokak / meydan';if(streetEl.dataset.t!==txt+curZone){streetEl.dataset.t=txt+curZone;streetEl.querySelector('b').textContent=txt;streetEl.querySelector('span').textContent=curZone;}}
@@ -2995,7 +3001,7 @@ const ABBR={cad:'caddesi',cd:'caddesi',sk:'sokagi',sok:'sokagi',blv:'bulvari',bu
 function buildSIDX(){SIDX=[];const seen=new Set(),add=(n,x,y,kind,pri)=>{if(!n)return;const k=trn(n);if(seen.has(k))return;seen.add(k);SIDX.push({n,x,y,kind,pri,t:trn(n)});};
  for(const l of LANDMARKS)add(l.n,l.x,l.y,'Simge',0);
  for(const k in PLACES){const p=PLACES[k];add(p.n,p.x,p.y,'Mekân',0);}
- for(const d of DISTRICTS){if(Array.isArray(d)){const[x,y]=P(d[1],d[2]);add(d[0],x,y,'Semt',0);}else add(d.n,d.x,d.y,'Semt',0);}
+ for(const d of SEMTLER){if(Array.isArray(d)){const[x,y]=P(d[1],d[2]);add(d[0],x,y,'Semt',0);}else add(d.n,d.x,d.y,'Semt',0);}
  for(const m of NAMED)if(m.n&&m.n!=='Kule')add(m.n,m.x,m.y,m.d||'Yapı',1);
  // sokaklar: aynı adlı parçaları grupla
  const G={};for(const r of ROADS){const n=ROADNAMES[r.n];if(!n)continue;(G[n]||(G[n]=[])).push(r);}

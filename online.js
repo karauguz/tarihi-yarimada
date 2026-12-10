@@ -331,7 +331,7 @@ HOOK.key.push(code=>{if(code==='KeyO')chatOpen();});
 HOOK.tabs.push(['online','ÇEVRİMİÇİ']);
 HOOK.tab.online=()=>{const row=(a,b)=>`<div class="row"><span>${a}</span><span>${b}</span></div>`;
  if(!netOn())return '<p>Diğer oyuncuları görmek ve sohbet etmek için başlık ekranından <b>Google ile giriş yap</b>.</p>'+(NET.google===false?'<div class="sub">Google ile giriş henüz açılmadı.</div>':'');
- const zoneOf=(x,y)=>{let b=null,bd=1e9;for(const d of DISTRICTS){const dd=Math.hypot(d.x-x,d.y-y);if(dd<bd){bd=dd;b=d;}}return b?b.n:'';};
+ const zoneOf=(x,y)=>{let b=null,bd=1e9;for(const d of SEMTLER){const dd=Math.hypot(d.x-x,d.y-y);if(dd<bd){bd=dd;b=d;}}return b?b.n:'';};
  let h=`<div class="sub">${MP.joined?'Şehirde '+(mpCount()+1)+' oyuncu var.':'Sunucuya bağlanılıyor…'} Sohbet: <kbd>O</kbd>. Birinin yanına gitmek için YANINA GİT'e bas ya da haritada (<kbd>M</kbd>) üstüne tıkla; rota onu takip eder.</div>`;
  h+=row(`<b style="color:#7fd4ff">${esc(NET.prof.name)}</b> (sen) · Sv.${myLvl()}`,esc(zoneOf(player.x,player.y)));
  for(const o of OTHERS.values()){if(!o.told)continue;const d=Math.round(Math.hypot(o.x-player.x,o.y-player.y));

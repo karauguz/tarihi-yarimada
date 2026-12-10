@@ -31,7 +31,7 @@ window.KADIKOY=(()=>{
   moda:        [8,18,14,4,3,18,10,8,5,12],   // Moda, Caferağa: Art Deco ve neobarok daha sık
  };
  const SEMT=[['Yeldeğirmeni',40.9950,29.0290,'yeldegirmeni'],['Rasimpaşa',40.9965,29.0305,'yeldegirmeni'],['Osmanağa',40.9925,29.0275,'yeldegirmeni'],
-  ['Kadıköy Çarşı',40.9905,29.0255,'carsi'],['Söğütlüçeşme',40.9925,29.0365,'carsi'],['Caferağa',40.9860,29.0280,'moda'],['Moda',40.9820,29.0265,'moda']];
+  ['Kadıköy',40.9905,29.0255,'carsi'],['Söğütlüçeşme',40.9925,29.0365,'carsi'],['Caferağa',40.9860,29.0280,'moda'],['Moda',40.9820,29.0265,'moda']];
  // Mural binaları: OSM taban planı (enlem, boylam), mural taban planının kenar'ıncı kenarına (taban[kenar] → taban[kenar+1]) boyanır.
  // Murallar özgündür (Higgsfield): gerçek eserlerin kopyası değil, aynı duvarlara Kadıköy temalı yeni resimler. Adresler Mural İstanbul festivalinin duvarları.
  const MURAL=[

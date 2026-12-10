@@ -69,7 +69,9 @@ const GLV=[[0,0],[2,3],[4,6],[7,9]],GCOUNT=[0,2,3,5];
 const GSUF=['Kartalları','Kurtları','Tayfası','Çakalları','Delikanlıları','Bıçkınları','Yarasaları','Efeleri'];
 const GCOL=[[150,20,30],[34,34,38],[90,30,120],[20,90,60],[170,95,20],[40,60,130],[120,120,30],[110,40,40]];
 const MM={zone:null,tier:-1,t:0,grace:0,calm:0,lead:{}};
-function zoneAt(x,y){let b=null,bd=1e9;for(const d of DISTRICTS){const dd=(d.x-x)**2+(d.y-y)**2;if(dd<bd){bd=dd;b=d;}}return b;}
+// Anadolu yakası (SEMT_ANADOLU) çetesiz güvenli bölge: semt hakimiyeti sunucuda yalnız DISTRICTS için var
+for(const d of SEMT_ANADOLU)ZT[d.n]=0;
+function zoneAt(x,y){let b=null,bd=1e9;for(const d of SEMTLER){const dd=(d.x-x)**2+(d.y-y)**2;if(dd<bd){bd=dd;b=d;}}return b;}
 function baseTier(n){return ZT[n]!=null?ZT[n]:1;}
 function tierOf(n){let t=baseTier(n);if(window.districtSafe&&districtSafe(n))return 0;if(t>0&&DARK>0.5)t=Math.min(3,t+1);return t;}
 function gangOf(n){let h=0;for(const ch of n)h=(h*31+ch.charCodeAt(0))|0;h=Math.abs(h);return{n:n+' '+GSUF[h%GSUF.length],col:GCOL[(h>>3)%GCOL.length]};}
