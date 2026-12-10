@@ -116,6 +116,14 @@ Bu sistemler `mmo.js`'dedir ve çevrimdışı da çalışır; ilerleme kayda (`s
 - **Skorbord:** başlangıç ve bitiş kapısının yanındaki ampullü panoda parkurun en iyi 10 süresi ve son yarışın sonucu yazar; süreler sunucuda kalıcıdır.
 - Kurallar `supabase/migrations/20261209120000_sokak_yarisi.sql`'de, istemci `yaris.js`'de. Sunucusuz denemek için adrese `?yaris=deneme` ekle: yerel taklit ve bir rakip bot ("Kartal Cemil") kullanılır.
 
+## Kahvehane
+
+- **Nerede:** Tahtakale, Balat ve Kuledibi'nde üç kahvehane (☕). Halkaya gir, **T** ile salona gir.
+- **Oyunlar:** tavla (2 kişi, 3 sayıya, mars 2), ihaleli batak (4 kişi, 5 el), 101 okey (4 kişi, 3 el). Türk usulü kurallarla oynanır.
+- **Otur, oyun başlasın:** tavla masasına oturan tavla, okey masasına oturan okey oynar. Masa dolunca oyun kendiliğinden başlar. Beklemek istemezsen MÜDAVİMLERLE BAŞLA de, boş sandalyelere kahvenin müdavimleri otursun.
+- **Gerçek oyuncular:** Google ile girişte masalar sunucudadır. Hamleleri sunucu doğrular, herkes yalnız kendi elini görür. Misafirken ya da `?kahve=deneme` ile müdavimlerle oynarsın.
+- Ayrıntılar, sunucu ve görseller `docs/kahvehane.md`'de.
+
 ## Kontroller
 
 | Tuş | İş |
@@ -266,6 +274,9 @@ Dokunmatik ekranlarda ekran düğmeleri otomatik çıkar. Silah varken **SİLAH*
 | `sinema.js` | Galata Köprüsü seyir sahnesi: park yeri, 2 dakikalık zaman çizelgesi, kamera çekimleri (`camera3` sarılır), kamp sandalyesi, sarma, çay bardağı ve duman, iskelet duruşları (`kemikYon`), altyazılar, sinema bantlı arayüz |
 | `kopruler.js` | Galata ve Atatürk köprüleri yükseltilmiş güverte olarak (ortada 12 m, iki kıyıdan rampa; ayaklar, korkuluklar, fener direkleri, kirişler); yolun haritadaki boyası suya çevrilir, `hAt` güverte yüksekliğini verir |
 | `yaris.js` | Çevrimiçi sokak yarışı: parkurlar, lobi, geri sayım, parkuru trafiğe kapatma, yarış HUD'u, sonuç kartı, kapılardaki 3D skorbordlar |
+| `kahve.js`, `kahve-masa.js`, `kahve-kural.js` | Kahvehane: haritadaki üç kahve, salon ve masa ekranı, 2D tavla / batak / 101 okey çizimi, Türk usulü kurallar ve botlar (tarayıcı ve sunucu aynı kural dosyasını çalıştırır; bkz. `docs/kahvehane.md`) |
+| `assets/kahve/` | Kahvehane görselleri: salon ve masa sahneleri, müdavim portreleri, logo, simgeler, ceviz ve çuha dokuları, kart sırtı (Higgsfield · Nano Banana 2.1, GPT Image 2.6) |
+| `supabase/functions/kahve/` | Kahvehane sunucu fonksiyonu: oturma, hamle doğrulama, zaman aşımı, çırak (Deno) |
 | `isiklar.js` | Trafik ışıkları: OSM'deki gerçek konumlar (veri `tools/isiklar.py` ile yazılır), kavşak fazları, trafiğin kırmızıda durması, 2D ve 3D çizim |
 | `dovus.js` | Dövüş ekranının görselleri: karakter tiplerinin salon dövüş oyunu tarzında 2D sprite'ları (12 kare), gerçekçi İstanbul sahneleri, HUD'da yüz portresi; yüklenmeyen görselin yerine eski çizim (bkz. `docs/dovus.md`) |
 | `assets/ui/` | Arayüz görselleri: logo, kapak, yükleme sahneleri, simgeler (Higgsfield · GPT Image 2.6, Nano Banana 2.1) |
