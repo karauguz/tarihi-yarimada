@@ -73,6 +73,8 @@ Dokunmatikte konumlar `mobil.js`'deki gibi kalır; yalnızca görünüş değiş
 
 Sokak yarışı görselleri toplam 18 kredi tuttu: logo ve simge sayfası 7'şer (GPT Image 2.6), pano zemini ve yükleme sahnesi 2'şer (Nano Banana 2.1).
 
+Kahvehane görselleri (`assets/kahve/`: salon, masa sahneleri, müdavim portreleri, KAHVEHANE logosu, simgeler, ceviz ve çuha, kart sırtı) aynı dille üretildi; tablo ve krediler `docs/kahvehane.md`'de. Kahvehane ekranı bu kite iki şey ekler: çeteledeki Caveat el yazısı ve sıradaki oyuncunun süresini gösteren ince belli çay bardağı.
+
 ## Nasıl üretildi
 
 **Sahneler:** Nano Banana 2.1 (2k, `thinking_level: high`), görsel başına 2 kredi. Higgsfield çizim karakterler için bu modeli öneriyor. Ortak üslup komutu (İngilizce):
