@@ -13,3 +13,6 @@ Thumbs.db
 node_modules/
 test-results/
 playwright-report/
+
+# not ajanının raporları (docs/not-ajani.md)
+raporlar/

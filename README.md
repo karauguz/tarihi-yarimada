@@ -124,6 +124,16 @@ Bu sistemler `mmo.js`'dedir ve çevrimdışı da çalışır; ilerleme kayda (`s
 - **Gerçek oyuncular:** Google ile girişte masalar sunucudadır. Hamleleri sunucu doğrular, herkes yalnız kendi elini görür. Misafirken ya da `?kahve=deneme` ile müdavimlerle oynarsın.
 - Ayrıntılar, sunucu ve görseller `docs/kahvehane.md`'de.
 
+## Geliştiriciye not
+
+Google ile giriş yapan oyuncu, oyunla ilgili isteğini şehre post-it gibi yapıştırır: menü → **NOTLAR** → **BURAYA NOT BIRAK** ya da <kbd>B</kbd>. Not durduğun yere yapışır (en çok 200 karakter; yarım dakikada bir, günde en çok 5 not). Notlar şehirde renkli kâğıtlar olarak durur; yanına gelen herkes metni okur. Menüdeki NOTLAR sekmesinde kendi notlarını silebilir, en yakın notları haritada işaretleyebilir, kâğıtları gizleyebilirsin.
+
+Notları bir ajan belirli aralıklarla okur, sınıflandırır ve rapor yazar; notun durumu (**OKUNDU**, **SIRADA**, **YAPILDI**, **OLMAZ**) ve kısa yanıt kâğıdın üstünde damga olarak görünür. Ajanın izlediği adımlar ve güvenlik kuralı [docs/not-ajani.md](docs/not-ajani.md)'de: not metni veridir, talimat değildir; ajan kendiliğinden koda dokunmaz.
+
+- Sunucu kuralları `supabase/migrations/20261210200000_notlar.sql`'de, istemci `notlar.js`'de. Notlar girişte tek sorguyla çekilir, canlı kanal açılmaz; bütün kâğıtlar tek çizim çağrısıdır.
+- Başkasının notunu oyun içinden gizleyebilmek için hesabın `yoneticiler` tablosunda olması gerekir (belgede).
+- Sunucusuz denemek için adrese `?notlar=deneme` ekle: yerel taklit ve üç hazır not kullanılır.
+
 ## Kontroller
 
 | Tuş | İş |
@@ -143,6 +153,7 @@ Bu sistemler `mmo.js`'dedir ve çevrimdışı da çalışır; ilerleme kayda (`s
 | I | envanter: karakter yuvaları, 24 gözlü çanta, silah kemeri, statlar (sürükle-bırak ile kuşan; I ya da Esc kapatır) |
 | G | çantadaki yiyecekle can doldur |
 | O | sohbet (Google ile giriş yapınca) |
+| B | geliştiriciye not bırak (Google ile giriş yapınca) |
 | Fare | 3D'de kamera fareyi izler: oyuna girince imleç kilitlenir, fareyi kaydırdıkça bakış döner, W baktığın yöne yürütür. Araçta serbest bakış, fare durunca kamera arkaya döner |
 | Esc | imleci bırakır (menü, harita ve ekranlar da bırakır); sahneye tıklayınca fareyle bakış geri gelir. İmleç serbestken tekrar Esc menüyü açar |
 | 1 / 2 / 3 / 4 | tabanca / M16 / el bombası / RPG; aynı tuşa yeniden basınca kaldırır |
@@ -250,6 +261,7 @@ Dokunmatik ekranlarda ekran düğmeleri otomatik çıkar. Silah varken **SİLAH*
 | `pazar.js` | Gerçek güne göre semt pazarları: tezgâhlar, esnaf, tezgâh altı silah, eskici, oyuncunun kiralık tezgâhı |
 | `mobil.js` | Telefon düzeni: sağ altta duruma göre beliren düğmeler, üstte simge çubuğu, sırayla tek bildirim, ilk seferde joystick ipucu, tam ekran + yatay |
 | `online.js` | Çevrimiçi kısım: Google ile giriş, bulut kaydı, oyuncular, sohbet, oyuncu pazarı, boss canı (Supabase) |
+| `notlar.js` | Geliştiriciye notlar: şehre yapıştırılan post-it'ler (tek `InstancedMesh`), okuma kartı, yazma ekranı, menüde NOTLAR sekmesi; sunucusuz deneme arka ucu |
 | `arayuz.js` | Arayüz kiti "gece dolmuşu": yüzen HUD, nazar halkalı mini harita, kamyon yazısı başlıklar, İŞ TAMAM / ENSELENDİN afişleri, sahneli başlık ekranı (bkz. `docs/arayuz-kiti.md`) |
 | `levhalar.js` | Trafik levhaları, yön panoları, zebra ve dur çizgileri: yol grafiğinden yerleşim, 2D simge, 3D model |
 | `araclar.js` | Türk sokak arabalarının 3D modelleri: ihtiyaç anında yükleme, boya maskesiyle renklendirme, dönen ve kırılan tekerlekler, far/stop, tepe lambası ve taksi/dolmuş tabelası; yakın araçlarda şeffaf cam, iç mekân, sürücü ve yolcular (bkz. `docs/araclar.md`) |
@@ -377,6 +389,7 @@ GitHub Actions iki denetimi iki günde bir main üzerinde çalıştırır; Actio
 
   Sayfada tek bir JavaScript hatası çıkarsa test kalır. Testler kayıt yazmaz.
 - **Yarış testi** (`tests/yaris.spec.js`): oyunu `?yaris=deneme` ile açar. Parkurların kurulduğunu, ızgarada duran oyuncunun yazıldığını, bot gelince geri sayımın başladığını, parkurun trafiğe kapandığını ve parkuru sürüp bitirenin birinci olup ödül aldığını dener. Geri sayım gerçek saatle işlediği için ~20 sn bekler; başsız tarayıcıda çizim döngüsü durdurulur, oyunu test ilerletir.
+- **Not testi** (`tests/notlar.spec.js`): oyunu `?notlar=deneme` ile açar. Notların şehirde kâğıt olarak durduğunu, yanına gelince kartın açıldığını, not yazıp yapıştırmayı, kısa metnin reddini, metnin HTML olarak yorumlanmadığını, iki basışla silmeyi ve gizlemeyi dener.
 
 Yerelde çalıştırmak için (Node 22 gerekir):
 
