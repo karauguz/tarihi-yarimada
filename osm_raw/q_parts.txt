@@ -1,0 +1,4 @@
+[out:json][timeout:120];
+(way["building:part"]["height"](40.975,28.915,41.125,29.066);
+ way["building:part"]["building:levels"](40.975,28.915,41.125,29.066););
+out geom qt;

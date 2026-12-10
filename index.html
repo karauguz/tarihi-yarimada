@@ -367,6 +367,7 @@ function binaTipi(cx,cy,f,area,id){
 function isRect(c){if(c.length!==4)return false;for(let i=0;i<4;i++){const a=c[i],b=c[(i+1)%4],d=c[(i+2)%4];const e1x=b[0]-a[0],e1y=b[1]-a[1],e2x=d[0]-b[0],e2y=d[1]-b[1];const cs=(e1x*e2x+e1y*e2y)/(Math.hypot(e1x,e1y)*Math.hypot(e2x,e2y)+1e-9);if(Math.abs(cs)>0.17)return false;}return true;}
 function makeBuilding(pts,k,h,id){
  if(k===3)return makeTower(pts,h);
+ if(h>=45&&KDK)return makeGokdelen(pts,h,id);
  const[cx,cy]=centroid(pts),r1=hf(id,1),r3=hf(id,3),r4=hf(id,4),r5=hf(id,5),r6=hf(id,6),r7=hf(id,7);
  h=Math.min(h,42);
  const b=bbox(pts),area=(b[2]-b[0])*(b[3]-b[1]);
@@ -407,6 +408,17 @@ function makeBuilding(pts,k,h,id){
   else{ // kiremit çatıda baca
    const x=cx+(r5-0.5)*(b[2]-b[0])*0.35,y=cy+(r6-0.5)*(b[3]-b[1])*0.35;if(inR(x,y))ps.push(Box(x,y,0.55,0.55,h+p0.pitch+0.7,[150,90,70],[110,70,56],0,{z0:h}));}}
  for(const q of ps)if(q!==p0)q.nc=1;
+ addR(ps);}
+// Gökdelen (45 m üstü; çoğu OSM'de ayrı "building:part" kule, tools/build_map.py): gerçek boyunda, cam cephe.
+// Cephe hücreleri Kadıköy atlasının boş 11-12. hücreleri (hc 27-28, tools/binalar/gokdelen_hucre.py); renk tonu GCAM'dan.
+const GCAM=[[150,186,214],[168,196,200],[196,200,206],[126,146,178],[176,190,170],[204,196,180]];
+function makeGokdelen(pts,h,id){
+ const C=GCAM[(hf(id,1)*GCAM.length)|0],izgara=hf(id,2)<0.35,p=mkBox(pts,h,C,[118,122,128],{win:1});
+ Object.assign(p,{hc:[izgara?28:27],kat:izgara?4.0:3.8,bay:izgara?3.2:2.8,tohum:(hf(id,8)*997)|0,par:1.4});
+ const ps=[p],[cx,cy]=centroid(pts),b=bbox(pts),kisa=Math.min(b[2]-b[0],b[3]-b[1]);
+ // çatıda makine dairesi ve uzun kulelerde anten
+ if(kisa>14){const s=Math.min(kisa*0.45,22);const q=Box(cx,cy,s,s*0.8,h+4.5,[150,154,160],[110,114,120],Math.atan2(pts[1][1]-pts[0][1],pts[1][0]-pts[0][0]),{z0:h});q.nc=1;ps.push(q);}
+ if(h>=150){const q=Cyl(cx,cy,0.35,h+4.5,h+22,[200,200,204]);q.nc=1;ps.push(q);}
  addR(ps);}
 function makeTower(pts,h){const[cx,cy]=centroid(pts);let r=0;for(const p of pts)r+=Math.hypot(p[0]-cx,p[1]-cy);r/=pts.length;h=Math.min(h||30,46);
  addR([Cyl(cx,cy,r,0,h-5,[184,168,144],[160,150,136]),Cyl(cx,cy,r+1.1,h-6,h-5,[90,80,70]),Cyl(cx,cy,r*0.97,h-5,h,[206,196,176],[160,150,136]),Cone(cx,cy,r*1.05,h,h+r*1.7,[84,96,108])]);

@@ -1,4 +1,4 @@
-"""Overpass sorgularını (osm_raw/q_main.txt, q_signals.txt, q_coast.txt) haritadaki bölgelerden üretir.
+"""Overpass sorgularını (osm_raw/q_main.txt, q_signals.txt, q_coast.txt, q_parts.txt) haritadaki bölgelerden üretir.
 Kullanım:  python -I tools/bolgeler/sorgu.py
 Harita, bolgeler.json'daki AKTIF bölgelerin birleşimidir. 'kutu' bölgeleri dikdörtgen [S, W, N, E],
 'alan' bölgeleri çokgen, 'serit' bölgeleri çizginin iki yanına genislik/2 metre.
@@ -48,4 +48,8 @@ yaz('q_signals.txt', '[out:json][timeout:120];', ISIK, 'out qt;')
 S, W, N, E = SINIR
 open(os.path.join(KOK, 'osm_raw', 'q_coast.txt'), 'w', encoding='utf-8', newline='\n').write(
     '[out:json][timeout:120];\nway["natural"="coastline"](%.3f,%.3f,%.3f,%.3f);\nout geom qt;\n' % (S - 0.02, W - 0.03, N + 0.015, E + 0.03))
+# yüksek binaların kat parçaları (gökdelenlerin çoğu OSM'de böyle kayıtlı: dış çizgi alçak, kule ayrı parça)
+open(os.path.join(KOK, 'osm_raw', 'q_parts.txt'), 'w', encoding='utf-8', newline='\n').write(
+    '[out:json][timeout:120];\n(way["building:part"]["height"](%.3f,%.3f,%.3f,%.3f);\n way["building:part"]["building:levels"](%.3f,%.3f,%.3f,%.3f););\nout geom qt;\n'
+    % ((S, W, N, E) * 2))
 print('sorgular yazıldı:', ', '.join(['kutu'] + AKTIF))

@@ -1,7 +1,7 @@
 """OSM verisini (osm_raw/*.json) oyunun okuduğu data.js dosyasına çevirir.
 Kullanım:  python -I tools/build_map.py osm_raw data.js
 Harita verisi © OpenStreetMap katkıcıları (ODbL)."""
-import json, math, sys, zlib
+import os, json, math, sys, zlib
 from shapely.geometry import LineString, Polygon, box, Point, MultiLineString
 from shapely.ops import linemerge, unary_union, polygonize
 from shapely import STRtree
@@ -93,6 +93,35 @@ for el in main:
             mosques.append(rec)
         buildings.append(rec)
         centroids.append(Point(c.x, c.y))
+
+# ---------------------------------------------------------------- gökdelenler (osm_raw/parts.json, isteğe bağlı)
+# Plazaların çoğu OSM'de iki kayıt: alçak dış çizgi (podyum) + ayrı "building:part" kule. 40 m'yi aşan parçalar kendi
+# yükseklikleriyle bina olarak eklenir; içinde böyle kule olan dış çizgi podyum boyuna (en çok 24 m) iner.
+if os.path.exists(f'{RAW}/parts.json'):
+    kuleler = []
+    for el in json.load(open(f'{RAW}/parts.json', encoding='utf-8'))['elements']:
+        t = el.get('tags', {})
+        hh = parse_h(t)
+        if hh is None or hh < 40 or t.get('building:part') in ('roof', 'no', 'column'): continue
+        for ring in rings_of(el):
+            try: P = Polygon(ring).buffer(0)
+            except Exception: continue
+            if P.is_empty or P.area < 30: continue
+            if P.geom_type != 'Polygon': P = max(P.geoms, key=lambda g: g.area)
+            if not BB.contains(P.centroid): continue
+            P = P.simplify(0.35)
+            pts = list(P.exterior.coords)[:-1]
+            if Polygon(pts).exterior.is_ccw: pts = pts[::-1]
+            kuleler.append((P, hh, el['id']))
+    for b in buildings:
+        if b['k'] != 0 or b['h'] <= 24: continue
+        BP = Polygon(b['p'])
+        if any(BP.contains(P.centroid) for P, _, _ in kuleler): b['h'] = 24
+    for P, hh, i in kuleler:
+        pts = list(P.exterior.coords)[:-1]
+        if Polygon(pts).exterior.is_ccw: pts = pts[::-1]
+        buildings.append({'p': pts, 'h': hh, 'k': 0, 'id': i % 100000}); centroids.append(P.centroid)
+    print('gökdelen parçası', len(kuleler))
 
 for el in main:
     t = el.get('tags', {})
