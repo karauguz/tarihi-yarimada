@@ -191,6 +191,7 @@ body.touch #ytchase{bottom:auto;top:150px;left:12px;width:204px}body.touch .yt-f
 <script src="data.js" charset="utf-8"></script>
 <script src="assets/topo/yukseklik.js" charset="utf-8"></script>
 <script src="yolpayi.js" charset="utf-8"></script>
+<script src="kalite.js" charset="utf-8"></script>
 <script>
 'use strict';
 // =============================================================== temel
@@ -200,8 +201,8 @@ const HOOK={tick:[],dyn:[],overlay:[],sync3:[],mini:[],big:[],bigClick:[],key:[]
 const PERK={hp:100,dmg:1,st:1,walk:1,acc:1,vmax:1,cop:1};
 function hook(k,...a){const L=HOOK[k];for(let i=0;i<L.length;i++)L[i](...a);}
 const cv=document.getElementById('c');let g=cv.getContext('2d');
-let W=0,H=0,DPR=1;
-function resize(){DPR=Math.min(window.devicePixelRatio||1,2);W=innerWidth;H=innerHeight;cv.width=W*DPR|0;cv.height=H*DPR|0;cv.style.width=W+'px';cv.style.height=H+'px';}
+let W=0,H=0,DPR=1,HAFIF=false;   // HAFIF: ekranda 3D sahne var, bu tuval yalnız arayüz katmanı (kalite.js çözünürlüğünü kısar)
+function resize(){DPR=Math.min(window.devicePixelRatio||1,HAFIF&&window.KALITE?KALITE.p.katman:2);W=innerWidth;H=innerHeight;cv.width=W*DPR|0;cv.height=H*DPR|0;cv.style.width=W+'px';cv.style.height=H+'px';}
 addEventListener('resize',resize);resize();
 const TAU=Math.PI*2,clamp=(v,a,b)=>v<a?a:v>b?b:v,lerp=(a,b,t)=>a+(b-a)*t;
 let seed=20261206;
@@ -1378,7 +1379,7 @@ function spawnParked(minD,maxD){for(let k=0;k<10;k++){const ei=(rnd()*EDGES.leng
  const c=mkCar(x,y,Math.atan2(q[3]*side,q[2]*side),rnd()<0.25?'taxi':'parked');cars.push(c);return c;}}
 let last=0;
 function loop(t){const dt=Math.min(0.05,(t-last)/1000||0.016);last=t;
- try{document.body.classList.toggle('v3d',V3()&&(MODE==='world'||(MODE==='screen'&&!fight)));
+ try{const v3=V3()&&(MODE==='world'||(MODE==='screen'&&!fight));document.body.classList.toggle('v3d',v3);if((v3&&!bigMap)!==HAFIF){HAFIF=v3&&!bigMap;resize();}
  if(MODE==='world'){
   if(fightIntro){const fi=fightIntro;fi.t+=dt;T+=dt;CX+=((player.x+fi.x)/2-CX)*Math.min(1,dt*8);CY+=((player.y+fi.y)/2-CY)*Math.min(1,dt*8);CZ+=(13-CZ)*Math.min(1,dt*7);SC=H/(CZ*0.95);VX=BX=CX;VY=BY=CY;VROT+=angDiff(-Math.PI/2,VROT)*Math.min(1,dt*8);camB=0;
    fadeEl.style.opacity=clamp((fi.t-0.15)/0.35,0,1);V3()?render3d(dt):render();if(fi.t>0.55)enterFight();}
@@ -2465,14 +2466,16 @@ function cepheMalzeme(renderer){
 function init3d(){if(!HAS3D)return;
  try{
  const cv3=document.createElement('canvas');cv3.id='c3';document.body.insertBefore(cv3,cv);
- const renderer=new THREE.WebGLRenderer({canvas:cv3,antialias:true,powerPreference:'high-performance'});
- renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,1.5));renderer.setSize(W,H,false);
- renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;
- const scene=new THREE.Scene();scene.background=new THREE.Color(0x9cc8e8);scene.fog=new THREE.Fog(0x9cc8e8,260,1000);
- const camera=new THREE.PerspectiveCamera(62,W/H,0.3,1400);
+ // kalite profili (kalite.js): dosya yoksa eski sabitler
+ const KP=window.KALITE?KALITE.p:{dpr:1.5,aa:true,golge:2048,golgeYumusak:true,golgeAlan:110,aniso:16,sis:[260,1000],uzak:1400};
+ const renderer=new THREE.WebGLRenderer({canvas:cv3,antialias:KP.aa,powerPreference:'high-performance'});
+ renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,KP.dpr));renderer.setSize(W,H,false);
+ renderer.shadowMap.enabled=true;renderer.shadowMap.type=KP.golgeYumusak?THREE.PCFSoftShadowMap:THREE.PCFShadowMap;
+ const scene=new THREE.Scene();scene.background=new THREE.Color(0x9cc8e8);scene.fog=new THREE.Fog(0x9cc8e8,KP.sis[0],KP.sis[1]);
+ const camera=new THREE.PerspectiveCamera(62,W/H,0.3,KP.uzak);
  const hemi=new THREE.HemisphereLight(0xdfeaff,0x8a7f6a,0.75);scene.add(hemi);
- const sun=new THREE.DirectionalLight(0xfff2dc,0.85);sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);
- const sc=sun.shadow.camera;sc.left=-110;sc.right=110;sc.top=110;sc.bottom=-110;sc.near=1;sc.far=600;sun.shadow.bias=-0.0006;scene.add(sun);scene.add(sun.target);
+ const sun=new THREE.DirectionalLight(0xfff2dc,0.85);sun.castShadow=true;sun.shadow.mapSize.set(KP.golge,KP.golge);
+ const sc=sun.shadow.camera,ga=KP.golgeAlan;sc.left=-ga;sc.right=ga;sc.top=ga;sc.bottom=-ga;sc.near=1;sc.far=600;sun.shadow.bias=-0.0006;scene.add(sun);scene.add(sun.target);
  // deniz
  const sea=new THREE.Mesh(new THREE.PlaneGeometry(WX+6000,WY+6000),new THREE.MeshLambertMaterial({color:0x2a6584}));sea.rotation.x=-Math.PI/2;sea.position.set(WX/2,-0.25,WY/2);scene.add(sea);
  // pencere dokusu: bir kat (3,1 m) × bir pencere aralığı (3,2 m). Beyaz zemin duvar rengini alır; gece için ışıklı pencere dokusu
@@ -2487,11 +2490,12 @@ function init3d(){if(!HAS3D)return;
  sx.fillStyle='#3b3936';sx.fillRect(0,32,128,4);sx.fillStyle='#4a4845';sx.fillRect(4,36,120,84);camCiz(sx,8,40,32,78,0);camCiz(sx,44,40,76,60,1);
  sx.fillStyle='#6c6a66';sx.fillRect(44,100,76,4);sx.fillStyle='#5a5652';sx.fillRect(0,118,128,10);
  const[ecs,exs]=cvs();exs.fillStyle='#000';exs.fillRect(0,0,128,128);exs.fillStyle='#8a7c62';exs.fillRect(0,6,128,26);exs.fillStyle='#c9b48a';exs.fillRect(18,11,92,16);exs.fillStyle='#ffd890';exs.fillRect(8,40,32,78);exs.fillRect(44,40,76,60);
- const tx_=c=>{const t=new THREE.CanvasTexture(c);t.wrapS=t.wrapT=THREE.RepeatWrapping;t.anisotropy=renderer.capabilities.getMaxAnisotropy();return t;};
+ const maxAniso=Math.min(renderer.capabilities.getMaxAnisotropy(),KP.aniso);
+ const tx_=c=>{const t=new THREE.CanvasTexture(c);t.wrapS=t.wrapT=THREE.RepeatWrapping;t.anisotropy=maxAniso;return t;};
  const stex=tx_(sc_),setex=tx_(ecs);
  const bmat=cepheMalzeme(renderer);
  const smat=new THREE.MeshLambertMaterial({vertexColors:true,map:stex,emissive:0x000000,emissiveMap:setex});
- R3={renderer,scene,camera,hemi,sun,sea,bmat,smat,ground:{},bld:{},dyn:new Map(),peds:new Map(),marks:{},route:null,routeKey:'',maxAniso:renderer.capabilities.getMaxAnisotropy(),bt:null,lastT:0};
+ R3={renderer,scene,camera,hemi,sun,sea,bmat,smat,ground:{},bld:{},dyn:new Map(),peds:new Map(),marks:{},route:null,routeKey:'',maxAniso,bt:null,lastT:0};
  // binaları 3D döşemelere ayır
  R3.bt={};for(const r of STATIC){const i=clamp(Math.floor((r.x0+r.x1)/2/TS),0,TW-1),j=clamp(Math.floor((r.y0+r.y1)/2/TS),0,THh-1),k=j*TW+i;(R3.bt[k]||(R3.bt[k]=[])).push(r);}
  // ortak geometriler
@@ -2554,7 +2558,7 @@ function slopeSet(o,x,y,a,L,yw=0.8){const c=Math.cos(a),s=Math.sin(a),h=L/2,hf=h
  o.position.set(x,(hf+hb+hl+hr)/4,y);o.rotation.set(Math.atan2(hl-hr,2*yw),-a,Math.atan2(hf-hb,L),'YXZ');} // x dönüşü +z (sağ) yanı indirir: yüksek yan hl ise pozitif
 
 // ---------------- zemin döşemesi: 2D zemin çizimini dokuya dönüştür
-const GPX=4;
+// zemin dokusu: metre başına piksel kalite.js zeminPx'ten gelir (4 → döşeme başına 1024 px, 2 → 512 px: bellek ve çizim süresi dörtte bir)
 // zemin desenleri: bir kez çizilen küçük tuvaller, her döşemede desen olarak kullanılır (m: desenin metre cinsinden boyu)
 const DESEN={};
 function desenKur(){const mk=(n,f)=>{const c=document.createElement('canvas');c.width=c.height=n;f(c.getContext('2d'),n);return c;};const rn=hf;let sd=1;const r=()=>rn(sd++,77);
@@ -2571,7 +2575,7 @@ function desenKur(){const mk=(n,f)=>{const c=document.createElement('canvas');c.
   for(let i=0;i<8;i++){x.fillStyle='rgba(10,30,50,0.10)';x.beginPath();x.ellipse(r()*n,r()*n,10+r()*20,4+r()*8,0,0,TAU);x.fill();}})};
  DESEN.GRN={m:8,c:mk(64,(x,n)=>{for(let i=0;i<1400;i++){const v=r()<0.5?255:0;x.fillStyle=`rgba(${v},${v},${v},${0.03+r()*0.05})`;x.fillRect(r()*n|0,r()*n|0,1,1);}})};}
 function desen(x,k){const d=DESEN[k],p=x.createPattern(d.c,'repeat');const s=d.m/d.c.width;p.setTransform(new DOMMatrix([s,0,0,s,0,0]));return p;}
-function buildGround(i,j){const S=TS*GPX,c=document.createElement('canvas');c.width=c.height=S;const x=c.getContext('2d');if(!DESEN.ASF)desenKur();
+function buildGround(i,j){const GPX=(window.KALITE&&KALITE.p.zeminPx)||4,S=TS*GPX,c=document.createElement('canvas');c.width=c.height=S;const x=c.getContext('2d');if(!DESEN.ASF)desenKur();
  x.fillStyle='#2a6584';x.fillRect(0,0,S,S);x.setTransform(GPX,0,0,GPX,-i*TS*GPX,-j*TS*GPX);x.fillStyle=desen(x,'WAV');x.fillRect(i*TS,j*TS,TS,TS);
  x.fillStyle='#c2b8a1';x.fill(LANDPATH);x.fillStyle=desen(x,'GRN');x.fill(LANDPATH);
  x.lineCap='round';x.lineJoin='round';const t=TILES[j*TW+i];
@@ -2587,7 +2591,10 @@ function buildGround(i,j){const S=TS*GPX,c=document.createElement('canvas');c.wi
  R3.scene.add(m);if(boya3)YOLCIZGI.kur(m,i,j);return m;}
 
 // ---------------- bina döşemesi: tüm parçaları tek bir geometride birleştir
-function buildBld(i,j){const list=R3.bt[j*TW+i];if(!list||!list.length)return null;
+// Bina döşemesi üreteçtir: her binadan önce durabilir. tiles3 onu kare başına birkaç ms çalıştırır (döşeme tek karede kurulunca
+// masaüstünde ~25 ms, telefonda 100 ms'yi aşan bir takılma oluyordu); buildBld ise hepsini bir kerede bitirir (açılış, ışınlanma).
+function buildBld(i,j){const g=buildBldG(i,j);let s;do s=g.next();while(!s.done);return s.value;}
+function* buildBldG(i,j){const list=R3.bt[j*TW+i];if(!list||!list.length)return null;
  // iki tampon: 0 cephe (pencere dokusu), 1 zemin kat dükkânları (vitrin dokusu)
  // köşe başına aCephe (T): cephe atlas hücresi; NOT = dokusuz yüzey. CT o an çizilen yüzeyin hücresi.
  const BF=[{P:[],N:[],C:[],U:[],T:[]},{P:[],N:[],C:[],U:[],T:[]}],P=BF[0].P,N=BF[0].N,C=BF[0].C,U=BF[0].U;const WU=[0.06,0.06],NOT=[-1,-1,0];let CT=NOT;
@@ -2613,7 +2620,7 @@ function buildBld(i,j){const list=R3.bt[j*TW+i];if(!list||!list.length)return nu
   blob:[0,1,2].map(v=>{const g0=new THREE.IcosahedronGeometry(1,1),pa=g0.attributes.position,map=new Map();for(let k=0;k<pa.count;k++){const key=[pa.getX(k),pa.getY(k),pa.getZ(k)].map(q=>q.toFixed(3)).join();
    if(!map.has(key))map.set(key,0.78+hf(map.size*7+v*131,v)*0.4);const f=map.get(key);pa.setXYZ(k,pa.getX(k)*f,pa.getY(k)*f,pa.getZ(k)*f);}
    const g1=g0.toNonIndexed();g1.computeVertexNormals();return g1;})});
- for(const r of list){let bh=binaH(r),lo=hAt((r.x0+r.x1)/2,(r.y0+r.y1)/2);if(TOPO3)for(const q of[[r.x0,r.y0],[r.x1,r.y0],[r.x0,r.y1],[r.x1,r.y1]])lo=Math.min(lo,hAt(q[0],q[1]));
+ for(const r of list){yield;let bh=binaH(r),lo=hAt((r.x0+r.x1)/2,(r.y0+r.y1)/2);if(TOPO3)for(const q of[[r.x0,r.y0],[r.x1,r.y0],[r.x0,r.y1],[r.x1,r.y1]])lo=Math.min(lo,hAt(q[0],q[1]));
  for(const p0 of r.parts){const p=p0;if(r.gizli||(window.GALATA&&GALATA.gizle(r))||(window.SIMGE&&SIMGE.gizle(r)))continue;   // Galata Kulesi galata.js'te, Ayasofya simgeler.js'te; r.gizli: ayrıntılı modeli başka dosyada (eminonu.js)
   if(p.t==='box'){const c=p.c,n=c.length,z0=p.z0?p.z0+bh:lo-0.6,h=p.h+bh,wcol=rgb3(p.wall),rcol=rgb3(p.roof);let run=0;
    const zs=p.shop&&!p.z0&&h-bh>6?bh+3.6:0; // dükkân katının tavanı
@@ -2671,14 +2678,20 @@ function buildBld(i,j){const list=R3.bt[j*TW+i];if(!list||!list.length)return nu
  const m=new THREE.Mesh(geo,[R3.bmat,R3.smat]);m.castShadow=true;m.receiveShadow=true;R3.scene.add(m);return m;}
 
 // ---------------- görüş alanındaki döşemeleri yükle / boşalt
-function tiles3(cx,cy,force){const RAD=760,need=[];
+function tiles3(cx,cy,force){const KP=window.KALITE&&KALITE.p,RAD=KP?KP.rad:760,BOS=KP?KP.bosalt:300,need=[];
  for(let j=0;j<THh;j++)for(let i=0;i<TW;i++){const tx=i*TS+TS/2,ty=j*TS+TS/2,d=Math.hypot(tx-cx,ty-cy),k=j*TW+i;
   if(d<RAD){if(!R3.ground[k]||R3.bld[k]===undefined)need.push([d,i,j,k]);}
-  else if(d>RAD+300){if(R3.ground[k]){const m=R3.ground[k];R3.scene.remove(m);m.material.map.dispose();m.material.dispose();m.geometry.dispose();delete R3.ground[k];}
+  else if(d>RAD+BOS){if(R3.ground[k]){const m=R3.ground[k];R3.scene.remove(m);m.material.map.dispose();m.material.dispose();m.geometry.dispose();delete R3.ground[k];}
    if(R3.bld[k]!==undefined){const m=R3.bld[k];if(m){R3.scene.remove(m);m.geometry.dispose();}delete R3.bld[k];}}}
- need.sort((a,b)=>a[0]-b[0]);let budget=force?1e9:1;const t0=performance.now();
- for(const[d,i,j,k]of need){if(!R3.ground[k])R3.ground[k]=buildGround(i,j);if(R3.bld[k]===undefined)R3.bld[k]=buildBld(i,j);
-  if(--budget<=0||(!force&&performance.now()-t0>12))break;if(force&&d>300)break;}}
+ need.sort((a,b)=>a[0]-b[0]);const t0=performance.now();
+ // force (açılış, ışınlanma): 300 m içindeki her şey hemen. Yoksa karede tek iş: ya bir zemin dokusu ya da süren bina döşemesinden 4 ms'lik dilim (R3.bIs).
+ if(force)R3.bIs=null;
+ else if(R3.bIs){const B=R3.bIs;let s;do s=B.g.next();while(!s.done&&performance.now()-t0<4);
+  if(s.done){R3.bIs=null;if(R3.bld[B.k]===undefined)R3.bld[B.k]=s.value;else if(s.value){R3.scene.remove(s.value);s.value.geometry.dispose();}}return;}
+ for(const[d,i,j,k]of need){
+  if(!R3.ground[k]){R3.ground[k]=buildGround(i,j);if(!force)break;}
+  if(R3.bld[k]===undefined){if(force)R3.bld[k]=buildBld(i,j);else{R3.bIs={k,g:buildBldG(i,j)};break;}}
+  if(force&&d>300)break;}}
 
 // ---------------- araçlar
 function carMesh(c){if(c.m.mesh&&window.ARAC){const g=ARAC.kur(c);if(g)return g;}
@@ -2742,7 +2755,7 @@ function pedMesh(p,isPlayer){const G=R3.G;
  if(p.cop){const cap=new THREE.Mesh(G.box,mat3([20,30,70]));cap.scale.set(0.36,0.08,0.36);cap.position.y=1.84;grp.add(cap);}
  if(isPlayer){const ring=new THREE.Mesh(G.ring,new THREE.MeshBasicMaterial({color:0xffd84a,transparent:true,opacity:0.8}));ring.scale.set(0.7,1,0.7);ring.position.y=0.04;grp.add(ring);}
  grp.userData={legs,arms};return grp;}
-function poseHuman(o,p){const ud=o.userData;if(ud.kr)KARAKTER.poz(o,p);else{const s=Math.sin((p.step||0)*3.2)*0.55;ud.legs[0].rotation.z=s;ud.legs[1].rotation.z=-s;ud.arms[0].rotation.z=-s*0.8;ud.arms[1].rotation.z=s*0.8;}
+function poseHuman(o,p,atla){const ud=o.userData;if(ud.kr){if(!atla)KARAKTER.poz(o,p);}else{const s=Math.sin((p.step||0)*3.2)*0.55;ud.legs[0].rotation.z=s;ud.legs[1].rotation.z=-s;ud.arms[0].rotation.z=-s*0.8;ud.arms[1].rotation.z=s*0.8;}
  // yere düşen: iskeletli insanı yığılma klibi yatırır (karakterler.js); kutu insan yan yatırılır
  const gy=hAt(p.x,p.y);o.position.set(p.x,gy,p.y);if(p.down>0&&!ud.kr){o.rotation.set(0,-p.a,Math.PI/2);o.position.y=gy+0.25;}else o.rotation.set(0,-p.a,0);}
 function labelSprite(txt,col,size=1){const c=document.createElement('canvas'),x=c.getContext('2d');x.font='bold 44px "Trebuchet MS",sans-serif';const w=Math.ceil(x.measureText(txt).width)+40;c.width=w;c.height=72;
@@ -2755,9 +2768,64 @@ function beam(col){const grp=new THREE.Group(),G=R3.G;const b=new THREE.Mesh(G.b
  const a=new THREE.Mesh(G.cone,new THREE.MeshLambertMaterial({color:col,emissive:col,emissiveIntensity:0.5}));a.scale.set(1.1,1.8,1.1);a.rotation.x=Math.PI;a.position.y=5;grp.add(a);grp.userData.arrow=a;return grp;}
 
 // ---------------- her karede dinamik nesneleri eşitle
-function sync3(){const sc=R3.scene,used=new Set(),G=R3.G,pc=player.car,px=pc?pc.x:player.x,py=pc?pc.y:player.y;
- for(const c of cars){if(Math.abs(c.x-px)>320||Math.abs(c.y-py)>320)continue;let o=R3.dyn.get(c);if(!o||o.userData.col!==c.col.join()){if(o)sc.remove(o);o=carMesh(c);o.userData.col=c.col.join();sc.add(o);R3.dyn.set(c,o);}
+// Her karede yeniden kurulmasın diye kalıcı nesneler: kümeler, renk önbelleği, leke gölge matrisi (çöp toplama takılması yapmasın)
+const S3={used:new Set(),usedP:new Set(),r:{},mx:null,gok:null,gece:null,kare:0,fr:null,pm:null,ks:null,v:null,s:null};
+const renk3=s=>S3.r[s]||(S3.r[s]=new THREE.Color(s));
+// Leke gölge: profil insanı gölge haritasına sokmuyorsa (kalite.js insanGolge) ayağının altına koyu, yumuşak kenarlı bir leke.
+// Hepsi tek InstancedMesh, tek çizim; iskeletli modeli gölge geçişinde ikinci kez çizmekten çok ucuz.
+function lekeler(on,arac){let L=R3.leke;if(!on&&!arac){if(L)L.visible=false;return;}const N=176;
+ if(!L){const c=document.createElement('canvas');c.width=c.height=64;const x=c.getContext('2d'),gr=x.createRadialGradient(32,32,0,32,32,32);
+  gr.addColorStop(0,'rgba(0,0,0,0.6)');gr.addColorStop(0.5,'rgba(0,0,0,0.32)');gr.addColorStop(1,'rgba(0,0,0,0)');x.fillStyle=gr;x.fillRect(0,0,64,64);
+  L=R3.leke=new THREE.InstancedMesh(new THREE.PlaneGeometry(1,1).rotateX(-Math.PI/2),new THREE.MeshBasicMaterial({map:new THREE.CanvasTexture(c),transparent:true,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-2}),N);
+  L.frustumCulled=false;L.renderOrder=1;L.name='lekeGolge';S3.mx=new THREE.Matrix4();S3.v=new THREE.Vector3();S3.s=new THREE.Vector3();R3.scene.add(L);}
+ let n=0;const m=S3.mx,koy=(x,y,b)=>{if(n>=N)return;m.makeScale(b,1,b);m.setPosition(x,hAt(x,y)+0.04,y);L.setMatrixAt(n++,m);};
+ if(on){for(const p of S3.usedP)koy(p.x,p.y,p.down>0?1.5:0.95);if(!player.hidden)koy(player.x,player.y,0.95);}
+ // araç (durağan gölgede haritaya girmez, golge3): gövdenin altında, aracın eğimine yatık, biraz taşan koyu leke
+ if(arac){const cp=R3.camera.position;for(const c of S3.used){if(n>=N)break;const o=R3.dyn.get(c);if(!o||Math.abs(c.x-cp.x)>95||Math.abs(c.y-cp.z)>95)continue;
+  const y=hAt(c.x,c.y),dy=o.position.y-y;if(dy>2.5||dy<-0.6)continue;m.compose(S3.v.set(c.x,y+0.05,c.y),o.quaternion,S3.s.set(c.L*1.12,1,c.Wd*1.32));L.setMatrixAt(n++,m);}}
+ L.visible=n>0;L.count=n;L.instanceMatrix.needsUpdate=true;L.material.opacity=1-0.55*DARK;}
+// Örneklenmiş örgüde (InstancedMesh) three görüş kırpmasını yalnız geometrinin küresine bakarak yapar; örnekler dünyaya yayıldığı için
+// kırpma kapatılıyordu ve köprü korkulukları, kule süsleri kilometrelerce öteden, arkamızdayken bile her karede çiziliyordu.
+// ornekKure bütün örnekleri saran küreyi geometrinin (paylaşılan geometri bozulmasın diye kopyasının) küresi yapar ve kırpmayı açar.
+// Örnekleri bir kez dizilip yerinden oynamayan örgüler içindir (kopruler.js, galata.js).
+function ornekKure(m){const g0=m.geometry,e=m.instanceMatrix.array;if(!m.count)return m;if(!g0.boundingSphere)g0.computeBoundingSphere();
+ const r0=g0.boundingSphere.radius+g0.boundingSphere.center.length();let x0=1e9,y0=1e9,z0=1e9,x1=-1e9,y1=-1e9,z1=-1e9,ol=0;
+ for(let i=0;i<m.count;i++){const o=i*16,x=e[o+12],y=e[o+13],z=e[o+14];if(x<x0)x0=x;if(x>x1)x1=x;if(y<y0)y0=y;if(y>y1)y1=y;if(z<z0)z0=z;if(z>z1)z1=z;
+  ol=Math.max(ol,Math.hypot(e[o],e[o+1],e[o+2]),Math.hypot(e[o+4],e[o+5],e[o+6]),Math.hypot(e[o+8],e[o+9],e[o+10]));}
+ const g=g0.clone();g.boundingSphere=new THREE.Sphere(new THREE.Vector3((x0+x1)/2,(y0+y1)/2,(z0+z1)/2),Math.hypot(x1-x0,y1-y0,z1-z0)/2+r0*ol);
+ m.geometry=g;m.frustumCulled=true;return m;}
+// Durağan gölge (kalite.js golgeDuragan): gölge haritası her karede değil; oyuncu ADIM kadar yürüyünce, güneş dönünce, gölge atan duran
+// nesneler değişince ve en geç 2 sn'de bir yenilenir. Kıpırdayan nesne (araç, tramvay, vapur) haritadan çıkarılır, yoksa gölgesi yerde
+// asılı kalırdı; 2,5 sn durunca geri girer (park etmiş araç gerçek gölge atar). Sahnenin kökündeki nesneler konumlarından izlenir.
+const GLG={x:1e9,y:0,t:-9,ozet:null,kirli:true,mod:0,gx:0,gy:0,gz:0};
+function golgeAc(o,ac){o.userData.gKap=!ac;o.traverse(m=>{if(!m.isMesh)return;if(ac){if(m.userData.gk){m.userData.gk=0;m.castShadow=true;}}else if(m.castShadow){m.userData.gk=1;m.castShadow=false;}});}
+function golge3(tx,ty){const sm=R3.renderer.shadowMap,KP=window.KALITE&&KALITE.p,dur=!!(KP&&KP.golgeDuragan),cs=R3.scene.children;
+ if(GLG.mod!==KP){GLG.mod=KP;GLG.kirli=true;sm.autoUpdate=!dur;if(!dur)for(const o of cs)if(o.userData.gKap)golgeAc(o,true);}
+ if(!dur)return;
+ const now=performance.now()/1000,R=KP.golgeAlan+25;let ozet=0;
+ for(const o of cs){const u=o.userData,p=o.position,q=o.quaternion.y;
+  if(u.gN!==o.children.length){u.gN=o.children.length;u.gVar=false;o.traverse(m=>{if(m.isMesh&&(m.castShadow||m.userData.gk))u.gVar=true;});}
+  if(!u.gVar)continue;
+  if(u.gx===undefined){u.gx=p.x;u.gy=p.y;u.gz=p.z;u.gq=q;}
+  else if(Math.abs(u.gx-p.x)>0.002||Math.abs(u.gz-p.z)>0.002||Math.abs(u.gy-p.y)>0.002||Math.abs(u.gq-q)>0.0002){u.gx=p.x;u.gy=p.y;u.gz=p.z;u.gq=q;u.gT=now;}
+  const har=u.gT!==undefined&&now-u.gT<2.5,yakin=(p.x===0&&p.z===0)||(Math.abs(p.x-GLG.x)<R&&Math.abs(p.z-GLG.y)<R);
+  if(har!==!!u.gKap){golgeAc(o,!har);if(yakin)GLG.kirli=true;}
+  if(!har&&yakin)ozet=(ozet+o.id*7)|0;}
+ if(GLG.ozet===null)GLG.ozet=ozet;else if(ozet!==GLG.ozet){GLG.ozet=ozet;GLG.kirli=true;}
+ const s=R3.sun.position,t=R3.sun.target.position,ADIM=KP.golgeAlan*0.14,dx=tx-GLG.x,dy=ty-GLG.y;
+ if(dx*dx+dy*dy>ADIM*ADIM||now-GLG.t>2||Math.abs(s.x-t.x-GLG.gx)+Math.abs(s.y-t.y-GLG.gy)+Math.abs(s.z-t.z-GLG.gz)>0.5)GLG.kirli=true;
+ if(GLG.kirli&&now-GLG.t>0.2){GLG.kirli=false;GLG.t=now;GLG.x=tx;GLG.y=ty;GLG.gx=s.x-t.x;GLG.gy=s.y-t.y;GLG.gz=s.z-t.z;GLG.ozet=null;sm.needsUpdate=true;}}
+function sync3(){const sc=R3.scene,used=S3.used,G=R3.G,pc=player.car,px=pc?pc.x:player.x,py=pc?pc.y:player.y;used.clear();
+ // görüş hacmi ve yakınlaştırma katsayısı (dürbün uzağı yakın sayar): insanın sade örgüsü, animasyon seyreltmesi ve uyutması bunlara bakar
+ const cam=R3.camera,kare=++S3.kare;cam.updateMatrixWorld();
+ const FR=(S3.fr||(S3.fr=new THREE.Frustum())).setFromProjectionMatrix((S3.pm||(S3.pm=new THREE.Matrix4())).multiplyMatrices(cam.projectionMatrix,cam.matrixWorldInverse));
+ const KS=S3.ks||(S3.ks=new THREE.Sphere(new THREE.Vector3(),2.6)),ZK=Math.tan(cam.fov*Math.PI/360)/0.6,CX=cam.position.x,CZ=cam.position.z;
+ // çizim uzaklıkları (kalite.js). Dürbünde (keskin.js) uzaktaki insan da görünmeli; görev ve hikâye kişileri her profilde 150 m'den görünür.
+ const KP=window.KALITE&&KALITE.p,AR=KP?KP.arac:320,IR=KP&&!(window.KESKIN&&KESKIN.durbunde())?KP.insan:150;
+ for(const c of cars){if(c!==pc&&(Math.abs(c.x-px)>AR||Math.abs(c.y-py)>AR))continue;let o=R3.dyn.get(c);const cc=c.col;
+  if(!o||o.userData.c0!==cc[0]||o.userData.c1!==cc[1]||o.userData.c2!==cc[2]){if(o)sc.remove(o);o=carMesh(c);o.userData.c0=cc[0];o.userData.c1=cc[1];o.userData.c2=cc[2];sc.add(o);R3.dyn.set(c,o);}
   used.add(c);slopeSet(o,c.x,c.y,c.a,Math.max(1.4,c.L*0.8),c.Wd/2);const ud=o.userData;
+  if(ud.lod){const cdx=c.x-CX,cdy=c.y-CZ;ARAC.duzey(o,Math.sqrt(cdx*cdx+cdy*cdy)*ZK);}
   // yükseklik ızgarası 16 m'lik hücrelerden: hücre sınırında eğim birden değişir, gövde 0,1 sn'de yumuşakça yetişir
   {const k=ud.egT==null?1:Math.min(1,(T-ud.egT)*12);ud.egT=T;ud.pit=ud.pit==null?o.rotation.z:ud.pit+(o.rotation.z-ud.pit)*k;ud.rol=ud.rol==null?o.rotation.x:ud.rol+(o.rotation.x-ud.rol)*k;
    ud.yat=(ud.yat||0)+(clamp((c.fw||0)*(c.yr||0)*0.0035,-0.06,0.06)-(ud.yat||0))*k*0.5; // virajda dışa yatış
@@ -2769,12 +2837,21 @@ function sync3(){const sc=R3.scene,used=new Set(),G=R3.G,pc=player.car,px=pc?pc.
   if(ud.rider)ud.rider.visible=c===player.car;}
  for(const[c,o]of R3.dyn)if(!used.has(c)&&c!=='ferry'){if(!o.userData.keepObj){sc.remove(o);R3.dyn.delete(c);}}
  // insanlar
- const usedP=new Set();
- for(const p of peds){if(Math.abs(p.x-px)>150||Math.abs(p.y-py)>150)continue;let o=R3.peds.get(p);if(!o){o=pedMesh(p);sc.add(o);R3.peds.set(p,o);}usedP.add(p);poseHuman(o,p);
+ const usedP=S3.usedP;usedP.clear();
+ for(const p of peds){const pdx=Math.abs(p.x-px),pdy=Math.abs(p.y-py);if(pdx>150||pdy>150||((pdx>IR||pdy>IR)&&!p.quest&&!p.story))continue;let o=R3.peds.get(p);if(!o){o=pedMesh(p);sc.add(o);R3.peds.set(p,o);}usedP.add(p);
+  // iskeletli insan: görüş dışındaysa uyur (çizilmez, kemikleri hesaplanmaz), uzaktaysa sade örgüyle çizilir ve pozu 2-3 karede bir yenilenir
+  {const kr=o.userData.kr,cdx=p.x-CX,cdy=p.y-CZ,d=Math.sqrt(cdx*cdx+cdy*cdy)*ZK;let atla=false;
+   if(kr){KS.center.set(p.x,o.position.y+1.2,p.y);const AN=KP?KP.anim:[45,90];
+    const uyur=!p.asker&&d>7&&(!KP||!KP.insanGolge||d>75)&&!FR.intersectsSphere(KS);
+    if(uyur!==!!o.userData.uyur){o.userData.uyur=uyur;o.visible=!uyur;o.matrixWorldAutoUpdate=!uyur;if(!uyur)KARAKTER.uyan(o,p);}
+    if(uyur){o.position.set(p.x,hAt(p.x,p.y),p.y);continue;}
+    KARAKTER.duzey(o,d);atla=d>AN[0]&&!(p.down>0)&&!p.ustKlip&&!p.asker&&(kare+o.id)%(d>AN[1]?3:2)!==0;}
+   poseHuman(o,p,atla);}
   const want=p.quest?(mission.q&&mission.q.giver===p?(mission.q.stage==='return'?'?':'…'):'!'):p.story?(stBadge(p)?'★':''):(p.angry>0?'!r':'');
   if(o.userData.bw!==want){if(o.userData.bub){o.remove(o.userData.bub);o.userData.bub=null;}if(want){const b=want==='!r'?bubbleSprite('!','#e64a3c'):bubbleSprite(want,want==='★'?STORY_COL:want==='!'?'#ffd84a':'#4fd06a');b.position.y=2.45;o.add(b);o.userData.bub=b;}o.userData.bw=want;}
   if(o.userData.bub)o.userData.bub.position.y=2.45+Math.sin(T*3+p.x)*0.12;}
  for(const[p,o]of R3.peds)if(!usedP.has(p)){sc.remove(o);R3.peds.delete(p);}
+ lekeler(!!KP&&!KP.insanGolge,!!KP&&!!KP.golgeDuragan);
  hook('sync3',sc);
  // oyuncu
  if(!R3.player){R3.player=pedMesh(PLAYERLOOK,true);sc.add(R3.player);}
@@ -2790,10 +2867,10 @@ function sync3(){const sc=R3.scene,used=new Set(),G=R3.G,pc=player.car,px=pc?pc.
   slopeSet(R3.tram,tram.x,tram.y,tram.a,30);}
  // işaretler: görev hedefi, mor hedef, motorlar, mekânlar
  const M=R3.marks,setB=(key,on,x,y,col)=>{if(on){if(!M[key]){M[key]=beam(col);sc.add(M[key]);}M[key].visible=true;M[key].position.set(x,hAt(x,y),y);M[key].userData.arrow.position.y=5+Math.sin(T*3)*0.6;M[key].userData.arrow.rotation.y=T;}else if(M[key])M[key].visible=false;};
- setB('mis',!!mission.stage,mission.target?mission.target[0]:0,mission.target?mission.target[1]:0,new THREE.Color(mission.col||(mission.kind==='kurye'?'#4fd06a':'#ffd84a')));
- if(M.mis&&mission.stage){const c=new THREE.Color(mission.col||(mission.kind==='kurye'?'#4fd06a':'#ffd84a'));M.mis.children.forEach(m=>{m.material.color.copy(c);});}
- setB('wp',!!state.wp,state.wp?state.wp[0]:0,state.wp?state.wp[1]:0,new THREE.Color('#c58cff'));
- MOTO_EV.forEach((ev,i)=>setB('moto'+i,!!(ev.ent&&!state.motos[i]&&player.car!==ev.ent),ev.ent?ev.ent.x:0,ev.ent?ev.ent.y:0,new THREE.Color('#41d0e8')));
+ setB('mis',!!mission.stage,mission.target?mission.target[0]:0,mission.target?mission.target[1]:0,renk3(mission.col||(mission.kind==='kurye'?'#4fd06a':'#ffd84a')));
+ if(M.mis&&mission.stage){const c=renk3(mission.col||(mission.kind==='kurye'?'#4fd06a':'#ffd84a'));M.mis.children.forEach(m=>{m.material.color.copy(c);});}
+ setB('wp',!!state.wp,state.wp?state.wp[0]:0,state.wp?state.wp[1]:0,renk3('#c58cff'));
+ MOTO_EV.forEach((ev,i)=>setB('moto'+i,!!(ev.ent&&!state.motos[i]&&player.car!==ev.ent),ev.ent?ev.ent.x:0,ev.ent?ev.ent.y:0,renk3('#41d0e8')));
  if(!M.places){M.places=true;for(const k in PLACES){const p=PLACES[k],gr=new THREE.Group();const r=new THREE.Mesh(G.ring,new THREE.MeshBasicMaterial({color:p.col,transparent:true,opacity:0.8,depthWrite:false}));r.scale.set(p.r,1,p.r);r.position.y=0.07;gr.add(r);
    const l=labelSprite(p.ic+' '+p.short,p.col);l.position.y=4.2;gr.add(l);gr.position.set(p.x,hAt(p.x,p.y),p.y);sc.add(gr);}
   for(const s of SHOPPOS){const gr=new THREE.Group();const r=new THREE.Mesh(G.ring,new THREE.MeshBasicMaterial({color:0xff8c1e,transparent:true,opacity:0.8,depthWrite:false}));r.scale.set(7,1,7);r.position.y=0.07;gr.add(r);const l=labelSprite('⚙ TAMİR','#ff8c1e',0.9);l.position.y=4;gr.add(l);gr.position.set(s[0],hAt(s[0],s[1]),s[1]);sc.add(gr);}}
@@ -2846,12 +2923,16 @@ function camera3(dt){const pc=player.car,cam=R3.camera,U3=!pc&&!fightIntro&&!!(w
  const fov=62-cam3.aK*7+(pc?Math.min(14,Math.hypot(pc.vx,pc.vy)*0.22):0);if(Math.abs(cam.fov-fov)>0.1){cam.fov+=(fov-cam.fov)*Math.min(1,dt*3);cam.updateProjectionMatrix();}
  return[tx,ty];}
 function render3d(dt){if(!R3)return;
+ if(window.KALITE&&dt)KALITE.kare(performance.now());   // dinamik çözünürlük: kare süresini izler
  const[tx,ty]=camera3(dt||0.016);
  // gündüz / gece
- const day=1-DARK,sky=new THREE.Color(0x9cc8e8).lerp(new THREE.Color(0x0b1230),DARK);R3.scene.background=sky;R3.scene.fog.color=sky;
- R3.hemi.intensity=0.25+0.55*day;R3.sun.intensity=0.08+0.85*day;for(const m_ of[R3.bmat,R3.smat]){m_.emissive.setScalar(DARK>0.2?1:0);m_.emissiveIntensity=DARK*0.9;}
- const sh=hAt(tx,ty);R3.sun.position.set(tx+60,140+sh,ty+80);R3.sun.target.position.set(tx,sh,ty);
- tiles3(tx,ty,false);sync3();skids3D();
+ const day=1-DARK,sh=hAt(tx,ty);
+ // gök kubbesi, güneş yayı, ışık renkleri ve sis: gokyuzu.js. Dosya yoksa eski düz gök ve sabit güneş.
+ if(window.GOK)GOK.kare(tx,ty,sh);
+ else{const sky=(S3.gok||(S3.gok=new THREE.Color())).setHex(0x9cc8e8).lerp(S3.gece||(S3.gece=new THREE.Color(0x0b1230)),DARK);R3.scene.background=sky;R3.scene.fog.color=sky;
+  R3.hemi.intensity=0.25+0.55*day;R3.sun.intensity=0.08+0.85*day;R3.sun.position.set(tx+60,140+sh,ty+80);R3.sun.target.position.set(tx,sh,ty);}
+ R3.bmat.emissive.setScalar(DARK>0.2?1:0);R3.bmat.emissiveIntensity=DARK*0.9;R3.smat.emissive.setScalar(DARK>0.2?1:0);R3.smat.emissiveIntensity=DARK*0.9;
+ tiles3(tx,ty,false);sync3();skids3D();golge3(tx,ty);
  VROT=cam3.yaw+cam3.uYaw;if(!(window.BLOOM&&BLOOM.ciz(R3.renderer,R3.scene,R3.camera)))R3.renderer.render(R3.scene,R3.camera); // bloom.js: akşam/gece ışık parlaması
  // 2D katman: sadece arayüz (yön oku, büyük harita)
  g.setTransform(DPR,0,0,DPR,0,0);g.clearRect(0,0,W,H);drawGuide3();hook('overlay',true);if(bigMap)drawBigMap();}
@@ -3174,6 +3255,7 @@ setTimeout(()=>{try{init();}catch(e){document.getElementById('loading').innerHTM
 <script src="kahve-kural.js" charset="utf-8"></script>
 <script src="kahve-masa.js" charset="utf-8"></script>
 <script src="kahve.js" charset="utf-8"></script>
+<script src="gokyuzu.js" charset="utf-8"></script>
 <script src="bloom.js" charset="utf-8"></script>
 </body>
 </html>

@@ -252,7 +252,7 @@ HOOK.sync3.push(sc=>{if(!S.hazir)return;const A=S.akt;
  if(S.isaret.visible){S.isaret.position.set(S.M[0],hAt(S.M[0],S.M[1]),S.M[1]);if(S.isaret.userData.arrow)S.isaret.userData.arrow.position.y=5+Math.sin(T*3)*0.4;}
  if(!A)return;const k=ease(Math.min(A.t/3,(SURE-A.t)/2));
  // altın saat: gök ve güneş sıcak tona kayar
- const sicak=new THREE.Color(0xffa257);sc.background.lerp(sicak,0.5*k);   // sisin rengi aynı nesneR3.sun.color.copy(A.sunRenk).lerp(new THREE.Color(0xffc48a),0.7*k);
+ const sicak=new THREE.Color(0xffa257);sc.background.lerp(sicak,0.5*k);if(window.GOK)GOK.sicak(0.5*k);   // gök kubbesi de ısınsın (gokyuzu.js)   // sisin rengi aynı nesneR3.sun.color.copy(A.sunRenk).lerp(new THREE.Color(0xffc48a),0.7*k);
  const fA=Math.atan2(S.g[1],S.g[0]);let nf=A.nf||{m:0,cek:0,ufle:-1};
  for(const[s,o,P,ac]of[[1,A.s1,S.P1,A.ac1],[2,A.s2,S.P2,A.ac2]]){if(!o)continue;
   if(A.tasi){const b=dunya(A.sen.o,'RightHand',_a)||_a.set(A.sen.p.x,S.D+0.8,A.sen.p.y);o.position.set(b.x,b.y-0.5,b.z+(s===1?0.04:-0.04));o.rotation.set(0,-A.sen.p.a+Math.PI/2,0);o.scale.set(0.16,1,0.2);}

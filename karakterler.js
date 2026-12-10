@@ -60,7 +60,26 @@ function hazirla(j,D,O,ad){
  for(const[k,y]of[['olumOn','olum'],['dusmeYavas','dusme'],['bayilma','dusme']])if(!klip[k])klip[k]=(O&&aktar(O,k,j.kemik))||klip[y];
  // oyuncu uzun silahla (M16, keskin nişancı) tüfekli bekler, yürür, koşar (Mixamo Rifle Idle/Walk/Run); kollar yine silahlar.js'in IK'sında
  if(ad==='oyuncu'&&O)for(const k of['durT','yuruT','kosT']){const c=aktar(O,k,j.kemik);if(c)klip[k]=c;}
- return{g,kemik:j.kemik,klip,D};}
+ return{g,lod:[g,sade(g,0.045,6),sade(g,0.085,4)],kemik:j.kemik,klip,D};}
+
+// ------------------------------------------------------------ sade örgü (LOD)
+// Köşeleri h metrelik ızgara hücrelerinde birleştirir, sıfır alanlı kalan üçgenleri atar. Kemik ağırlıkları, normal ve UV hücrenin
+// ilk köşesinden gelir, iskelet aynı kalır. ub verilirse anahtara UV hücresi de girer (doku 1/ub'luk karelere bölünür): doku dikişinin iki
+// yanındaki köşeler birleşip dokuyu sündürmesin. 8000 üçgenlik insan 4,5 cm ile ~2800, 8,5 cm ile ~1000 üçgene iner. araclar.js gövde için de kullanır.
+function sade(g,h,ub){const P=g.attributes.position.array,U=g.attributes.uv.array,I=g.index.array,n=P.length/3,es=new Map(),yeni=new Uint32Array(n),al=[];
+ for(let i=0;i<n;i++){const k=Math.round(P[i*3]/h)+','+Math.round(P[i*3+1]/h)+','+Math.round(P[i*3+2]/h)+(ub?','+(U[i*2]*ub|0)+','+(U[i*2+1]*ub|0):'');
+  let j=es.get(k);if(j===undefined){j=al.length;es.set(k,j);al.push(i);}yeni[i]=j;}
+ const ix=[];for(let t=0;t<I.length;t+=3){const a=yeni[I[t]],b=yeni[I[t+1]],c=yeni[I[t+2]];if(a!==b&&b!==c&&a!==c)ix.push(a,b,c);}
+ const s=new THREE.BufferGeometry();
+ for(const ad in g.attributes){const A=g.attributes[ad],sz=A.itemSize,D=new A.array.constructor(al.length*sz);
+  for(let j=0;j<al.length;j++)for(let e=0;e<sz;e++)D[j*sz+e]=A.array[al[j]*sz+e];s.setAttribute(ad,new THREE.BufferAttribute(D,sz,A.normalized));}
+ s.setIndex(new THREE.BufferAttribute(new Uint16Array(ix),1));s.boundingSphere=g.boundingSphere;return s;}
+// index.html sync3 her karede çağırır: kameraya uzaklığa göre (dürbün yakınlaştırır) sade örgüye geçer. Yakına dönerken %12 pay var,
+// sınırda duran insan iki örgü arasında gidip gelmesin.
+function duzey(o,d){const K=o.userData.kr,E=(window.KALITE&&KALITE.p.lod)||[30,80],i=K.li||0,h=d<E[0]?0:d<E[1]?1:2;
+ if(h>i||(h<i&&d<E[h]*0.88)){K.li=h;K.me.geometry=K.M.lod[h];}}
+// görüş dışında uyutulan insan yeniden görününce (sync3): o sırada yere serildiyse düşüşü baştan oynatma, yerde dursun
+function uyan(o,p){const K=o.userData.kr;if(K&&p.down>0&&!K.yer)K.yer={ad:yerKlip(p),t:99,w:1};}
 
 // ------------------------------------------------------------ tek seferlik yere düşme klipleri
 // ortak klibi bu iskelete aktar. Kaynak kareler model uzayında (W). Kemikler öneksiz adla eşlenir; eşi olan kemik kaynağın dinlenmeye
@@ -114,9 +133,11 @@ function yigilma(kemik,dur,tur){const B=kemik.length,ad={};kemik.forEach((k,i)=>
 // doku + boya maskesi: parlak ve doygunluğu düşük pikseller (beyaz giysi) = 1 (araclar.js ile aynı yol)
 function doku(ad){return new Promise((tamam,hata)=>{
  const map=new THREE.Texture(),maske=new THREE.Texture(),img=new Image();
- img.onerror=hata;img.onload=()=>{map.image=img;map.needsUpdate=true;map.anisotropy=4;
+ // kalite.js doku: düşük profilde doku ve maske yarı boyda kurulur
+ img.onerror=hata;img.onload=()=>{const ol=Math.min(1,((window.KALITE&&KALITE.p.doku)||1024)/Math.max(img.width,img.height)),W=Math.round(img.width*ol),H=Math.round(img.height*ol);
+  if(ol<1){const kc=document.createElement('canvas');kc.width=W;kc.height=H;kc.getContext('2d').drawImage(img,0,0,W,H);map.image=kc;}else map.image=img;map.needsUpdate=true;map.anisotropy=4;
   if(!TIP[ad].boya){tamam({map});return;}
-  const W=img.width,H=img.height,cv=document.createElement('canvas');cv.width=W;cv.height=H;const x=cv.getContext('2d');x.drawImage(img,0,0);
+  const cv=document.createElement('canvas');cv.width=W;cv.height=H;const x=cv.getContext('2d');x.drawImage(img,0,0,W,H);
   const d=x.getImageData(0,0,W,H),a=d.data;
   for(let i=0;i<a.length;i+=4){const r=a[i],g=a[i+1],b=a[i+2],mx=Math.max(r,g,b),mn=Math.min(r,g,b),v=mx/255,s=mx?(mx-mn)/mx:0;
    const k=Math.min(1,Math.max(0,(v-0.62)/0.14))*Math.min(1,Math.max(0,(0.18-s)/0.08)),m=(k*255)|0;a[i]=a[i+1]=a[i+2]=m;a[i+3]=255;}
@@ -145,11 +166,11 @@ function kur(p,oyuncu){const ad=tipSec(p,oyuncu),M=MOD[ad];if(!M){yukle(ad);retu
  const kem=M.kemik.map(k=>{const b=new THREE.Bone();b.name=k.ad;b.position.fromArray(k.p);b.quaternion.fromArray(k.q);return b;});
  M.kemik.forEach((k,i)=>{if(k.ata>=0)kem[k.ata].add(kem[i]);});
  const col=p.col||[200,200,200];   // çete üyelerinde mmo.js çetenin rengini p.col'a yazar
- const me=new THREE.SkinnedMesh(M.g,malzeme(ad,col));me.castShadow=true;me.receiveShadow=false;
+ const me=new THREE.SkinnedMesh(M.g,malzeme(ad,col));me.castShadow=!(window.KALITE&&!KALITE.p.insanGolge);me.receiveShadow=false;   // kalite.js: düşük profillerde gölge haritasına girmez, index.html leke gölge koyar
  M.kemik.forEach((k,i)=>{if(k.ata<0)me.add(kem[i]);});
  me.updateMatrixWorld(true);me.bind(new THREE.Skeleton(kem));ic.add(me);
  const B=kem.length,kok=M.kemik.findIndex(k=>k.ata<0);
- grp.userData={kr:{ad,M,kem,kok,kp:kem[kok].position.clone(),A:new Float32Array(B*4),Bf:new Float32Array(B*4),klip:'dur',faz:Math.random(),on:null,onFaz:0,kar:1,sonT:-1,sonAdim:0,hiz:0,
+ grp.userData={kr:{ad,M,me,li:0,kem,kok,kp:kem[kok].position.clone(),A:new Float32Array(B*4),Bf:new Float32Array(B*4),klip:'dur',faz:Math.random(),on:null,onFaz:0,kar:1,sonT:-1,sonAdim:0,hiz:0,
   yer:p.down>0?{ad:yerKlip(p),t:99,w:1}:null},legs:[],arms:[]};   // model zaten yerdeyken kurulduysa düşüşü yeniden oynatma
  poz(grp,p,0);return grp;}
 
@@ -208,5 +229,5 @@ function yenile(){if(typeof R3==='undefined'||!R3.scene)return;
  if(R3.player&&!R3.player.userData.kr){R3.scene.remove(R3.player);R3.player=null;}
  if(typeof OTHERS!=='undefined')for(const o of OTHERS.values())if(!o.car)o.rebuild=1;}
 
-window.KARAKTER={kur,poz,yukle,modeller:MOD,tipler:Object.keys(TIP),yigilma,aktar};
+window.KARAKTER={kur,poz,duzey,uyan,sade,yukle,modeller:MOD,tipler:Object.keys(TIP),yigilma,aktar};
 })();

@@ -105,6 +105,8 @@ function yerler(){for(const d of DUR){const rx=-d.dy,ry=d.dx;let px=0,py=0,ok=fa
 // ---------------------------------------------------------------- 3D: tek seferde, dört örnekli (instanced) ağ
 const R_ON=[0xff2a1a,0xffb000,0x22f07a],R_OFF=[0x3a110d,0x3a2a08,0x0b3019];
 let M3=null;
+// Örgüler şehirdeki bütün ışıklara yetecek kadar yer ayırır ama yalnız oyuncunun çevresindekiler doldurulur (yakin3). Eskiden hepsi
+// (3 bini aşkın lamba, toplam ~125 bin üçgen) görüş kırpması olmadan her karede ve gölge geçişinde çiziliyor, renkleri her karede geziliyordu.
 function kur3(){if(M3||!HAZIR||typeof R3==='undefined'||!R3)return;yerler();const nD=DUR.length,nB=BAS.length;
  const metal=new THREE.MeshLambertMaterial({color:0x4b5258}),govde=new THREE.MeshLambertMaterial({color:0x1c1e21});
  const nKol=DUR.filter(d=>d.genis).length;
@@ -113,23 +115,28 @@ function kur3(){if(M3||!HAZIR||typeof R3==='undefined'||!R3)return;yerler();cons
  const bas=new THREE.InstancedMesh(new THREE.BoxGeometry(0.36,1.02,0.26),govde,nB);
  const siper=new THREE.InstancedMesh(new THREE.BoxGeometry(0.3,0.03,0.18),govde,nB*3);
  const lamba=new THREE.InstancedMesh(new THREE.CircleGeometry(0.105,14),new THREE.MeshBasicMaterial({color:0xffffff}),nB*3);
- const o=new THREE.Object3D();let ki=0;
- for(let i=0;i<nD;i++){const d=DUR[i],H=d.genis?5.8:3.4;o.position.set(d.px,d.h+H/2,d.py);o.rotation.set(0,0,0);o.scale.set(1,H,1);o.updateMatrix();direk.setMatrixAt(i,o.matrix);
-  if(d.genis){const rx=-d.dy,ry=d.dx;o.position.set(d.px-rx*d.kol/2,d.h+5.62,d.py-ry*d.kol/2);o.rotation.set(0,Math.atan2(d.dx,d.dy),0);o.scale.set(d.kol,1,1);o.updateMatrix();kol.setMatrixAt(ki++,o.matrix);}}
- if(!nKol){o.scale.set(0,0,0);o.updateMatrix();kol.setMatrixAt(0,o.matrix);}
- const renk=new THREE.Color();
- BAS.forEach((b,i)=>{const d=b.d,th=Math.atan2(-d.dx,-d.dy),fx=-d.dx,fy=-d.dy;
-  o.position.set(b.x,b.z,b.y);o.rotation.set(0,th,0);o.scale.set(1,1,1);o.updateMatrix();bas.setMatrixAt(i,o.matrix);
-  for(let j=0;j<3;j++){const z=b.z+0.31-j*0.31;
-   o.position.set(b.x+fx*0.135,z,b.y+fy*0.135);o.updateMatrix();lamba.setMatrixAt(i*3+j,o.matrix);lamba.setColorAt(i*3+j,renk.setHex(R_OFF[j]));
-   o.position.set(b.x+fx*0.22,z+0.12,b.y+fy*0.22);o.updateMatrix();siper.setMatrixAt(i*3+j,o.matrix);}
-  b.son='';});
- for(const m of[direk,kol,bas,siper,lamba]){m.frustumCulled=false;m.instanceMatrix.needsUpdate=true;R3.scene.add(m);}
+ lamba.setColorAt(0,new THREE.Color(R_OFF[0]));   // instanceColor tamponu kurulsun
+ for(const d of DUR)d.bas=[];for(const b of BAS)b.d.bas.push(b);
+ for(const m of[direk,kol,bas,siper,lamba]){m.count=0;m.frustumCulled=false;R3.scene.add(m);}
  direk.castShadow=bas.castShadow=kol.castShadow=true;
- M3={lamba};}
-function boya3(){if(!M3)return;const L=M3.lamba,renk=new THREE.Color(),yan=((Date.now()/500)|0)%2===0,DS=new Map();let degisti=false;
- BAS.forEach((b,i)=>{const d=b.d;let st=DS.get(d.id);if(!st){st=durum(d);DS.set(d.id,st);}const k=st==='f'?(yan?'y':'-'):st;if(k===b.son)return;b.son=k;degisti=true;
-  for(let j=0;j<3;j++)L.setColorAt(i*3+j,renk.setHex((k==='r'&&j===0)||(k==='y'&&j===1)||(k==='g'&&j===2)?R_ON[j]:R_OFF[j]));});
+ M3={direk,kol,bas,siper,lamba,yak:[],x:1e9,y:1e9,R:0,o:new THREE.Object3D(),renk:new THREE.Color(),kare:0};}
+// yakın küme: kamera 60 m yer değiştirince (ya da sis uzaklığı değişince) sisin bittiği yerin biraz ötesine kadar olan ışıklar yeniden dizilir
+function yakin3(){const M=M3,c=R3.camera.position,R=(window.KALITE?KALITE.p.sis[1]:1000)+90;
+ if(Math.abs(c.x-M.x)<60&&Math.abs(c.z-M.y)<60&&R===M.R)return;M.x=c.x;M.y=c.z;M.R=R;const o=M.o;let nd=0,nk=0,nb=0;M.yak.length=0;
+ for(const d of DUR){if(Math.abs(d.px-c.x)>R||Math.abs(d.py-c.z)>R)continue;const H=d.genis?5.8:3.4;
+  o.position.set(d.px,d.h+H/2,d.py);o.rotation.set(0,0,0);o.scale.set(1,H,1);o.updateMatrix();M.direk.setMatrixAt(nd++,o.matrix);
+  if(d.genis){const rx=-d.dy,ry=d.dx;o.position.set(d.px-rx*d.kol/2,d.h+5.62,d.py-ry*d.kol/2);o.rotation.set(0,Math.atan2(d.dx,d.dy),0);o.scale.set(d.kol,1,1);o.updateMatrix();M.kol.setMatrixAt(nk++,o.matrix);}
+  const th=Math.atan2(-d.dx,-d.dy),fx=-d.dx,fy=-d.dy;o.rotation.set(0,th,0);o.scale.set(1,1,1);
+  for(const b of d.bas){o.position.set(b.x,b.z,b.y);o.updateMatrix();M.bas.setMatrixAt(nb,o.matrix);
+   for(let j=0;j<3;j++){const z=b.z+0.31-j*0.31;
+    o.position.set(b.x+fx*0.135,z,b.y+fy*0.135);o.updateMatrix();M.lamba.setMatrixAt(nb*3+j,o.matrix);
+    o.position.set(b.x+fx*0.22,z+0.12,b.y+fy*0.22);o.updateMatrix();M.siper.setMatrixAt(nb*3+j,o.matrix);}
+   b.son='';M.yak.push(b);nb++;}}
+ M.direk.count=nd;M.kol.count=nk;M.bas.count=nb;M.siper.count=M.lamba.count=nb*3;
+ for(const m of[M.direk,M.kol,M.bas,M.siper,M.lamba])m.instanceMatrix.needsUpdate=true;}
+function boya3(){if(!M3)return;yakin3();const M=M3,L=M.lamba,renk=M.renk,yan=((Date.now()/500)|0)%2===0,K=++M.kare,Y=M.yak;let degisti=false;
+ for(let i=0;i<Y.length;i++){const b=Y[i],d=b.d;if(d.sK!==K){d.sK=K;d.sD=durum(d);}const st=d.sD,k=st==='f'?(yan?'y':'-'):st;if(k===b.son)continue;b.son=k;degisti=true;
+  for(let j=0;j<3;j++)L.setColorAt(i*3+j,renk.setHex((k==='r'&&j===0)||(k==='y'&&j===1)||(k==='g'&&j===2)?R_ON[j]:R_OFF[j]));}
  if(degisti)L.instanceColor.needsUpdate=true;}
 HOOK.sync3.push(()=>{if(!HAZIR)return;if(!M3)kur3();boya3();});
 

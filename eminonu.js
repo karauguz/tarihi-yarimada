@@ -500,8 +500,8 @@ const SURU=[{m:W(EKS,-25.5),r:7,n:70},{m:[4733,3531.16],r:6,n:45},{m:W(22,-28),r
 function kusKur(sc){const K=[];for(const S of SURU)for(let i=0;i<S.n;i++){const a=Math.random()*TAU_,d=Math.sqrt(Math.random())*S.r;
   K.push({S,x:S.m[0]+Math.cos(a)*d,y:S.m[1]+Math.sin(a)*d,z:0,a:Math.random()*TAU_,uc:0,vx:0,vy:0,vz:0,t:Math.random()*5,ft:0,gaga:Math.random()*3,tx:0,ty:0});}
  const N=K.length;
- const govde=new THREE.SphereGeometry(0.1,8,6).scale(1.7,0.95,1);govde.translate(0,0.13,0);
- const bas=new THREE.SphereGeometry(0.058,8,6);bas.translate(0.15,0.24,0);
+ const govde=new THREE.SphereGeometry(0.1,6,4).scale(1.7,0.95,1);govde.translate(0,0.13,0);
+ const bas=new THREE.SphereGeometry(0.058,6,4);bas.translate(0.15,0.24,0);
  const kuyruk=new THREE.BoxGeometry(0.14,0.02,0.09);kuyruk.translate(-0.2,0.12,0);
  const gg=[govde,bas,kuyruk].map(g=>g.toNonIndexed());const P=[],Nn=[],C=[];
  const renk=[[0.56,0.58,0.64],[0.42,0.45,0.5],[0.34,0.36,0.4]];

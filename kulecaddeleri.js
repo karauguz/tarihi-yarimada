@@ -173,7 +173,8 @@ function cepheleriBul(){
  const alcak=goruKoridoru();
  // değişen döşemeleri yeniden kur
  if(typeof R3!=='undefined'&&R3){const ks=new Set();for(const B of BINA.map(B=>B.r).concat(alcak).map(r=>({r}))){const r=B.r,i=clamp(Math.floor((r.x0+r.x1)/2/TS),0,TW-1),j=clamp(Math.floor((r.y0+r.y1)/2/TS),0,THh-1);ks.add(j*TW+i);}
-  for(const k of ks)if(R3.bld[k]!==undefined){const m=R3.bld[k];if(m){R3.scene.remove(m);m.geometry.dispose();}delete R3.bld[k];}}}
+  for(const k of ks)if(R3.bld[k]!==undefined){const m=R3.bld[k];if(m){R3.scene.remove(m);m.geometry.dispose();}delete R3.bld[k];}
+  R3.bIs=null;}}   // yarım kalan bina döşemesi (index.html tiles3) eski veriyle bitmesin
 
 // Görüş koridoru: caddenin belli noktalarından (cfg.gorus, cadde başından metre) bakınca kule caddenin dibinde görünmeli.
 // Galip Dede'de üst kısımdan (Mevlevihane hizası) kule, kıvrımdaki alçak binaların üstünden görünür; OSM'den gelen yükseklikler

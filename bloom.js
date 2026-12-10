@@ -73,10 +73,17 @@ window.BLOOM={ciz,son:false,ayar:()=>ayar.bloom,
 // ---- menü: GÖRÜNTÜ sekmesi
 HOOK.tabs.push(['goruntu','GÖRÜNTÜ']);
 HOOK.tab.goruntu=()=>{const row=(a,b)=>`<div class="row"><span>${a}</span><span>${b}</span></div>`;
+ let ust='';
+ // kalite profili (kalite.js): çözünürlük, gölge, görüş mesafesi ve kalabalık tek seçimde
+ if(window.KALITE){const s=KALITE.ayar(),P=KALITE.PROF,e=KALITE.etkin();
+  const kd=[['OTOMATİK',-1],...P.map((p,i)=>[p.ad,i])].map(([n,i])=>`<button class="btn ${i===s?'':'dark'}" data-act="kaliteSec" data-s="${i}" aria-pressed="${i===s}">${n}</button>`).join('');
+  ust=row(`<b>Grafik kalitesi</b><br><small style="color:#aab">Çözünürlüğü, gölgeleri, görüş mesafesini ve çizilen kalabalığı birlikte ayarlar. Oyun kasıyorsa DÜŞÜK seç.${s<0?' Şu an bu cihaz için seçilen: <b style="color:#ffd84a">'+P[e].ad+'</b>.':''}</small>`,kd);
+  if(KALITE.yenidenAcilis())ust+='<p style="color:#ffd84a;font-size:13px;margin:6px 0">Kenar yumuşatma ve gölge yumuşaklığı oyunu yeniden açınca değişir; gerisi hemen uygulandı.</p>';}
  const dugme=SEV.map((s,i)=>`<button class="btn ${i===ayar.bloom?'':'dark'}" data-act="bloomSev" data-s="${i}" aria-pressed="${i===ayar.bloom}">${s.n}</button>`).join('');
- let h=row('<b>Işık parlaması (bloom)</b><br><small style="color:#aab">Akşam ve gece farlar, pencereler, sirenler ve lambalar parlar. Gündüz etkisi yoktur. Telefonda kare hızını düşürebilir.</small>',dugme);
+ let h=ust+row('<b>Işık parlaması (bloom)</b><br><small style="color:#aab">Akşam ve gece farlar, pencereler, sirenler ve lambalar parlar. Gündüz etkisi yoktur. Telefonda kare hızını düşürebilir.</small>',dugme);
  if(destek===false)h+='<p style="color:#ff8c1e">Bu tarayıcı WebGL2 desteklemediği için ışık parlaması çalışmıyor.</p>';
  else if(typeof R3==='undefined'||!R3)h+='<p style="color:#aab">Işık parlaması yalnız 3D görünümde çalışır.</p>';
  return h;};
 ACTS.bloomSev=b=>{BLOOM.sec(+b.dataset.s);openMenu('goruntu');};
+ACTS.kaliteSec=b=>{if(window.KALITE)KALITE.sec(+b.dataset.s);openMenu('goruntu');};
 })();

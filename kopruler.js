@@ -110,22 +110,22 @@ function kur3(sc){const G=R3.G,yan=new THREE.MeshLambertMaterial({color:0x7b8794
   for(const q of dir){M.compose(Tv.set(q[0],q[2]+0.55,q[1]),Q.identity(),Sv.set(0.08,1.1,0.08));im.setMatrixAt(n++,M);}
   for(const[a,b]of lama){const l=Math.hypot(b[0]-a[0],b[1]-a[1]),an=Math.atan2(b[1]-a[1],b[0]-a[0]),pt=Math.atan2(b[2]-a[2],l);
    for(const y of[1.08,0.55]){E.set(0,-an,pt,'YXZ');Q.setFromEuler(E);M.compose(Tv.set((a[0]+b[0])/2,(a[2]+b[2])/2+y,(a[1]+b[1])/2),Q,Sv.set(l+0.05,y>1?0.09:0.05,y>1?0.12:0.04));im.setMatrixAt(n++,M);}}
-  im.count=n;im.frustumCulled=false;im.castShadow=true;sc.add(im);
+  im.count=n;ornekKure(im);im.castShadow=true;sc.add(im);
   // fenerler: Galata'nın yeşil-siyah demir direkleri, başında dört fener
   const fd=new THREE.InstancedMesh(G.cyl,mat3([34,52,44]),fen.length),fl=new THREE.InstancedMesh(new THREE.SphereGeometry(0.32,10,8),new THREE.MeshLambertMaterial({color:0xfff2c8,emissive:0xffd890,emissiveIntensity:0}),fen.length*2);
   let nf=0;fen.forEach((q,i)=>{M.compose(Tv.set(q[0],q[2]+3.4,q[1]),Q.identity(),Sv.set(0.13,6.8,0.13));fd.setMatrixAt(i,M);
    const k=q[4],j=Math.min(q[3],k.pts.length-2),dx=k.pts[j+1][0]-k.pts[j][0],dy=k.pts[j+1][1]-k.pts[j][1],l=Math.hypot(dx,dy)||1,nx=-dy/l*q[5],ny=dx/l*q[5];
    for(const s of[-1,1]){M.compose(Tv.set(q[0]+nx*s*0.55,q[2]+6.6,q[1]+ny*s*0.55),Q.identity(),Sv.set(1,1.25,1));fl.setMatrixAt(nf++,M);}});
-  fd.frustumCulled=fl.frustumCulled=false;fd.castShadow=true;sc.add(fd,fl);c.fener=fl;
+  ornekKure(fd);ornekKure(fl);fd.castShadow=true;sc.add(fd,fl);c.fener=fl;
   // kenar kirişleri: güvertenin altında koyu çelik kutu kiriş
   const kir=[];for(const k of c.kos)if(k.ana)for(let i=1;i<k.pts.length;i++){const a=k.pts[i-1],b=k.pts[i],ha=hAt(a[0],a[1]),hb=hAt(b[0],b[1]);if(Math.min(ha,hb)-hAt0(a[0],a[1])<3)continue;kir.push([a,b,ha,hb]);}
   const ki=new THREE.InstancedMesh(G.box,alt,kir.length);kir.forEach(([a,b,ha,hb],i)=>{const l=Math.hypot(b[0]-a[0],b[1]-a[1]),an=Math.atan2(b[1]-a[1],b[0]-a[0]);E.set(0,-an,Math.atan2(hb-ha,l),'YXZ');Q.setFromEuler(E);
-   M.compose(Tv.set((a[0]+b[0])/2,(ha+hb)/2-KALIN-0.5,(a[1]+b[1])/2),Q,Sv.set(l+0.1,1.0,6));ki.setMatrixAt(i,M);});ki.frustumCulled=false;ki.castShadow=true;sc.add(ki);}
+   M.compose(Tv.set((a[0]+b[0])/2,(ha+hb)/2-KALIN-0.5,(a[1]+b[1])/2),Q,Sv.set(l+0.1,1.0,6));ki.setMatrixAt(i,M);});ornekKure(ki);ki.castShadow=true;sc.add(ki);}
  // ayaklar: denizin dibinden güverteye, başında başlık kirişi
  const ay=new THREE.InstancedMesh(R3.G.cyl,new THREE.MeshLambertMaterial({color:0x8a8f94}),K.ayaklar.length*2),M=new THREE.Matrix4(),Q=new THREE.Quaternion(),Sv=new THREE.Vector3(),Tv=new THREE.Vector3();
  K.ayaklar.forEach((q,i)=>{const ust=q[3]-KALIN-1.0,alt_=-6;M.compose(Tv.set(q[0],(ust+alt_)/2,q[1]),Q.identity(),Sv.set(q[2],ust-alt_,q[2]));ay.setMatrixAt(i*2,M);
   M.compose(Tv.set(q[0],0.05,q[1]),Q.identity(),Sv.set(q[2]*1.35,0.5,q[2]*1.35));ay.setMatrixAt(i*2+1,M);});
- ay.frustumCulled=false;ay.castShadow=true;sc.add(ay);K.kuruldu3=true;}
+ ornekKure(ay);ay.castShadow=true;sc.add(ay);K.kuruldu3=true;}
 
 if(typeof HOOK!=='undefined'){
  HOOK.tick.push(()=>{if(!K.hazir)kur();});
