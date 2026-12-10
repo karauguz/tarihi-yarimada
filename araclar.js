@@ -46,26 +46,42 @@ function doku(ad){return new Promise((tamam,hata)=>{
  const map=new THREE.Texture(),maske=new THREE.Texture(),img=new Image();
  // kalite.js doku: düşük profilde doku ve maske yarı boyda kurulur (model başına 11 MB yerine 3 MB ekran belleği, maske hesabı dört kat kısa)
  img.onerror=hata;img.onload=()=>{const ol=Math.min(1,((window.KALITE&&KALITE.p.doku)||1024)/Math.max(img.width,img.height)),W=Math.round(img.width*ol),H=Math.round(img.height*ol),cv=document.createElement('canvas');cv.width=W;cv.height=H;const x=cv.getContext('2d');x.drawImage(img,0,0,W,H);
-  const d=x.getImageData(0,0,W,H),a=d.data,M=new Uint8Array(W*H),C=new Uint8Array(W*H),es=CAM_ESIK[ad]??0.7;
-  for(let i=0,j=0;i<a.length;i+=4,j++){const r=a[i],g=a[i+1],b=a[i+2],mx=Math.max(r,g,b),mn=Math.min(r,g,b),v=mx/255,s=mx?(mx-mn)/mx:0;
-   const k=Math.min(1,Math.max(0,(v-0.76)/0.12))*Math.min(1,Math.max(0,(0.16-s)/0.08));M[j]=(k*255)|0;
-   // cam adayı: koyu ve doygunluğu düşük (gri-mavi cam, siyah conta). Tampon ve ızgara da koyu; onları kabin bandı ayırır (kabin()).
-   C[j]=v<es&&s<0.4?255:0;}
-  // boya maskesini 2 px genişlet: doku parçalarının kenarı boyasız kalıp gövdede beyaz çizgi olarak görünmesin
-  const Mg=maks(M,W,H,2);
-  // cam adayında kapanış (genişlet + daralt): camın içine çizilmiş açık renkli koltuk ve yansıma lekeleri delik kalmasın
-  const Cg=min(maks(C,W,H,3),W,H,3);
-  // R: boya, G: cam adayı
-  for(let j=0;j<W*H;j++){a[j*4]=Mg[j];a[j*4+1]=Cg[j];a[j*4+2]=0;a[j*4+3]=255;}
-  const cm=document.createElement('canvas');cm.width=W;cm.height=H;cm.getContext('2d').putImageData(d,0,0);
-  map.image=ol<1?cv:img;map.needsUpdate=true;maske.image=cm;maske.needsUpdate=true;map.anisotropy=maske.anisotropy=4;tamam({map,maske,cam:Cg,cw:W,ch:H});};
+  maskeIste(x.getImageData(0,0,W,H).data,W,H,CAM_ESIK[ad]??0.7).then(([a,Cg])=>{
+   const cm=document.createElement('canvas');cm.width=W;cm.height=H;cm.getContext('2d').putImageData(new ImageData(a,W,H),0,0);
+   map.image=ol<1?cv:img;map.needsUpdate=true;maske.image=cm;maske.needsUpdate=true;map.anisotropy=maske.anisotropy=4;tamam({map,maske,cam:Cg,cw:W,ch:H});},hata);};
  img.src=U+'araclar/'+ad+'.jpg';});}
 
-// ayrılabilir en büyük / en küçük süzgeç (r px)
-function suz(A,W,H,r,f){const T=new Uint8Array(W*H),O=new Uint8Array(W*H);
- for(let y=0;y<H;y++)for(let x=0;x<W;x++){let b=A[y*W+x];for(let d=-r;d<=r;d++){const q=x+d;if(q>=0&&q<W)b=f(b,A[y*W+q]);}T[y*W+x]=b;}
- for(let y=0;y<H;y++)for(let x=0;x<W;x++){let b=T[y*W+x];for(let d=-r;d<=r;d++){const q=y+d;if(q>=0&&q<H)b=f(b,T[q*W+x]);}O[y*W+x]=b;}return O;}
-const maks=(A,W,H,r)=>suz(A,W,H,r,Math.max),min=(A,W,H,r)=>suz(A,W,H,r,Math.min);
+// Boya ve cam maskesi. a: dokunun RGBA pikselleri, yerinde maskeye çevrilir (R: boya, G: cam adayı); cam adayı dizisi döner.
+// Kendi başına durmalı, dışarıdaki hiçbir şeye başvurmamalı: kaynağı işçiye de verilir (maskeIste).
+function maskeHesap(a,W,H,es){
+ // ayrılabilir en büyük (enb) / en küçük süzgeç (r px)
+ function suz(A,r,enb){const T=new Uint8Array(W*H),O=new Uint8Array(W*H);
+  for(let y=0;y<H;y++){const s=y*W;for(let x=0;x<W;x++){const i=x>r?x-r:0,e=x+r<W?x+r:W-1;let b=A[s+i];
+   if(enb){for(let q=i+1;q<=e;q++){const v=A[s+q];if(v>b)b=v;}}else{for(let q=i+1;q<=e;q++){const v=A[s+q];if(v<b)b=v;}}T[s+x]=b;}}
+  for(let y=0;y<H;y++){const i=y>r?y-r:0,e=y+r<H?y+r:H-1,s=y*W;for(let x=0;x<W;x++){let b=T[i*W+x];
+   if(enb){for(let q=i+1;q<=e;q++){const v=T[q*W+x];if(v>b)b=v;}}else{for(let q=i+1;q<=e;q++){const v=T[q*W+x];if(v<b)b=v;}}O[s+x]=b;}}return O;}
+ const M=new Uint8Array(W*H),C=new Uint8Array(W*H);
+ for(let i=0,j=0;i<a.length;i+=4,j++){const r=a[i],g=a[i+1],b=a[i+2],mx=Math.max(r,g,b),mn=Math.min(r,g,b),v=mx/255,s=mx?(mx-mn)/mx:0;
+  const k=Math.min(1,Math.max(0,(v-0.76)/0.12))*Math.min(1,Math.max(0,(0.16-s)/0.08));M[j]=(k*255)|0;
+  // cam adayı: koyu ve doygunluğu düşük (gri-mavi cam, siyah conta). Tampon ve ızgara da koyu; onları kabin bandı ayırır (kabin()).
+  C[j]=v<es&&s<0.4?255:0;}
+ // boya maskesini 2 px genişlet: doku parçalarının kenarı boyasız kalıp gövdede beyaz çizgi olarak görünmesin
+ const Mg=suz(M,2,true);
+ // cam adayında kapanış (genişlet + daralt): camın içine çizilmiş açık renkli koltuk ve yansıma lekeleri delik kalmasın
+ const Cg=suz(suz(C,3,true),3,false);
+ // R: boya, G: cam adayı
+ for(let j=0;j<W*H;j++){a[j*4]=Mg[j];a[j*4+1]=Cg[j];a[j*4+2]=0;a[j*4+3]=255;}
+ return Cg;}
+// Maske işçide hesaplanır: 1024 px dokuda telefonda model başına yaklaşık 1 sn sürüyor, ana iş parçacığında oyunu o kadar donduruyordu.
+// İşçi kurulamaz ya da hata verirse aynı işlev yerinde çalışır (pikseller işçiye kopyalanır, asılları burada kalır).
+let ISCI,isNo=0;const isBek=new Map();
+function maskeIste(a,W,H,es){
+ if(ISCI===undefined){try{
+   ISCI=new Worker(URL.createObjectURL(new Blob(['const hesap='+maskeHesap+';onmessage=e=>{const [no,buf,W,H,es]=e.data,a=new Uint8ClampedArray(buf),c=hesap(a,W,H,es);postMessage([no,buf,c.buffer],[buf,c.buffer]);};'],{type:'text/javascript'})));
+   ISCI.onmessage=e=>{const [no,buf,c]=e.data,b=isBek.get(no);isBek.delete(no);if(b)b.coz([new Uint8ClampedArray(buf),new Uint8Array(c)]);};
+   ISCI.onerror=()=>{ISCI=null;const b=[...isBek.values()];isBek.clear();for(const k of b)k.yerinde();};}catch(e){ISCI=null;}}
+ return new Promise(coz=>{const yerinde=()=>coz([a,maskeHesap(a,W,H,es)]);if(!ISCI)return yerinde();
+  const no=++isNo;isBek.set(no,{coz,yerinde});ISCI.postMessage([no,a.buffer,W,H,es]);});}
 
 // gövde malzemesi. ic=1: yakın araç sürümü. Cam bandındaki (kemer çizgisi ile tavan arası) koyu pikseller atılır, onları
 // ayrı cam mesh'i (camMat) yarı saydam çizer; gövde iki yüzlü çizilir, iç yüzü koyu döşeme rengindedir (camdan bakınca kabuğun içi).

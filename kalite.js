@@ -12,6 +12,16 @@
 (()=>{
 const KEY='istanbulmaca_kalite';
 const dok=matchMedia('(pointer:coarse)').matches;
+
+// ---- doku pişiren tuvaller işlemcide çizilir (dokunmatik cihaz)
+// Sayfaya eklenmemiş 2D tuvaller (büyük harita, zemin döşemesi, levha ve cephe dokuları, maskeler) hızlandırılmaz.
+// Chrome hızlandırılmış tuvalin çizimini grafik sürecinin ana iş parçacığında yapar: telefonda (Adreno 618) büyük
+// haritanın ve açılıştaki 15 zemin döşemesinin on binlerce yolu o iş parçacığını dakikalarca meşgul ediyor, GPU 2 sn'den
+// uzun yanıt vermeyince Android bağlamı öldürüyor, WebGL de onunla düşüyor ve oyun 2D'de kalıyordu.
+// Ekrandaki tuvaller (oyun katmanı, mini harita) hızlandırılmış kalır; seçenek verilen çağrıya dokunulmaz.
+if(dok){const gc=HTMLCanvasElement.prototype.getContext;
+ HTMLCanvasElement.prototype.getContext=function(tip,sec){
+  return tip==='2d'&&sec===undefined&&!this.isConnected?gc.call(this,tip,{willReadFrequently:true}):gc.apply(this,arguments);};}
 // dpr: en çok kaç cihaz pikseli/CSS pikseli · aa: kenar yumuşatma (yalnız açılışta) · golge: gölge haritası kenarı
 // golgeYumusak: PCFSoft (yalnız açılışta) · golgeAlan: gölgenin kapsadığı yarı kenar (m) · rad: döşeme yarıçapı (m)
 // bosalt: yarıçapın ne kadar ötesinde döşeme bellekten atılır · sis: [başlangıç, bitiş] · uzak: kamera uzak düzlemi
