@@ -1,0 +1,9 @@
+{
+ "aciklama": "İstanbul'un kalıcı koordinat kökeni ve harita sınırı. Oyun koordinatı: x = (boylam - koken[1]) * kx, y = (koken[0] - enlem) * ky (metre). Köken DONDURULMUŞTUR (Faz 1): harita büyüse de değişmez; değişirse bütün kayıtlar, sunucu verisi ve sabit koordinatlı modüller kayar. sinir = [S, W, N, E]; N <= koken[0] ve W >= koken[1] olmalı (kökenin kuzeyine/batısına genişleme ızgara başlangıç noktası ister, henüz yok). Okuyanlar: tools/build_map.py, tools/isiklar.py, tools/bolgeler/sorgu.py, tools/denetim/veri.js.",
+ "id": "istanbul",
+ "surum": 1,
+ "koken": [41.125, 28.915],
+ "kx": 84020.0,
+ "ky": 111320.0,
+ "sinir": [40.975, 28.915, 41.125, 29.066]
+}

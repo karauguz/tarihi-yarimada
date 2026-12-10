@@ -60,32 +60,27 @@ if (D && Array.isArray(D.B)) {
   if (kotu) hata(`data.js G: ${kotu} kenar var olmayan düğüme bağlı`);
 }
 
-// ---------------------------------------------------------------- üretim betiklerinin sabitleri
-function pySabit(dosya, re, ad) {
-  const m = oku(dosya).match(re);
-  if (!m) { hata(`${dosya}: ${ad} satırı bulunamadı (denetim güncellenmeli)`); return null; }
-  return m.slice(1).map(Number);
-}
-const sayi = '(-?[0-9.]+)', vir = '\\s*,\\s*';
-const BM = pySabit('tools/build_map.py', new RegExp(`LAT0${vir}LON0${vir}KX${vir}KY\\s*=\\s*${sayi}${vir}${sayi}${vir}${sayi}${vir}${sayi}`), 'LAT0, LON0, KX, KY');
-const BMS = pySabit('tools/build_map.py', new RegExp(`\\bS${vir}W${vir}N${vir}E\\s*=\\s*${sayi}${vir}${sayi}${vir}${sayi}${vir}${sayi}`), 'S, W, N, E');
-const IS = pySabit('tools/isiklar.py', new RegExp(`LAT0${vir}LON0${vir}KX${vir}KY\\s*=\\s*${sayi}${vir}${sayi}${vir}${sayi}${vir}${sayi}`), 'LAT0, LON0, KX, KY');
-const SS = pySabit('tools/bolgeler/sorgu.py', new RegExp(`SINIR\\s*=\\s*\\(${sayi}${vir}${sayi}${vir}${sayi}${vir}${sayi}\\)`), 'SINIR');
+// ---------------------------------------------------------------- kalıcı köken (tools/sehir/istanbul.json) ve betikler
+// Köken Faz 1'de donduruldu: tek kaynağı şehir dosyasıdır. Betikler onu okumalı; sabit yazan betik eskidir.
 const ayni = (a, b) => Math.abs(a - b) < 1e-9;
-if (D && BM) {
-  const [la, lo, kx, ky] = BM;
-  if (!ayni(la, D.lat0) || !ayni(lo, D.lon0) || !ayni(kx, D.kx) || !ayni(ky, D.ky))
-    hata(`Köken uyuşmuyor: data.js (${D.lat0}, ${D.lon0}, ${D.kx}, ${D.ky}) ≠ build_map.py (${BM.join(', ')}). data.js yeniden üretilmemiş olabilir.`);
+let SEHIR = null;
+try { SEHIR = JSON.parse(oku('tools/sehir/istanbul.json')); } catch (e) { hata('tools/sehir/istanbul.json okunamadı: ' + e.message); }
+if (SEHIR) {
+  const [la, lo] = SEHIR.koken, [S, W, N, E] = SEHIR.sinir;
+  OZET.sehir = `${SEHIR.id} v${SEHIR.surum}`;
+  if (!(S < N && W < E)) hata(`istanbul.json: sınır geçersiz (${SEHIR.sinir.join(', ')})`);
+  if (N > la + 1e-9 || W < lo - 1e-9) hata(`istanbul.json: harita kökenin kuzeyine/batısına taşıyor (N ${N} > ${la} ya da W ${W} < ${lo}). Kökeni değiştirmeyin: ızgara başlangıç noktası (Faz 1b) gerekir.`);
+  if (D && (!ayni(la, D.lat0) || !ayni(lo, D.lon0) || !ayni(SEHIR.kx, D.kx) || !ayni(SEHIR.ky, D.ky)))
+    hata(`Köken uyuşmuyor: data.js (${D.lat0}, ${D.lon0}, ${D.kx}, ${D.ky}) ≠ istanbul.json (${la}, ${lo}, ${SEHIR.kx}, ${SEHIR.ky}). data.js yeniden üretilmemiş ya da köken değiştirilmiş.`);
+  if (D) {
+    const wx = Math.round((E - lo) * D.kx * 10) / 10, wy = Math.round((la - S) * D.ky * 10) / 10;
+    if (Math.abs(wx - D.W) > 0.15 || Math.abs(wy - D.H) > 0.15) hata(`data.js boyutu (${D.W}×${D.H}) şehir sınırından hesaplanana (${wx}×${wy}) uymuyor: data.js yeniden üretilmeli`);
+  }
 }
-if (BM && IS && !BM.every((v, i) => ayni(v, IS[i]))) hata(`Köken uyuşmuyor: build_map.py (${BM.join(', ')}) ≠ isiklar.py (${IS.join(', ')})`);
-if (BMS && SS && !BMS.every((v, i) => ayni(v, SS[i]))) hata(`Dış sınır uyuşmuyor: build_map.py (${BMS.join(', ')}) ≠ sorgu.py SINIR (${SS.join(', ')})`);
-if (BM && BMS) {
-  if (!ayni(BM[0], BMS[2])) hata(`build_map.py: köken enlemi (${BM[0]}) kuzey sınırına (${BMS[2]}) eşit değil`);
-  if (!ayni(BM[1], BMS[1])) hata(`build_map.py: köken boylamı (${BM[1]}) batı sınırına (${BMS[1]}) eşit değil`);
-}
-if (D && BMS) {
-  const [S, W, N, E] = BMS, wx = Math.round((E - W) * D.kx * 10) / 10, wy = Math.round((N - S) * D.ky * 10) / 10;
-  if (Math.abs(wx - D.W) > 0.15 || Math.abs(wy - D.H) > 0.15) hata(`data.js boyutu (${D.W}×${D.H}) sınırlardan hesaplanana (${wx}×${wy}) uymuyor`);
+for (const f of ['tools/build_map.py', 'tools/isiklar.py', 'tools/bolgeler/sorgu.py']) {
+  const k = oku(f);
+  if (!k.includes('istanbul.json')) hata(`${f}: kökeni/sınırı tools/sehir/istanbul.json'dan okumuyor`);
+  if (/^\s*(LAT0\s*,[^=\n]*=\s*-?[0-9]|SINIR\s*=\s*\(\s*-?[0-9]|S\s*,\s*W\s*,\s*N\s*,\s*E\s*=\s*-?[0-9])/m.test(k)) hata(`${f}: köken ya da sınır sabit sayıyla yazılmış; tek kaynak istanbul.json olmalı`);
 }
 
 // ---------------------------------------------------------------- yükseklik ızgarası

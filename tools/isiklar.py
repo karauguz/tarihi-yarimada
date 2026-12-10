@@ -2,9 +2,10 @@
 Kullanım:  python -I tools/isiklar.py osm_raw/signals.json isiklar.js
 Kayıt: x, y (desimetre, oyun koordinatı), tür (0 kavşak ışığı, 1 tek yönlü ışık, 2 yaya geçidi ışığı, 3 flaşör).
 Harita verisi © OpenStreetMap katkıcıları (ODbL)."""
-import json, sys, re
+import json, sys, re, os
 SRC, JS = sys.argv[1], sys.argv[2]
-LAT0, LON0, KX, KY = 41.125, 28.915, 84020.0, 111320.0
+_SEHIR = json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'sehir', 'istanbul.json'), encoding='utf-8'))
+LAT0, LON0 = _SEHIR['koken']; KX, KY = _SEHIR['kx'], _SEHIR['ky']   # kalıcı köken: tools/sehir/istanbul.json
 el = json.load(open(SRC, encoding='utf-8'))['elements']
 out = []
 for e in sorted(el, key=lambda e: e['id']):

@@ -7,9 +7,11 @@ from shapely.ops import linemerge, unary_union, polygonize
 from shapely import STRtree
 
 RAW, OUT = sys.argv[1], sys.argv[2]
-LAT0, LON0, KX, KY = 41.125, 28.915, 84020.0, 111320.0
-S, W, N, E = 40.975, 28.915, 41.125, 29.066
-WX, WY = (E - W) * KX, (N - S) * KY
+_SEHIR = json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'sehir', 'istanbul.json'), encoding='utf-8'))
+LAT0, LON0 = _SEHIR['koken']; KX, KY = _SEHIR['kx'], _SEHIR['ky']   # kalıcı köken: tools/sehir/istanbul.json
+S, W, N, E = _SEHIR['sinir']
+assert N <= LAT0 and W >= LON0, 'harita kökenin kuzeyine/batısına taşıyor: ızgara başlangıç noktası (Faz 1b) gerekli, köken değiştirilmemeli'
+WX, WY = (E - LON0) * KX, (LAT0 - S) * KY   # ızgara kökenden başlar (bugün köken = KB köşe, değer aynı)
 def xy(lat, lon): return ((lon - LON0) * KX, (LAT0 - lat) * KY)
 def gxy(g): return [xy(p['lat'], p['lon']) for p in g]
 def h32(i): return zlib.crc32(str(i).encode()) & 0xffffffff

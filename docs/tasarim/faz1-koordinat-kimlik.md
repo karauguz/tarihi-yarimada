@@ -27,7 +27,7 @@ Oynanış, görsel kalite ve ekonomi bu fazda değişmez.
 **Karar önerisi:** Bugünkü köken (41.125, 28.915) İstanbul'un *kalıcı* kökeni olarak dondurulur. Böylece bugünkü bütün koordinatlar, kayıtlar ve sunucu verisi olduğu gibi geçerli kalır; Faz 1 hiçbir şeyi kaydırmaz.
 
 - **Köken ile harita sınırı ayrılır.**
-  - `bolgeler.json` bir `sehir` bloğu alır: `{ id: "istanbul", koken: [41.125, 28.915], kx: 84020, ky: 111320, surum: 1 }`.
+  - **Uygulandı (Faz 1.1):** köken ve sınır `tools/sehir/istanbul.json`'da (`{ id, surum, koken, kx, ky, sinir }`). `bolgeler.json` yerine ayrı dosya seçildi: sınır editörü `bolgeler.json`'ı kendi kopyasından yazdığı için ek alanı düşürebilirdi.
   - Harita sınırı ayrı bir alan olur.
   - Kuzeye ya da batıya genişleme negatif koordinat üretir. Köken değişmez.
 - **Izgaralar kendi başlangıç noktasıyla çalışır.** `data.js`'e `x0, y0` (haritanın sol üst köşesi, oyun koordinatında) eklenir. Izgara dizini `(x − x0) / hücre` olur. İlk sürümde `x0 = y0 = 0` olduğu için davranış değişmez. Kodda `clamp(x/GC, …)` geçen yerler tek tek `(x − X0)` ile güncellenir; liste uygulamada çıkarılır.

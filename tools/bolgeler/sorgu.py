@@ -2,7 +2,7 @@
 Kullanım:  python -I tools/bolgeler/sorgu.py
 Harita, bolgeler.json'daki AKTIF bölgelerin birleşimidir. 'kutu' bölgeleri dikdörtgen [S, W, N, E],
 'alan' bölgeleri çokgen, 'serit' bölgeleri çizginin iki yanına genislik/2 metre.
-Haritanın dış sınırı (SINIR) tools/build_map.py ve tools/isiklar.py ile aynı olmalı.
+Haritanın dış sınırı (SINIR) ve kökeni tools/sehir/istanbul.json'dadır (tek kaynak).
 Harita verisi © OpenStreetMap katkıcıları (ODbL)."""
 import json, os
 
@@ -10,7 +10,7 @@ KOK = os.path.normpath(os.path.join(os.path.dirname(os.path.abspath(__file__)), 
 # Mevcut harita (Tarihi Yarımada + Beyoğlu) dikdörtgen olarak kalır; üstüne şu bölgeler eklenir.
 KUTU = (40.990, 28.915, 41.049, 28.997)
 AKTIF = ['besiktas', 'kopru', 'uskudar', 'kadikoy', 'sisli', 'levent']
-SINIR = (40.975, 28.915, 41.125, 29.066)   # S, W, N, E: build_map.py ile aynı
+SINIR = tuple(json.load(open(os.path.join(KOK, 'tools', 'sehir', 'istanbul.json'), encoding='utf-8'))['sinir'])   # S, W, N, E: tek kaynak
 
 D = json.load(open(os.path.join(KOK, 'tools', 'bolgeler', 'bolgeler.json'), encoding='utf-8'))
 B = {b['id']: b for b in D['bolgeler']}
