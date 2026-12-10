@@ -173,5 +173,6 @@ HOOK.sync3.push(()=>{if(!MOD||!(typeof EDGES!=='undefined'&&EDGES.length))return
  if(Math.hypot(px-sonX,py-sonY)>15){sonX=px;sonY=py;doldur(px,py);}
  gece();});
 
-window.DONATI={yeniden:()=>{sonX=1e9;},cephe,get M(){return M;},IZG,say:0,gorunur:null};
+// başka modüller de buraya donatı koyabilir (istiklal.js): ekle(tür,x,y,a), çarpışma için cember/kutuC
+window.DONATI={yeniden:()=>{sonX=1e9;},cephe,get M(){return M;},IZG,say:0,gorunur:null,ekle,cember,kutuC,yakin,bosYer};
 })();

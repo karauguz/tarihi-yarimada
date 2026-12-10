@@ -1,0 +1,115 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<title>Kadıköy binaları – önizleme</title>
+<style>
+ html,body{margin:0;height:100%;background:#9cc4e4;font:14px system-ui,sans-serif;overflow:hidden}
+ #ust{position:fixed;left:12px;top:12px;display:flex;gap:8px;align-items:center;background:rgba(20,22,28,.78);color:#f3efe6;padding:8px 12px;border-radius:8px}
+ #ust button{font:inherit;background:#f2c14e;color:#1b1b1b;border:0;border-radius:6px;padding:6px 12px;cursor:pointer}
+ #ust button:focus-visible{outline:2px solid #fff;outline-offset:2px}
+ .et{position:fixed;transform:translate(-50%,-100%);background:rgba(20,22,28,.8);color:#f3efe6;padding:2px 6px;border-radius:4px;font-size:12px;white-space:nowrap;pointer-events:none}
+</style>
+</head>
+<body>
+<div id="ust"><b>Kadıköy binaları</b><button id="gece" aria-pressed="false">Gece</button><button id="tipler">Tipler</button><button id="murallar">Murallar</button><span>sürükle: döndür · tekerlek: yakınlaş · sağ tık: kaydır</span></div>
+<script src="https://cdn.jsdelivr.net/npm/three@0.149.0/build/three.min.js"></script>
+<script src="../../kadikoy.js"></script>
+<script>
+// Kadıköy önizlemesi: 10 bina tipi (üst sıra) ve 12 mural binası (gerçek OSM taban planı ve yönüyle, ızgarada).
+// Cephe dokusu oyundaki cepheMalzeme ile aynı atlas kuralını kullanır: uv.x pencere aralığı, uv.y kat; hücre 512 px, 32 px dolgu.
+// küçük yörünge denetimi (r149 CDN derlemesinde OrbitControls yok): sol sürükle döndür, sağ sürükle kaydır, tekerlek yakınlaş
+function Yorunge(cam,el){const o={target:new THREE.Vector3()};let th=0,ph=1,r=100,mod=0,px=0,py=0;
+ o.update=()=>{const d=cam.position.clone().sub(o.target);r=d.length();th=Math.atan2(d.x,d.z);ph=Math.acos(Math.min(1,Math.max(-1,d.y/r)));cam.lookAt(o.target);};
+ const yaz=()=>{ph=Math.min(1.5,Math.max(0.05,ph));cam.position.set(o.target.x+r*Math.sin(ph)*Math.sin(th),o.target.y+r*Math.cos(ph),o.target.z+r*Math.sin(ph)*Math.cos(th));cam.lookAt(o.target);};
+ el.addEventListener("contextmenu",e=>e.preventDefault());
+ el.addEventListener("pointerdown",e=>{mod=e.button===2?2:1;px=e.clientX;py=e.clientY;el.setPointerCapture(e.pointerId);});
+ el.addEventListener("pointerup",()=>mod=0);
+ el.addEventListener("pointermove",e=>{if(!mod)return;const dx=e.clientX-px,dy=e.clientY-py;px=e.clientX;py=e.clientY;
+  if(mod===1){th-=dx*0.006;ph-=dy*0.006;}else{const s=r*0.0015,f=new THREE.Vector3(Math.sin(th),0,Math.cos(th)),sg=new THREE.Vector3(f.z,0,-f.x);o.target.addScaledVector(sg,-dx*s).addScaledVector(f,-dy*s);}yaz();});
+ el.addEventListener("wheel",e=>{e.preventDefault();r=Math.min(900,Math.max(8,r*Math.exp(e.deltaY*0.001)));yaz();},{passive:false});
+ return o;}
+const K=window.KADIKOY,ROOT='../../';
+const R=new THREE.WebGLRenderer({antialias:true});R.setPixelRatio(Math.min(2,devicePixelRatio));R.setSize(innerWidth,innerHeight);
+R.outputEncoding=THREE.sRGBEncoding;R.setClearColor(0x9cc4e4);document.body.appendChild(R.domElement);
+const S=new THREE.Scene(),cam=new THREE.PerspectiveCamera(50,innerWidth/innerHeight,0.5,3000);
+cam.position.set(60,70,170);const ctl=Yorunge(cam,R.domElement);ctl.target.set(60,10,40);ctl.update();
+const hemi=new THREE.HemisphereLight(0xdfe9f5,0x8a7d6a,0.75),gun=new THREE.DirectionalLight(0xfff2dc,0.85);gun.position.set(-80,140,90);S.add(hemi,gun);
+const zemin=new THREE.Mesh(new THREE.PlaneGeometry(900,900),new THREE.MeshLambertMaterial({color:0x8d8a84}));zemin.rotation.x=-Math.PI/2;S.add(zemin);
+const TL=new THREE.TextureLoader(),yukle=u=>{const t=TL.load(ROOT+u);t.encoding=THREE.sRGBEncoding;t.anisotropy=8;return t;};
+const atlas=yukle(K.DOKU.cephe),geceA=yukle(K.DOKU.gece),mural=yukle(K.DOKU.mural);
+const U={gece:{value:0}};
+// cephe malzemesi: hücre ve renk köşe özniteliğinden, pencere kurası (aralık, kat, tohum) ile gece ışığı
+function cepheMat(){const m=new THREE.MeshLambertMaterial({map:atlas,emissiveMap:geceA,emissive:0xffffff,side:THREE.DoubleSide});
+ m.onBeforeCompile=s=>{s.uniforms.gece=U.gece;
+  s.vertexShader='attribute vec3 aCephe;attribute vec3 aRenk;varying vec3 vCephe;varying vec3 vRenk;\n'+s.vertexShader.replace('#include <uv_vertex>','#include <uv_vertex>\nvCephe=aCephe;vRenk=aRenk;');
+  s.fragmentShader='uniform float gece;varying vec3 vCephe;varying vec3 vRenk;float cHash(float x){return fract(sin(x)*43758.5453);}\n'+s.fragmentShader
+   .replace('#include <map_fragment>',`vec2 bb=floor(vUv);float cell=floor(vCephe.x+0.5);
+    vec2 cL=vec2(mod(cell,4.0),3.0-floor(cell/4.0))*0.25+0.015625+fract(vUv)*0.21875;
+    vec4 tx=textureGrad(map,cL,dFdx(vUv)*0.21875,dFdy(vUv)*0.21875);diffuseColor*=tx;
+    float cTint=smoothstep(0.30,0.70,dot(tx.rgb,vec3(0.3,0.59,0.11)));
+    float cYak=step(0.38,cHash(bb.x*12.9898+bb.y*78.233+floor(vCephe.z+0.5)*28.6));`)
+   .replace('#include <color_fragment>','diffuseColor.rgb*=mix(vec3(1.0),vRenk,cTint);')
+   .replace('#include <emissivemap_fragment>','totalEmissiveRadiance=textureGrad(emissiveMap,cL,dFdx(vUv)*0.21875,dFdy(vUv)*0.21875).rgb*cYak*gece*1.4;');};
+ m.customProgramCacheKey=()=>'kadikoy-cephe';return m;}
+const MAT=cepheMat(),DUZ=new THREE.MeshLambertMaterial({color:0x7c766e}),CATI=new THREE.MeshLambertMaterial({color:0xa4513a});
+const MMAT=new THREE.MeshLambertMaterial({map:mural,side:THREE.DoubleSide,polygonOffset:true,polygonOffsetFactor:-2});
+const etiketler=[];function etiket(t,p){const d=document.createElement('div');d.className='et';d.textContent=t;document.body.appendChild(d);etiketler.push({d,p});}
+function hf(n){return ((Math.sin(n*127.1)*43758.5453)%1+1)%1;}
+// taban planını (yerel metre, saat yönü tersine) duvar + düz çatı olarak kurar; kenarDisla: o kenar sağır (mural) duvar olur
+function bina(taban,T,katS,tohum,sagirKenar){
+ const P=[],UV=[],C=[],RN=[],I=[];const KAT=T.kat,BAY=T.bay,H=katS*KAT,renk=T.renk[Math.floor(hf(tohum)*T.renk.length)];
+ const n=taban.length;
+ for(let i=0;i<n;i++){const a=taban[i],b=taban[(i+1)%n],L=Math.hypot(b[0]-a[0],b[1]-a[1]);if(L<0.2)continue;
+  const sag=i===sagirKenar,hc=sag?K.SAGIR:T.hc[0],u1=sag?L/6:Math.max(1,Math.round(L/BAY)),v1=sag?H/6:katS,k=P.length/3;
+  P.push(a[0],0,a[1], b[0],0,b[1], b[0],H,b[1], a[0],H,a[1]);
+  UV.push(i*37,0, i*37+u1,0, i*37+u1,v1, i*37,v1);
+  for(let j=0;j<4;j++){C.push(hc,-1,tohum);RN.push(...(sag?[0.9,0.89,0.86]:renk));}
+  I.push(k,k+1,k+2,k,k+2,k+3);}
+ const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(P,3));g.setAttribute('uv',new THREE.Float32BufferAttribute(UV,2));
+ g.setAttribute('aCephe',new THREE.Float32BufferAttribute(C,3));g.setAttribute('aRenk',new THREE.Float32BufferAttribute(RN,3));g.setIndex(I);g.computeVertexNormals();
+ const grup=new THREE.Group();grup.add(new THREE.Mesh(g,MAT));
+ const sh=new THREE.Shape(taban.map(([x,z])=>new THREE.Vector2(x,-z))),cg=new THREE.ShapeGeometry(sh);cg.rotateX(-Math.PI/2);
+ const cati=new THREE.Mesh(cg,T.cat>0.5?CATI:DUZ);cati.position.y=H;grup.add(cati);
+ // korniş: çatı kenarında ince çıkıntı
+ if(T.korn>0){const kg=new THREE.ExtrudeGeometry(sh,{depth:0.35,bevelEnabled:true,bevelThickness:0,bevelSize:T.korn,bevelSegments:1});kg.rotateX(-Math.PI/2);
+  const kr=new THREE.Mesh(kg,new THREE.MeshLambertMaterial({color:new THREE.Color(...renk).multiplyScalar(0.92)}));kr.position.y=H-0.35;grup.add(kr);}
+ return {grup,H};}
+function icinde(P,[x,y]){let c=false;for(let i=0,j=P.length-1;i<P.length;j=i++){const[a,b]=P[i],[e,d]=P[j];if((b>y)!=(d>y)&&x<(e-a)*(y-b)/(d-b)+a)c=!c;}return c;}
+// tabanı saat yönü tersine çevir (dış normal = kenar yönünün sağı)
+function ccw(t){let A=0;for(let i=0;i<t.length;i++){const a=t[i],b=t[(i+1)%t.length];A+=a[0]*b[1]-b[0]*a[1];}return A<0?t.slice().reverse():t;}
+const tipGrup=new THREE.Group(),muralGrup=new THREE.Group();S.add(tipGrup,muralGrup);
+// 1) on tip yan yana: 13 m × 11 m dikdörtgen
+K.TIP.forEach((T,i)=>{const kat=Math.round((T.f[0]+T.f[1])/2),x=i*20,taban=ccw([[x,0],[x+13,0],[x+13,11],[x,11]]);
+ const {grup,H}=bina(taban,T,kat,i*7+3,-1);tipGrup.add(grup);etiket((i)+' · '+T.ad,new THREE.Vector3(x+6.5,H+3,5.5));});
+// 2) mural binaları: OSM tabanı yerel metreye, her biri kendi ızgara gözüne
+const k0=Math.cos(41*Math.PI/180)*111320;
+K.MURAL.forEach((M,j)=>{const T=K.TIP[M.tip];const la0=M.taban.reduce((s,p)=>s+p[0],0)/M.taban.length,lo0=M.taban.reduce((s,p)=>s+p[1],0)/M.taban.length;
+ let pts=M.taban.slice(0,-1).map(([la,lo])=>[(lo-lo0)*k0,-(la-la0)*111320]);
+ // OSM halkasındaki kenar indeksi; ccw çevirince kenar sırası değişir, o yüzden mural kenarını uçlarından bul
+ const A=pts[M.kenar],B=pts[(M.kenar+1)%pts.length];const ters=ccw(pts)!==pts;if(ters)pts=pts.slice().reverse();
+ const ki=pts.findIndex((p,i)=>{const q=pts[(i+1)%pts.length];return (p===B&&q===A)||(p===A&&q===B);});
+ const gx=(j%4)*55+5,gz=80+Math.floor(j/4)*55;pts=pts.map(([x,z])=>[x+gx,z+gz]);
+ const {grup,H}=bina(pts,T,M.kat,j*13+5,ki);muralGrup.add(grup);
+ // mural düzlemi: kenarda, oran korunur, ilk kattan çatıya 0,4 m kalana kadar
+ const a=pts[ki],b=pts[(ki+1)%pts.length],L=Math.hypot(b[0]-a[0],b[1]-a[1]),ux=(b[0]-a[0])/L,uz=(b[1]-a[1])/L;let nx=uz,nz=-ux;
+ if(icinde(pts,[(a[0]+b[0])/2+nx*0.5,(a[1]+b[1])/2+nz*0.5])){nx=-nx;nz=-nz;}   // dış normal
+ const z0=T.kat*0.6,hh=H-0.4-z0;let w=Math.min(L-0.6,hh*K.MURAL_ORAN),h=w/K.MURAL_ORAN;const yy=z0+(hh-h)/2,m0=(L-w)/2;
+ const [u0,v0,u1,v1]=K.MURAL_UV(M.resim),q=[a[0]+ux*m0+nx*0.03,a[1]+uz*m0+nz*0.03],r=[q[0]+ux*w,q[1]+uz*w];
+ const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute([q[0],yy,q[1],r[0],yy,r[1],r[0],yy+h,r[1],q[0],yy+h,q[1]],3));
+ g.setAttribute('uv',new THREE.Float32BufferAttribute([u0,v0,u1,v0,u1,v1,u0,v1],2));g.setIndex([0,1,2,0,2,3]);g.computeVertexNormals();
+ muralGrup.add(new THREE.Mesh(g,MMAT));
+ etiket(M.ad+' · '+M.adres,new THREE.Vector3((a[0]+b[0])/2+nx*2,H+3,(a[1]+b[1])/2+nz*2));
+ M._bak={p:new THREE.Vector3((a[0]+b[0])/2+nx*40,yy+h*0.55,(a[1]+b[1])/2+nz*40),t:new THREE.Vector3((a[0]+b[0])/2,yy+h*0.5,(a[1]+b[1])/2)};});
+// düğmeler
+const gb=document.getElementById('gece');gb.onclick=()=>{const g=U.gece.value=1-U.gece.value;gb.setAttribute('aria-pressed',g?'true':'false');gb.textContent=g?'Gündüz':'Gece';
+ hemi.intensity=g?0.12:0.75;gun.intensity=g?0.05:0.85;R.setClearColor(g?0x0d1326:0x9cc4e4);document.body.style.background=g?'#0d1326':'#9cc4e4';};
+document.getElementById('tipler').onclick=()=>{cam.position.set(95,45,70);ctl.target.set(95,10,5);ctl.update();};
+let mi=0;document.getElementById('murallar').onclick=()=>{const b=K.MURAL[mi++%K.MURAL.length]._bak;cam.position.copy(b.p);ctl.target.copy(b.t);ctl.update();};
+addEventListener('resize',()=>{R.setSize(innerWidth,innerHeight);cam.aspect=innerWidth/innerHeight;cam.updateProjectionMatrix();});
+window.ONIZLEME={cam,ctl,K};
+const v=new THREE.Vector3();(function dongu(){requestAnimationFrame(dongu);R.render(S,cam);
+ for(const e of etiketler){const uz=cam.position.distanceTo(e.p);v.copy(e.p).project(cam);const vis=uz<110&&v.z<1&&Math.abs(v.x)<1.1&&Math.abs(v.y)<1.1;e.d.style.display=vis?'':'none';if(vis){e.d.style.left=((v.x+1)/2*innerWidth)+'px';e.d.style.top=((1-v.y)/2*innerHeight)+'px';}}})();
+</script>
+</body>
+</html>

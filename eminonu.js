@@ -16,7 +16,7 @@ const D=window.MAPDATA;if(!D||typeof THREE==='undefined')return;
 const TAU_=Math.PI*2;
 // ---------------------------------------------------------------- yerel çerçeve (cami ekseni)
 // s: kıble eksenine dik (kuzeydoğuya), q: kıble ekseni (avludan harime, güneydoğuya). Köken: avlu ortası.
-const IC=[4779.2,3551.66],U=[0.7541,-0.6568],V=[0.6568,0.7541],ROT=Math.atan2(0.6568,0.7541);
+const IC=[4779.2,5778.06],U=[0.7541,-0.6568],V=[0.6568,0.7541],ROT=Math.atan2(0.6568,0.7541);
 const W=(s,q)=>[IC[0]+s*U[0]+q*V[0],IC[1]+s*U[1]+q*V[1]];
 const L_=(x,y)=>[(x-IC[0])*U[0]+(y-IC[1])*U[1],(x-IC[0])*V[0]+(y-IC[1])*V[1]];
 const EKS=1.5;                                  // simetri ekseni (s)
@@ -26,17 +26,17 @@ const HS0=-19,HS1=22,HQ0=12.5,HQ1=55,GS0=-25,GS1=28,GQ1=58.6;   // harim çekird
 const QC=(HQ0+HQ1)/2;                           // ana kubbe ekseni (q)
 const PL=8.0;                                   // seki (avlu zemini) yüksekliği
 const MIN=[[-21.5,10.5],[24.5,10.5]];            // minareler
-const CAMI_DIS=[[4840.1,3575.76],[4816.7,3548.46],[4814.3,3550.56],[4807.8,3543.06],[4802.7,3547.36],[4800.5,3544.96],[4782,3523.76],[4766.5,3537.26],[4751.6,3550.16],[4765.6,3566.16],[4762,3569.26],[4767.4,3575.66],[4799.1,3611.86],[4830.7,3584.56]];
-const CARSI=[[4767.4,3712.96],[4775.8,3700.26],[4784.1,3687.86],[4775.8,3682.26],[4773,3686.26],[4719.8,3649.86],[4713.1,3645.26],[4681.2,3623.46],[4734.6,3545.36],[4725.2,3539.26],[4718.6,3535.06],[4716.3,3538.36],[4704.6,3531.06],[4674.1,3575.96],[4672.4,3577.96],[4676.3,3580.96],[4651.2,3617.16],[4642.7,3630.66],[4656.2,3639.76],[4656.9,3638.86],[4697.8,3665.36]];
+const CAMI_DIS=[[4840.1,5802.16],[4816.7,5774.86],[4814.3,5776.96],[4807.8,5769.46],[4802.7,5773.76],[4800.5,5771.36],[4782,5750.16],[4766.5,5763.66],[4751.6,5776.56],[4765.6,5792.56],[4762,5795.66],[4767.4,5802.06],[4799.1,5838.26],[4830.7,5810.96]];
+const CARSI=[[4767.4,5939.36],[4775.8,5926.66],[4784.1,5914.26],[4775.8,5908.66],[4773,5912.66],[4719.8,5876.26],[4713.1,5871.66],[4681.2,5849.86],[4734.6,5771.76],[4725.2,5765.66],[4718.6,5761.46],[4716.3,5764.76],[4704.6,5757.46],[4674.1,5802.36],[4672.4,5804.36],[4676.3,5807.36],[4651.2,5843.56],[4642.7,5857.06],[4656.2,5866.16],[4656.9,5865.26],[4697.8,5891.76]];
 // çarşı kolları (uydudaki sırt çizgileri): köşe KOS'tan uçlara. t: kol boyunca, n: sola. E: uç cephe, gt: kapı yapısının iç yüzü,
 // gn: kapı yapısının enine sınırları. İç sokak n=±KORH arasında; iki kol köşede pandantifli kubbeyle birleşir.
-const KOS=[4662,3627.16],CH=7.4,KORH=3;
+const KOS=[4662,5853.56],CH=7.4,KORH=3;
 const KOL=[{u:[0.8349,0.5503],E:135.3,gt:124.5,gn:[-16.6,13.6]},{u:[0.6063,-0.7952],E:108.4,gt:101.5,gn:[-10.8,8.1]}];
 for(const k of KOL)k.n=[-k.u[1],k.u[0]];
 const kN=(k,p)=>(p[0]-KOS[0])*k.n[0]+(p[1]-KOS[1])*k.n[1];
 const AW=(k,t,n)=>[KOS[0]+k.u[0]*t+k.n[0]*n,KOS[1]+k.u[1]*t+k.n[1]*n];
 // Turhan Hatice Sultan Türbesi (bahçenin güney köşesi): OSM tabanı 45° eğik bir L; büyük kubbe uydudan
-const TURBE_K=[4780.5,3651.66],TO=[4789,3628.66],TA=[-0.7110,0.7040],TB=[0.7031,0.7111];
+const TURBE_K=[4780.5,5878.06],TO=[4789,5855.06],TA=[-0.7110,0.7040],TB=[0.7031,0.7111];
 const TW=(a,b)=>[TO[0]+TA[0]*a+TB[0]*b,TO[1]+TA[1]*a+TB[1]*b];
 const CSKIP=new Set([0,1,2,3,8,9,10]);   // kapı yapılarının kapattığı uç kenarlar
 
@@ -496,7 +496,7 @@ function kur(sc){hazirla();kancala();const M=malzemeler();
 // ---------------------------------------------------------------- güvercinler
 // Üç sürü: taç kapı merdiveni önü, çarşı kapısı önü, meydanın kuzey ucu. Yerdeyken yem gagalar, ağır ağır yürür;
 // oyuncu koşarak ya da araçla yaklaşınca (veya ateş edilince) havalanır, meydanın üstünde döner, birkaç saniye sonra geri konar.
-const SURU=[{m:W(EKS,-25.5),r:7,n:70},{m:[4733,3531.16],r:6,n:45},{m:W(22,-28),r:6,n:40}];
+const SURU=[{m:W(EKS,-25.5),r:7,n:70},{m:[4733,5757.56],r:6,n:45},{m:W(22,-28),r:6,n:40}];
 function kusKur(sc){const K=[];for(const S of SURU)for(let i=0;i<S.n;i++){const a=Math.random()*TAU_,d=Math.sqrt(Math.random())*S.r;
   K.push({S,x:S.m[0]+Math.cos(a)*d,y:S.m[1]+Math.sin(a)*d,z:0,a:Math.random()*TAU_,uc:0,vx:0,vy:0,vz:0,t:Math.random()*5,ft:0,gaga:Math.random()*3,tx:0,ty:0});}
  const N=K.length;

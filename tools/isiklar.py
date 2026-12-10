@@ -4,7 +4,7 @@ Kayıt: x, y (desimetre, oyun koordinatı), tür (0 kavşak ışığı, 1 tek y�
 Harita verisi © OpenStreetMap katkıcıları (ODbL)."""
 import json, sys, re
 SRC, JS = sys.argv[1], sys.argv[2]
-LAT0, LON0, KX, KY = 41.049, 28.915, 84020.0, 111320.0
+LAT0, LON0, KX, KY = 41.069, 28.915, 84020.0, 111320.0
 el = json.load(open(SRC, encoding='utf-8'))['elements']
 out = []
 for e in sorted(el, key=lambda e: e['id']):

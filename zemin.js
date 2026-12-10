@@ -34,7 +34,7 @@ function malzeme(L){const k=L.key;
  if(k==='closedline')return -1;
  if(k.startsWith('closed'))return 2;
  if(k.startsWith('green'))return 3;
- if(k==='plaza'||k==='steps3')return 4;
+ if(k==='plaza'||k==='steps3'||k.startsWith('meydan'))return 4;   // meydan*: taş döşeli caddeler (kulecaddeleri.js zemin:'tas')
  if(k==='pier'||k==='pierl')return 5;
  return -1;}
 const KANAL=[['A','#f00'],['A','#0f0'],['A','#00f'],['B','#f00'],['B','#0f0']];
