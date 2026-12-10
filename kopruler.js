@@ -102,7 +102,7 @@ function asma(c,sc){const G=R3.G,M=new THREE.Matrix4(),Q=new THREE.Quaternion(),
  for(const l of[lo,hi]){let on=null;for(let s=sK[0];s<=sK[1]+0.01;s+=12){const p=X(s,l),q=[p[0],kab(s),p[1]];if(on)seg(ince,on,q,0.7);on=q;
    if(s>sK[0]+4&&s<sK[1]-4&&Math.round((s-sK[0])/12)%1===0){const dk=hAt(p[0],p[1]);if(q[1]-dk>2)seg(ince,[p[0],dk+0.3,p[1]],[p[0],q[1],p[1]],0.12);}}
   for(const[s0,yon]of[[sK[0],-1],[sK[1],1]]){const t=X(s0,l),u=X(s0+yon*260,l);seg(ince,[t[0],tepe-2,t[1]],[u[0],hAt0(u[0],u[1])+0.5,u[1]],0.7);}}
- const mk=(L,mat)=>{const im=new THREE.InstancedMesh(G.box,mat,L.length);L.forEach((m,i)=>im.setMatrixAt(i,m));im.frustumCulled=false;im.castShadow=true;sc.add(im);return im;};
+ const mk=(L,mat)=>{const im=new THREE.InstancedMesh(G.box,mat,L.length);L.forEach((m,i)=>im.setMatrixAt(i,m));ornekKure(im);im.castShadow=true;sc.add(im);return im;};
  c.asma3=[mk(kutu,new THREE.MeshLambertMaterial({color:0xc9ced3})),mk(ince,new THREE.MeshLambertMaterial({color:0x9aa3ab}))];
  c.kuleler=sK.map(s=>X(s,(lo+hi)/2));}
 function kur3(sc){const G=R3.G,yan=new THREE.MeshLambertMaterial({color:0x7b8794}),alt=new THREE.MeshLambertMaterial({color:0x56606b}),demir=mat3([58,66,72]);
@@ -136,24 +136,24 @@ function kur3(sc){const G=R3.G,yan=new THREE.MeshLambertMaterial({color:0x7b8794
   for(const q of dir){M.compose(Tv.set(q[0],q[2]+0.55,q[1]),Q.identity(),Sv.set(0.08,1.1,0.08));im.setMatrixAt(n++,M);}
   for(const[a,b]of lama){const l=Math.hypot(b[0]-a[0],b[1]-a[1]),an=Math.atan2(b[1]-a[1],b[0]-a[0]),pt=Math.atan2(b[2]-a[2],l);
    for(const y of[1.08,0.55]){E.set(0,-an,pt,'YXZ');Q.setFromEuler(E);M.compose(Tv.set((a[0]+b[0])/2,(a[2]+b[2])/2+y,(a[1]+b[1])/2),Q,Sv.set(l+0.05,y>1?0.09:0.05,y>1?0.12:0.04));im.setMatrixAt(n++,M);}}
-  im.count=n;im.frustumCulled=false;im.castShadow=true;sc.add(im);
+  im.count=n;ornekKure(im);im.castShadow=true;sc.add(im);
   // fenerler: Galata'nın yeşil-siyah demir direkleri, başında dört fener
   const fd=new THREE.InstancedMesh(G.cyl,mat3([34,52,44]),fen.length),fl=new THREE.InstancedMesh(new THREE.SphereGeometry(0.32,10,8),new THREE.MeshLambertMaterial({color:0xfff2c8,emissive:0xffd890,emissiveIntensity:0}),fen.length*2);
   let nf=0;fen.forEach((q,i)=>{M.compose(Tv.set(q[0],q[2]+3.4,q[1]),Q.identity(),Sv.set(0.13,6.8,0.13));fd.setMatrixAt(i,M);
    const k=q[4],j=Math.min(q[3],k.pts.length-2),dx=k.pts[j+1][0]-k.pts[j][0],dy=k.pts[j+1][1]-k.pts[j][1],l=Math.hypot(dx,dy)||1,nx=-dy/l*q[5],ny=dx/l*q[5];
    for(const s of[-1,1]){M.compose(Tv.set(q[0]+nx*s*0.55,q[2]+6.6,q[1]+ny*s*0.55),Q.identity(),Sv.set(1,1.25,1));fl.setMatrixAt(nf++,M);}});
-  fd.frustumCulled=fl.frustumCulled=false;fd.castShadow=true;sc.add(fd,fl);c.fener=fl;
+  ornekKure(fd);ornekKure(fl);fd.castShadow=true;sc.add(fd,fl);c.fener=fl;
   // kenar kirişleri: güvertenin altında koyu çelik kutu kiriş
   const kir=[];for(const k of c.kos)if(k.ana)for(let i=1;i<k.pts.length;i++){const a=k.pts[i-1],b=k.pts[i],ha=hAt(a[0],a[1]),hb=hAt(b[0],b[1]);if(Math.min(ha,hb)-hAt0(a[0],a[1])<3)continue;kir.push([a,b,ha,hb]);}
   const ki=new THREE.InstancedMesh(G.box,alt,kir.length);kir.forEach(([a,b,ha,hb],i)=>{const l=Math.hypot(b[0]-a[0],b[1]-a[1]),an=Math.atan2(b[1]-a[1],b[0]-a[0]);E.set(0,-an,Math.atan2(hb-ha,l),'YXZ');Q.setFromEuler(E);
-   M.compose(Tv.set((a[0]+b[0])/2,(ha+hb)/2-KALIN-0.5,(a[1]+b[1])/2),Q,Sv.set(l+0.1,1.0,6));ki.setMatrixAt(i,M);});ki.frustumCulled=false;ki.castShadow=true;sc.add(ki);
+   M.compose(Tv.set((a[0]+b[0])/2,(ha+hb)/2-KALIN-0.5,(a[1]+b[1])/2),Q,Sv.set(l+0.1,1.0,6));ki.setMatrixAt(i,M);});ornekKure(ki);ki.castShadow=true;sc.add(ki);
   if(c.oz.asma)asma(c,sc);}
  // ayaklar: denizin dibinden güverteye, başında başlık kirişi
  const AY=K.ayaklar.filter(q=>!q[4]);
  const ay=new THREE.InstancedMesh(R3.G.cyl,new THREE.MeshLambertMaterial({color:0x8a8f94}),Math.max(1,AY.length*2)),M=new THREE.Matrix4(),Q=new THREE.Quaternion(),Sv=new THREE.Vector3(),Tv=new THREE.Vector3();
  ay.count=AY.length*2;AY.forEach((q,i)=>{const ust=q[3]-KALIN-1.0,alt_=-6;M.compose(Tv.set(q[0],(ust+alt_)/2,q[1]),Q.identity(),Sv.set(q[2],ust-alt_,q[2]));ay.setMatrixAt(i*2,M);
   M.compose(Tv.set(q[0],0.05,q[1]),Q.identity(),Sv.set(q[2]*1.35,0.5,q[2]*1.35));ay.setMatrixAt(i*2+1,M);});
- ay.frustumCulled=false;ay.castShadow=true;sc.add(ay);K.kuruldu3=true;}
+ ornekKure(ay);ay.castShadow=true;sc.add(ay);K.kuruldu3=true;}
 
 if(typeof HOOK!=='undefined'){
  HOOK.tick.push(()=>{if(!K.hazir)kur();});

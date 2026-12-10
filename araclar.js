@@ -10,7 +10,7 @@
 const U='assets/';
 const MOD={},YUK={},GEO={},DOKU={},MAT={};
 // model, dokusu ve boya maskesi hazır olunca devreye girer (yoksa ilk karelerde siyah görünür)
-function yukle(ad){if(YUK[ad])return;YUK[ad]=1;jantDoku();icMat(); // jant atlası ilk modelle birlikte gelsin: sonradan yüklenirse jantlar ilk karelerde siyah
+function yukle(ad){if(YUK[ad])return;YUK[ad]=1;jantResim(()=>{});icMat(); // jant atlası ilk modelle birlikte gelsin: sonradan yüklenirse jantlar ilk karelerde siyah
  Promise.all([fetch(U+'araclar/'+ad+'.json').then(r=>r.json()),doku(ad)]).then(([j,D])=>{MOD[ad]=j;DOKU[ad]=D;yenile(ad);})
   .catch(e=>console.warn('araç modeli yüklenemedi: '+ad,e));}
 
@@ -44,7 +44,8 @@ function parca(m){
 const CAM_ESIK={anadol:0.86};
 function doku(ad){return new Promise((tamam,hata)=>{
  const map=new THREE.Texture(),maske=new THREE.Texture(),img=new Image();
- img.onerror=hata;img.onload=()=>{const W=img.width,H=img.height,cv=document.createElement('canvas');cv.width=W;cv.height=H;const x=cv.getContext('2d');x.drawImage(img,0,0);
+ // kalite.js doku: düşük profilde doku ve maske yarı boyda kurulur (model başına 11 MB yerine 3 MB ekran belleği, maske hesabı dört kat kısa)
+ img.onerror=hata;img.onload=()=>{const ol=Math.min(1,((window.KALITE&&KALITE.p.doku)||1024)/Math.max(img.width,img.height)),W=Math.round(img.width*ol),H=Math.round(img.height*ol),cv=document.createElement('canvas');cv.width=W;cv.height=H;const x=cv.getContext('2d');x.drawImage(img,0,0,W,H);
   const d=x.getImageData(0,0,W,H),a=d.data,M=new Uint8Array(W*H),C=new Uint8Array(W*H),es=CAM_ESIK[ad]??0.7;
   for(let i=0,j=0;i<a.length;i+=4,j++){const r=a[i],g=a[i+1],b=a[i+2],mx=Math.max(r,g,b),mn=Math.min(r,g,b),v=mx/255,s=mx?(mx-mn)/mx:0;
    const k=Math.min(1,Math.max(0,(v-0.76)/0.12))*Math.min(1,Math.max(0,(0.16-s)/0.08));M[j]=(k*255)|0;
@@ -57,7 +58,7 @@ function doku(ad){return new Promise((tamam,hata)=>{
   // R: boya, G: cam adayı
   for(let j=0;j<W*H;j++){a[j*4]=Mg[j];a[j*4+1]=Cg[j];a[j*4+2]=0;a[j*4+3]=255;}
   const cm=document.createElement('canvas');cm.width=W;cm.height=H;cm.getContext('2d').putImageData(d,0,0);
-  map.image=img;map.needsUpdate=true;maske.image=cm;maske.needsUpdate=true;map.anisotropy=maske.anisotropy=4;tamam({map,maske,cam:Cg,cw:W,ch:H});};
+  map.image=ol<1?cv:img;map.needsUpdate=true;maske.image=cm;maske.needsUpdate=true;map.anisotropy=maske.anisotropy=4;tamam({map,maske,cam:Cg,cw:W,ch:H});};
  img.src=U+'araclar/'+ad+'.jpg';});}
 
 // ayrılabilir en büyük / en küçük süzgeç (r px)
@@ -126,36 +127,43 @@ const JANT={murat:0,sahin:1,kartal:1,anadol:2,toros:3,stc:4,egea:5,polis:5,tokk:
 const LASTIK_IC=0.66; // jantın lastiğe oranı (yarıçap)
 // alçak profilli lastikli modern arabalarda jant büyük: model başına oran
 const JANT_IC={bemve:0.74,avdi:0.72,porsa:0.74};
-let JDOKU=null,LDOKU=null;
-function jantDoku(){if(!JDOKU){JDOKU=new THREE.TextureLoader().load(U+'araclar/jant.jpg');JDOKU.anisotropy=4;}return JDOKU;}
-// lastik dokusu: u çevre boyunca (40 diş), v profil boyunca (yanak → sırt → yanak). Dişler dönüşü gösterir.
-function lastikDoku(){if(LDOKU)return LDOKU;const c=document.createElement('canvas');c.width=512;c.height=128;const x=c.getContext('2d');
- x.fillStyle='#232325';x.fillRect(0,0,512,128);
- x.fillStyle='#2c2c2f';x.fillRect(0,0,512,22);x.fillRect(0,106,512,22); // yanaklar hafif açık
- x.fillStyle='#161617';for(let i=0;i<40;i++){const u=i*512/40;x.fillRect(u,40,5,48);x.fillRect(u+6,52,7,6);x.fillRect(u+6,70,7,6);}
- x.fillStyle='#121213';x.fillRect(0,61,512,6); // orta oluk
- LDOKU=new THREE.CanvasTexture(c);LDOKU.wrapS=THREE.RepeatWrapping;LDOKU.anisotropy=4;return LDOKU;}
-const TG={};
-// R yarıçap, W genişlik (metre). Ekseni z, merkezi orijinde; dış yüz +z (sol tekerlek grubu y'de 180° döndürülür).
-function tekerGeo(R,W,hucre,ic=LASTIK_IC){const k=(R*100|0)+':'+(W*100|0)+':'+hucre+':'+ic;if(TG[k])return TG[k];
- const ri=R*ic,o=Math.min(R*0.16,W*0.32),P=[],V=THREE.Vector2;
+let JIMG=null;const JBEK=[];
+// jant sayfası (3×3) bir kez yüklenir; hazır olunca bekleyen atlaslar kendi hücrelerini çizer
+function jantResim(f){if(!JIMG){JIMG=new Image();JIMG.onload=()=>{JIMG.hazir=1;for(const g of JBEK)g();JBEK.length=0;};JIMG.src=U+'araclar/jant.jpg';}
+ if(JIMG.hazir)f();else JBEK.push(f);}
+// lastik şeridi (512×128, y'den başlar): u çevre boyunca (40 diş), v profil boyunca (yanak → sırt → yanak). Dişler dönüşü gösterir.
+function lastikCiz(x,y){x.fillStyle='#232325';x.fillRect(0,y,512,128);
+ x.fillStyle='#2c2c2f';x.fillRect(0,y,512,22);x.fillRect(0,y+106,512,22); // yanaklar hafif açık
+ x.fillStyle='#161617';for(let i=0;i<40;i++){const u=i*512/40;x.fillRect(u,y+40,5,48);x.fillRect(u+6,y+52,7,6);x.fillRect(u+6,y+70,7,6);}
+ x.fillStyle='#121213';x.fillRect(0,y+61,512,6);} // orta oluk
+// Tekerlek tek örgü, tek malzeme, tek çizimdir (eskiden lastik, jant yüzü, çanak ve arka kapak dört ayrı örgüydü: araç başına 16 çizim).
+// Dokular 512×512'lik tek atlasta: sol üstte 384 px jant hücresi, sağında çanak rengi, altta 128 px lastik şeridi.
+const TG={},TAT={};
+const uvKoy=(g,f)=>{const a=g.attributes.uv;for(let i=0;i<a.count;i++)f(a,i,a.getX(i),a.getY(i));return g;};
+function birlestir(gs){let nv=0,ni=0;for(const g of gs){nv+=g.attributes.position.count;ni+=g.index.count;}
+ const P=new Float32Array(nv*3),Nr=new Float32Array(nv*3),Uv=new Float32Array(nv*2),I=new Uint16Array(ni);let v=0,i=0;
+ for(const g of gs){P.set(g.attributes.position.array,v*3);Nr.set(g.attributes.normal.array,v*3);Uv.set(g.attributes.uv.array,v*2);
+  const a=g.index.array;for(let k=0;k<a.length;k++)I[i++]=a[k]+v;v+=g.attributes.position.count;g.dispose();}
+ const o=new THREE.BufferGeometry();o.setAttribute('position',new THREE.BufferAttribute(P,3));o.setAttribute('normal',new THREE.BufferAttribute(Nr,3));
+ o.setAttribute('uv',new THREE.BufferAttribute(Uv,2));o.setIndex(new THREE.BufferAttribute(I,1));o.computeBoundingSphere();return o;}
+// R yarıçap, W genişlik (metre), ic jantın lastiğe oranı, N çevredeki dilim sayısı (kalite.js teker; uzak örgüde 8).
+// Ekseni z, merkezi orijinde; dış yüz +z (sol tekerlek y'de 180° döndürülür).
+function tekerGeo(R,W,ic,N){const k=(R*100|0)+':'+(W*100|0)+':'+ic+':'+N;if(TG[k])return TG[k];
+ const ri=R*ic,o=Math.min(R*0.16,W*0.32),P=[],V=THREE.Vector2,om=N>=32?6:N>=16?3:1;
  P.push(new V(ri,-W/2+0.004));
- for(let i=0;i<=6;i++){const a=-Math.PI/2+Math.PI/2*i/6;P.push(new V(R-o+o*Math.cos(a),-W/2+o+o*Math.sin(a)));}
- for(let i=0;i<=6;i++){const a=Math.PI/2*i/6;P.push(new V(R-o+o*Math.cos(a),W/2-o+o*Math.sin(a)));}
+ for(let i=0;i<=om;i++){const a=-Math.PI/2+Math.PI/2*i/om;P.push(new V(R-o+o*Math.cos(a),-W/2+o+o*Math.sin(a)));}
+ for(let i=0;i<=om;i++){const a=Math.PI/2*i/om;P.push(new V(R-o+o*Math.cos(a),W/2-o+o*Math.sin(a)));}
  P.push(new V(ri,W/2-0.004));
- const lastik=new THREE.LatheGeometry(P,48).rotateX(Math.PI/2);
+ const lastik=uvKoy(new THREE.LatheGeometry(P,N).rotateX(Math.PI/2),(a,i,u,v)=>a.setXY(i,u,0.006+v*0.238));
  // jant: lastiğin iç çapına tam oturan disk, yanağın 1,5 cm içinde; arkasında içi kapatan koyu bir disk ve jant çanağı
- const yuz=new THREE.CircleGeometry(ri,48),uv=yuz.attributes.uv,c=hucre%3,r=(hucre/3)|0;
- for(let i=0;i<uv.count;i++)uv.setXY(i,(c+uv.getX(i))/3,(2-r+uv.getY(i))/3);
- yuz.translate(0,0,W/2-0.015);
- const canak=new THREE.CylinderGeometry(ri,ri,W-0.03,48,1,true).rotateX(Math.PI/2),arka=new THREE.CircleGeometry(ri,24).rotateY(Math.PI).translate(0,0,-W/2+0.015);
- return TG[k]={lastik,yuz,canak,arka};}
-const TM={};
-function tekerMat(){if(TM.l)return TM;
- TM.l=new THREE.MeshLambertMaterial({map:lastikDoku(),side:THREE.DoubleSide});
- TM.j=new THREE.MeshLambertMaterial({map:jantDoku()});
- TM.c=new THREE.MeshLambertMaterial({color:0x2a2b2e,side:THREE.DoubleSide});
- return TM;}
+ const yuz=uvKoy(new THREE.CircleGeometry(ri,N).translate(0,0,W/2-0.015),(a,i,u,v)=>a.setXY(i,u*0.75,0.25+v*0.75)),koyu=(a,i)=>a.setXY(i,0.875,0.6);
+ const canak=uvKoy(new THREE.CylinderGeometry(ri,ri,W-0.03,N,1,true).rotateX(Math.PI/2),koyu),arka=uvKoy(new THREE.CircleGeometry(ri,Math.max(8,N>>1)).rotateY(Math.PI).translate(0,0,-W/2+0.015),koyu);
+ return TG[k]=birlestir([lastik,yuz,canak,arka]);}
+// hucre: jant sayfasındaki hücre (JANT). Jant resmi gelene kadar disk çanak rengindedir.
+function tekerMat(hucre){if(TAT[hucre])return TAT[hucre];const c=document.createElement('canvas');c.width=c.height=512;const x=c.getContext('2d');
+ x.fillStyle='#2a2b2e';x.fillRect(0,0,512,512);lastikCiz(x,384);const t=new THREE.CanvasTexture(c);t.anisotropy=4;
+ jantResim(()=>{const w=JIMG.width/3,h=JIMG.height/3;x.drawImage(JIMG,(hucre%3)*w,((hucre/3)|0)*h,w,h,0,0,384,384);t.needsUpdate=true;});
+ return TAT[hucre]=new THREE.MeshLambertMaterial({map:t,side:THREE.DoubleSide});}
 
 // ---- iç mekân: koltuklar, torpido ve gösterge, direksiyon, vites, kapı içleri, tavan döşemesi, taban halısı.
 // Low poly kutulardan koddan kurulur; yerleri kabin() ölçülerinden çıkar. Hepsi tek geometride, tek malzemede:
@@ -265,17 +273,18 @@ function kur(c){const m=c.m;if(!m.mesh)return null;const A=MOD[m.mesh],ek=EKLER[
  const govde=new THREE.Mesh(GG.govde,malzeme(m.mesh,renk));govde.scale.set(sx,sy,sz);govde.castShadow=true;govde.receiveShadow=true;grp.add(govde);
  // tekerlekler (yukarıdaki tekerGeo): ölçeksiz, metre cinsinden kurulur; yarıçap yüksekliğe göre (alt noktası yere değsin).
  // Öndekiler direksiyonla kırılır (sync3 ud.wheels'in rotation.y'sini yazar), hepsi yol aldıkça kendi ekseninde döner (ud.tick).
- const don=[],TMm=tekerMat();let R=0.33;
+ const don=[],N=(window.KALITE&&KALITE.p.teker)||48,TMt=tekerMat(JANT[m.mesh]??5),icO=JANT_IC[m.mesh]??LASTIK_IC,tk=[];let R=0.33;
  for(const t of GG.teker){R=t.r*sy;const W=Math.max(0.17,Math.min(R*0.62,0.3)),dis=(Math.abs(t.z)+t.dis)*sz-0.01;
   const pv=new THREE.Group();pv.position.set(t.x*sx,t.y*sy,t.s*(dis-W/2));
-  const yon=new THREE.Group();if(t.s<0)yon.rotation.y=Math.PI;pv.add(yon); // dış yüz dışarı baksın
-  const w=new THREE.Group(),G4=tekerGeo(R,W,JANT[m.mesh]??5,JANT_IC[m.mesh]??LASTIK_IC);
-  for(const[gg,mm]of[[G4.lastik,TMm.l],[G4.yuz,TMm.j],[G4.canak,TMm.c],[G4.arka,TMm.c]]){const o=new THREE.Mesh(gg,mm);o.castShadow=gg===G4.lastik;w.add(o);}
-  yon.add(w);grp.add(pv);don.push([w,t.s]);if(t.x>0)grp.userData.wheels.push(pv);
+  const w=new THREE.Mesh(tekerGeo(R,W,icO,N),TMt);w.castShadow=true;tk.push([w,R,W]);
+  if(t.s<0){const yon=new THREE.Group();yon.rotation.y=Math.PI;yon.add(w);pv.add(yon);}else pv.add(w); // dış yüz dışarı baksın
+  grp.add(pv);don.push([w,t.s]);if(t.x>0)grp.userData.wheels.push(pv);
   grp.userData.tekerler.push({pv,x:pv.position.x,y:pv.position.y,z:pv.position.z,R});}
+ // uzak örgü (duzey): gövde, GG ve tekerlekler burada tutulur
+ grp.userData.lod={gv:govde,GG,h:0.13/sx,tk,ic:icO,N,li:0};
  // iç mekân ve şeffaf cam: ilk kez yakına gelince kurulur (LOD). yakin(true/false) elle de çağrılabilir (vitrin karesi).
  const uzakM=govde.material,tur=c.type==='bus'||c.type==='dolmus'?c.type:'araba';let yakinMi=false,ic=null,cam=null,sur=null,yol=null;
- const yakin=y=>{if(y===yakinMi)return;yakinMi=y;
+ const yakin=y=>{if(y===yakinMi)return;yakinMi=y;grp.userData.icAcik=y;
   if(y&&!ic){const I=icKur(m.mesh,tur,sx,sy,sz,Wd);ic=new THREE.Mesh(I.g,icMat());ic.receiveShadow=true;grp.add(ic);
    cam=new THREE.Mesh(GG.govde,camMat(m.mesh));cam.scale.copy(govde.scale);grp.add(cam);
    const v=Math.abs((c.x*7.31+c.y*1.97)|0)%8; // araca bağlı değişken: aynı araba hep aynı yolcuları taşır
@@ -327,8 +336,13 @@ function catiX(g){if(g.userData.cx!=null)return g.userData.cx;const p=g.attribut
  for(let i=0;i<p.length;i+=3)if(seritte(p[i+2])&&p[i+1]>m)m=p[i+1];
  for(let i=0;i<p.length;i+=3)if(seritte(p[i+2])&&p[i+1]>m-0.05){t+=p[i];n++;}return g.userData.cx=n?t/n:0;}
 
+// Uzak örgü: kameradan kalite.js aracLod metreden uzaktaki araç sade gövdeyle (karakterler.js sade, 13 cm'lik hücre: 13 bin üçgenlik gövde ~3 bine iner) ve 8 dilimli
+// tekerlekle çizilir. index.html sync3 her karede çağırır (d: kameraya uzaklık, dürbün yakınlaştırır). Yakına dönerken %15 pay var.
+function duzey(o,d){const u=o.userData.lod;if(!u||!window.KARAKTER)return;const E=(window.KALITE&&KALITE.p.aracLod)||70,h=o.userData.icAcik?0:d>E?1:d<E*0.85?0:u.li;if(h===u.li)return;u.li=h;
+ u.gv.geometry=h?(u.GG.sade||(u.GG.sade=KARAKTER.sade(u.GG.govde,u.h,6))):u.GG.govde;
+ for(const[w,R,W]of u.tk)w.geometry=tekerGeo(R,W,u.ic,h?8:u.N);}
 // model yüklenince o modelin kutu arabalarını kaldır; sync3 bir sonraki karede yenilerini kurar
 function yenile(ad){if(typeof R3==='undefined'||!R3.dyn)return;for(const[c,o]of[...R3.dyn])if(c&&c.m&&(c.m.mesh===ad||EKLER[c.type]===ad)){R3.scene.remove(o);R3.dyn.delete(c);}}
 
-window.ARAC={kur,yukle,modeller:MOD,geo,kabin,KEMER};
+window.ARAC={kur,yukle,duzey,modeller:MOD,geo,kabin,KEMER};
 })();

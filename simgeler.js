@@ -72,7 +72,7 @@ function kizKur(sc,j){const K=S.kiz;[K.x,K.y]=P(KIZ[0],KIZ[1]);
  const gr=new THREE.Group();gr.name='KizKulesi';gr.rotation.y=0.35;gr.add(su,me);sc.add(gr);K.o=gr;}
 const PUS=new THREE.Color(),SICAK=new THREE.Color(0xffb766),GECECAM=new THREE.Color(0xffd28a),DENIZ=new THREE.Color(0x3d8fbf);
 function kizGuncel(){const K=S.kiz;if(!K.o||!R3||!R3.camera)return;const c=R3.camera.position;
- const dx=K.x-c.x,dy=-0.25-c.y,dz=K.y-c.z,d=Math.hypot(dx,dy,dz);const s=d>UZAK?UZAK/d:1;
+ const dx=K.x-c.x,dy=-0.25-c.y,dz=K.y-c.z,d=Math.hypot(dx,dy,dz);const uz=Math.min(UZAK,R3.camera.far*0.85),s=d>uz?uz/d:1;   // kalite profili uzak düzlemi kısaltabilir
  K.o.position.set(c.x+dx*s,c.y+dy*s,c.z+dz*s);K.o.scale.setScalar(s);
  // pus: gerçek uzaklıkla artar, rengi göğün (sisin) rengi; gövde rengi o oranda söner
  const k=clamp((d-500)/3200,0.15,0.62),sky=R3.scene.fog?R3.scene.fog.color:PUS;
