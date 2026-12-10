@@ -85,7 +85,7 @@ function cephe(k){if(CEP.has(k))return CEP.get(k);const list=R3.bt[k],out=[];CEP
    const zs=p.shop&&H>6?3.6:0;let run=0;
    // bina tipi (index.html BTIP): pencere aralığı ve kat yüksekliği cephe dokusuyla aynı; cumba yalnız cumbalı tiplerde, klima tipin sıklığıyla
    const T=typeof BTIP!=="undefined"&&p.tip!=null?BTIP[p.tip]:null,BAY=p.bay||3.2,KAT=p.kat||3.1,eski=T?!!T.cumba&&!T.erker:ESKI(bx,by),klimaK=T?T.klima??1:1;
-   for(let i=0;i<n;i++){const a=c[i],b=c[(i+1)%n],L=Math.hypot(b[0]-a[0],b[1]-a[1]);const r0=run;run+=L;if(L<2.4)continue;
+   for(let i=0;i<n;i++){const a=c[i],b=c[(i+1)%n],L=Math.hypot(b[0]-a[0],b[1]-a[1]);const r0=run;run+=L;if(L<2.4||i===p.sagir)continue;   // sağır kenar (Kadıköy mural binası): donatı yok
     const nx=p.nr[i*2],ny=p.nr[i*2+1],ux=(b[0]-a[0])/L,uy=(b[1]-a[1])/L,yaw=Math.atan2(nx,ny),hh=hs(a[0],a[1],i);
     const nokta=(s,z)=>({x:a[0]+ux*s+nx*0.02,y:a[1]+uy*s+ny*0.02,z:bh+z,a:yaw});
     // tente: dükkân katının üstünde, cephe boyunca

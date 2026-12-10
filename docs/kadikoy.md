@@ -1,6 +1,6 @@
 # Kadıköy binaları ve Yeldeğirmeni muralları
 
-Harita Kadıköy'e genişledi, ama oradaki binalar hâlâ Tarihî Yarımada'nın 15 tipinden seçiliyor. Bu çalışma Kadıköy için 10 ayrı bina tipi ve 12 mural binası hazırlıyor. Henüz oyuna bağlı değil: `kadikoy.js`, dokular ve önizleme sahnesi hazır; oyuna ekleme ayrı bir adım (aşağıda "Oyuna ekleme").
+Harita Kadıköy'e genişledi, ama oradaki binalar hâlâ Tarihî Yarımada'nın 15 tipinden seçiliyor. Bu çalışma Kadıköy için 10 ayrı bina tipi ve 12 mural binası ekliyor; oyuna nasıl bağlandığı aşağıda "Oyunda" başlığında.
 
 Karolar: `docs/kadikoy-cephe.jpg`, muralar: `docs/kadikoy-mural.jpg`.
 
@@ -74,13 +74,12 @@ Adresler Mural İstanbul festivalinin duvarları (bizevdeyokuz.com yürüyüş r
   - `assets/kadikoy/cephe_gece.jpg`: `tools/kadikoy/gece_maske.ps1 assets/kadikoy/cephe.jpg assets/kadikoy/cephe_gece.jpg`. Bu karolarda camın arkası açık renk perde olduğu için eski koyu cam araması çalışmaz; pencere dikdörtgenleri betikte karo başına elle verilir, perde parlaklığı korunur, demir korkuluk sönük kalır.
   - `assets/kadikoy/mural.jpg`: `tools/kadikoy/mural_atlas.ps1 <görsel klasörü> assets/kadikoy/mural.jpg`. 2048×2048, 4 sütun × 3 satır, hücre 512×682; görsel üstten ve alttan kırpılır, gerilmez. `KADIKOY.MURAL_UV(i)` hücrenin uv dikdörtgenini verir.
 
-## Oyuna ekleme (sonraki adım)
+## Oyunda
 
-1. `index.html`'e `kadikoy.js`'i yükle; `DISTRICTS`'e `KADIKOY.SEMT` semtlerini ekle.
-2. `binaTipi`: en yakın semt Kadıköy semtiyse `KADIKOY.GRUP` ağırlıklarıyla `KADIKOY.TIP`'ten seç; tip numarasını BTIP'ten ayırmak için ofset ver (örneğin 100+).
-3. `cepheMalzeme`: ikinci bir atlas çifti yükle (`KADIKOY.DOKU`) ya da iki atlası 4×8 tek atlasa birleştir. Tek atlas daha az değişiklik ister: shader'daki satır hesabı 8 satıra genişler.
-4. Mural binaları: `STATIC` içinde tabanı `KADIKOY.MURAL[i].taban`'ı kapsayan binayı bul (merkez noktası tabanın içinde), kat sayısını ve tipini yaz, `kenar` kenarını `SAGIR` hücresiyle çiz ve önizlemedeki gibi mural düzlemini ekle.
-5. `donati.js`: sağır kenara klima ve cumba koyma.
+- **Yükleme:** `index.html` `kadikoy.js`'i `data.js`'ten sonra yükler. Kadıköy tipleri `BTIP`'in sonuna eklenir (15-24); `hc` 16 kaydırılır, renkler 0-255'e çevrilir, doğal dokulu tipler (taş, ahşap, tuğla) `TASR`'ı alır.
+- **Tip seçimi:** `binaTipi` en yakın semti `DISTRICTS` ve `KADIKOY.SEMT` arasından seçer; Kadıköy semtiyse ağırlıklar `KADIKOY.GRUP`'tan gelir. Anadolu yakasında başka semt profili olmadığı için Üsküdar'ın binaları da en yakın Kadıköy semtinin (Rasimpaşa: `yeldegirmeni`) profilini alır. `DISTRICTS`'e dokunulmadı: semt adı göstergesi, MMO bölgeleri ve tabelalar aynı kaldı.
+- **Cephe malzemesi:** `cepheMalzeme` ikinci atlas çiftini (`KADIKOY.DOKU`) `cMap2` / `cEm2` olarak bağlar; 16 ve üstü hücreler oradan okunur (shader iki atlası da örnekler, `cK` ile seçer).
+- **Mural binaları:** `makeBuilding` tabanı mural binasının OSM merkezini içeren binayı tanır (`kMural`); tipini ve kat sayısını `kadikoy.js`'ten alır, kırma çatı vermez. Boyalı kenar, oyunun tabanında orta noktası 4 m'den yakın ve paralel olan kenardır (`kMuralKenar`), `p.sagir` olarak saklanır. `buildBld` o kenarı dükkânsız, penceresiz sıva hücresiyle çizer ve önüne üçüncü malzemeyle (`R3.mmat`, `mural.jpg`) mural yüzeyini koyar; resim dışarıdan bakana ters dönmez. Cumba ve `donati.js`'in klima, tente ve cumbası bu kenara konmaz.
 
 ## Kaynaklar
 
