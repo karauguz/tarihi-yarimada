@@ -380,7 +380,7 @@ Atlas tarayıcıda WebP'ye çevrilir, kare kutuları `assets/dovus/kareler.json`
 
 ### Testler
 
-Her PR'da hızlı denetimler (söz dizimi, kahvehane kuralları, veri denetimi; ≈1 dk, tarayıcısız) kendiliğinden çalışır (`.github/workflows/pr.yml`). Tarayıcı testleri PR'a `tarayici-testi` etiketi konunca çalışır. Ayrıca GitHub Actions bütün testleri iki günde bir main üzerinde çalıştırır; Actions → Test → Run workflow ile elle de başlatılabilir (`.github/workflows/test.yml`). PR göndermeden önce `npm test` yerelde çalıştırılmalıdır.
+Her PR'da hızlı denetimler (söz dizimi, kahvehane kuralları, veri ve içerik denetimi; ≈1 dk, tarayıcısız) kendiliğinden çalışır (`.github/workflows/pr.yml`). Tarayıcı testleri PR'a `tarayici-testi` etiketi konunca çalışır. Ayrıca GitHub Actions bütün testleri iki günde bir main üzerinde çalıştırır; Actions → Test → Run workflow ile elle de başlatılabilir (`.github/workflows/test.yml`). PR göndermeden önce `npm test` yerelde çalıştırılmalıdır.
 
 Geliştirme kuralları (testler, fazlar, veri güvenliği) `docs/gelistirme-kurallari.md`'de; korunacak özellikler ve nasıl doğrulandıkları `docs/korunacaklar.md`'de.
 
@@ -395,6 +395,7 @@ Geliştirme kuralları (testler, fazlar, veri güvenliği) `docs/gelistirme-kura
   Sayfada tek bir JavaScript hatası çıkarsa test kalır. Testler kayıt yazmaz.
 - **Yarış testi** (`tests/yaris.spec.js`): oyunu `?yaris=deneme` ile açar. Parkurların kurulduğunu, ızgarada duran oyuncunun yazıldığını, bot gelince geri sayımın başladığını, parkurun trafiğe kapandığını ve parkuru sürüp bitirenin birinci olup ödül aldığını dener. Geri sayım gerçek saatle işlediği için ~20 sn bekler; başsız tarayıcıda çizim döngüsü durdurulur, oyunu test ilerletir.
 - **Veri denetimi** (`tools/denetim/veri.js`, `npm run veri`): `data.js`'i, yükseklik ızgarasını, trafik ışıklarını ve sabit koordinatlı modülleri üretim betikleriyle karşılaştırır (köken, sınır, boyut). Kesin hatalar (HATA) testi durdurur; şüpheli ama meşru olabilecek durumlar (UYARI) yalnız raporlanır. Hiçbir dosyaya yazmaz.
+- **İçerik denetimi** (`tools/denetim/icerik.js`, `npm run icerik`): `content/` altındaki meslek, beceri, eşya, reçete ve işletme verisini denetler (kırık başvuru, döngüsel reçete, geçersiz sayı → HATA; zararına reçete, kullanılmayan eşya → UYARI). Ayrıntı: `content/README.md`.
 - **Koruma testi** (`tests/koruma.spec.js`): Levent, Maslak ve Kadıköy döşemelerinin kurulduğunu, gökdelenlerin 42 m'de kesilmediğini, vapurların ilerlediğini dener. `GEÇİCİ` işaretli balık satışı testi bugünkü istemci ekonomisini korur; Faz 2'de sunucu otoriteli ekonomi testiyle değiştirilecek.
 - **Performans ölçümü** (`tools/olcum/olcum.js`, `npm run olcum`): test değil, ölçüm. Üç kalite profilinde beş konumda açılış süresi, JS belleği, çizim çağrısı, üçgen ve kare süresini ölçer. Salt okunurdur: depolama yazmaları ve Supabase istekleri tarayıcıda engellenip sayılır. `--gpu` ile gerçek ekran kartıyla ölçer.
 - **Not testi** (`tests/notlar.spec.js`): oyunu `?notlar=deneme` ile açar. Notların şehirde kâğıt olarak durduğunu, yanına gelince kartın açıldığını, not yazıp yapıştırmayı, kısa metnin reddini, metnin HTML olarak yorumlanmadığını, iki basışla silmeyi ve gizlemeyi dener.

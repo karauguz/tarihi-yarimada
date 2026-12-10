@@ -1,4 +1,4 @@
-# Her PR'da hızlı denetimler (≈1 dk, tarayıcısız): söz dizimi, kahvehane kuralları, harita veri tutarlılığı.
+# Her PR'da hızlı denetimler (≈1 dk, tarayıcısız): söz dizimi, kahvehane kuralları, harita veri tutarlılığı, içerik paketleri.
 # Tarayıcı testleri (Playwright, ≈9 dk) her PR'da değil: PR'a "tarayici-testi" etiketi konunca bu iş akışında da çalışır;
 # ayrıca test.yml iki günde bir main üzerinde çalıştırır.
 #
@@ -21,7 +21,7 @@ permissions:
 
 jobs:
   hizli:
-    name: Söz dizimi, kahvehane kuralları, veri denetimi
+    name: Söz dizimi, kahvehane kuralları, veri ve içerik denetimi
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
@@ -42,6 +42,9 @@ jobs:
 
       - name: Veri tutarlılığı denetimi
         run: node tools/denetim/veri.js
+
+      - name: İçerik paketi denetimi
+        run: node tools/denetim/icerik.js
 
   tarayici:
     name: Tarayıcı testleri (etiketle)
