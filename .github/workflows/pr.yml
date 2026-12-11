@@ -1,4 +1,4 @@
-# Her PR'da hızlı denetimler (≈1 dk, tarayıcısız): söz dizimi, kahvehane kuralları, harita veri tutarlılığı, içerik paketleri.
+# Her PR'da hızlı denetimler (≈1 dk, tarayıcısız): söz dizimi, kahvehane kuralları, sürüş tabanı, harita veri tutarlılığı, içerik paketleri.
 # Tarayıcı testleri (Playwright, ≈9 dk) her PR'da değil: PR'a "tarayici-testi" etiketi konunca bu iş akışında da çalışır;
 # ayrıca test.yml iki günde bir main üzerinde çalıştırır.
 #
@@ -33,12 +33,15 @@ jobs:
         with:
           node-version: 22
 
-      # Bu üç denetim yalnız Node'un kendi modüllerini kullanır: npm kurulumu gerekmez.
+      # Bu denetimler yalnız Node'un kendi modüllerini kullanır: npm kurulumu gerekmez.
       - name: Söz dizimi denetimi
         run: node tools/test/sozdizimi.js
 
       - name: Kahvehane kural testi
         run: node tools/test/kahve.js
+
+      - name: Sürüş testi (taban ölçümle karşılaştırma)
+        run: node tools/test/surus.js
 
       - name: Veri tutarlılığı denetimi
         run: node tools/denetim/veri.js

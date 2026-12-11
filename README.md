@@ -385,6 +385,7 @@ Her PR'da hızlı denetimler (söz dizimi, kahvehane kuralları, veri ve içerik
 Geliştirme kuralları (testler, fazlar, veri güvenliği) `docs/gelistirme-kurallari.md`'de; korunacak özellikler ve nasıl doğrulandıkları `docs/korunacaklar.md`'de.
 
 - **Söz dizimi denetimi** (`tools/test/sozdizimi.js`): kökteki her `.js` dosyasını, `index.html` içindeki script'leri ve `assets/` altındaki her `.json` dosyasını çalıştırmadan ayrıştırır.
+- **Sürüş testi** (`tools/test/surus.js`, `npm run surus`): oyuncu arabası fiziğini (`carPhys`) tarayıcısız, sabit adımla çalıştırır ve her aracın 0–100 süresini, azami hızını, fren mesafesini, dönüş yarıçapını, yanal ivmesini ve el freni açısını `docs/olcum/surus-taban.json` ile karşılaştırır. Fizik sabitleri `index.html`'deki `SURUS` nesnesindedir. Bir değer bilerek değiştirildiyse taban `npm run surus:taban` ile yeniden yazılır ve fark PR'da gösterilir.
 - **Duman testi** (`tests/duman.spec.js`): oyunu Playwright'la gerçek bir Chromium'da açar ve sırayla şunları dener:
   - 3D sahne çiziliyor.
   - Oyuncu yürüyor.
