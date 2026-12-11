@@ -44,19 +44,22 @@ textarea{width:100%;height:120px;background:#0e1217;color:#cfd6de;border:0;borde
 <body>
 <main>
 <h1>Motor sesi denemesi</h1>
-<p class="sub">Kayıt yok: her ses silindir ateşlemesi, egzoz boruları ve susturucudan hesaplanıyor. Tarif seç, devri değiştir ya da sürüş simülasyonunu aç. “Bugünkü sentez” oyundaki <code>engineSound2</code>'nin aynısıdır.</p>
+<p class="sub">Kayıt yok: her ses silindir ateşlemesi, egzoz boruları ve susturucudan hesaplanıyor. Tarif seç, devri değiştir ya da sürüş simülasyonunu aç. Model 2 yeni sürüm; Model 1 ilk sürüm; “Bugünkü sentez” oyundaki <code>engineSound2</code>'nin aynısıdır.</p>
 <div id="uyari" class="uyari"></div>
 <div class="grid">
  <section class="kart">
   <h2>DİNLE</h2>
   <button id="baslat" class="ana">▶ Sesi başlat</button>
   <div class="ab" role="group" aria-label="Karşılaştırma">
-   <button data-ab="model" class="on">Fiziksel model</button>
+   <button data-ab="model" class="on">Model 2 (yeni)</button>
+   <button data-ab="m1">Model 1</button>
    <button data-ab="eski">Bugünkü sentez</button>
    <button data-ab="sus">Sessiz</button>
   </div>
   <div class="satir"><label for="tarif">Motor tarifi</label><select id="tarif"></select><span></span></div>
-  <div class="satir"><label for="ses">Ses</label><input id="ses" type="range" min="0" max="1" step="0.01" value="0.6"><output for="ses"></output></div>
+  <div class="satir"><label for="ses">Ses</label><input id="ses" type="range" min="0" max="1" step="0.01" value="0.4"><output for="ses"></output></div>
+  <div class="satir"><label for="konum">Dinleme yeri</label><input id="konum" type="range" min="0" max="1" step="0.01" value="0"><output for="konum">dışarıda</output></div>
+  <p class="not">Dinleme yeri yalnız Model 2'de: solda aracın arkasında, dışarıda; sağda kabinin içinde.</p>
   <h2 style="margin-top:14px">SÜRÜŞ</h2>
   <div class="ab" role="group" aria-label="Kontrol kipi">
    <button data-kip="elle" class="on">Kaydırıcıyla</button>
@@ -102,13 +105,13 @@ const TARIFLER = {
   darbe: .13, rolantiYuk: .25, duzensiz: .1, patlama: .3, susturucu: 1100, oda: .3, acikEgzoz: .2, emme: .45, mekanik: .2, dizel: 0, turbo: .5, kazanc: 0.8},
  v8: {ad: 'Kas · V8 çapraz krank', sinif: 'super', silindir: 8, atesleme: [0, .125, .25, .375, .5, .625, .75, .875], bank: [0, 1, 1, 0, 1, 0, 1, 0],
   rolanti: 700, kesme: 6800, manifold: .55, manifoldYansima: -.45, toplayici: .4, toplayiciYansima: .35, ana: 2.6, anaYansima: -.55, borusonum: .5,
-  darbe: .1, rolantiYuk: .3, duzensiz: .1, patlama: .45, susturucu: 750, oda: .3, acikEgzoz: .22, emme: .35, mekanik: .2, dizel: 0, turbo: 0, kazanc: 1.1},
+  darbe: .1, rolantiYuk: .3, duzensiz: .1, patlama: .45, susturucu: 750, oda: .3, acikEgzoz: .22, emme: .35, mekanik: .2, dizel: 0, turbo: 0, kazanc: 1.6},
  v12: {ad: 'Süper · V12 yüksek devir', sinif: 'super', silindir: 12, atesleme: Array.from({length: 12}, (_, i) => i / 12), bank: Array.from({length: 12}, (_, i) => i % 2),
   rolanti: 1000, kesme: 9000, manifold: .32, manifoldYansima: -.5, toplayici: .22, toplayiciYansima: .4, ana: 1.6, anaYansima: -.6, borusonum: .6,
   darbe: .09, rolantiYuk: .22, duzensiz: .05, patlama: .35, susturucu: 2200, oda: .2, acikEgzoz: .35, emme: .5, mekanik: .3, dizel: 0, turbo: 0, kazanc: 2.2},
  dizel: {ad: 'Otobüs · 6 silindir dizel turbo', sinif: 'otobus', silindir: 6, atesleme: [0, 1/6, 2/6, 3/6, 4/6, 5/6], bank: [0, 1, 0, 1, 0, 1],
   rolanti: 600, kesme: 2600, manifold: .8, manifoldYansima: -.4, toplayici: .5, toplayiciYansima: .3, ana: 3.6, anaYansima: -.5, borusonum: .45,
-  darbe: .2, rolantiYuk: .35, duzensiz: .09, patlama: 0, susturucu: 420, oda: .4, acikEgzoz: .04, emme: .3, mekanik: .45, dizel: .8, turbo: .45, kazanc: 1.2},
+  darbe: .2, rolantiYuk: .35, duzensiz: .09, patlama: 0, susturucu: 420, oda: .4, acikEgzoz: .04, emme: .3, mekanik: .45, dizel: .8, turbo: .45, kazanc: 0.9},
  vtwin: {ad: 'Motosiklet · 45° V-twin', sinif: 'moto', silindir: 2, atesleme: [0, .4375], bank: [0, 0],
   rolanti: 950, kesme: 6000, manifold: .5, manifoldYansima: -.5, toplayici: .25, toplayiciYansima: .3, ana: 1, anaYansima: -.6, borusonum: .55,
   darbe: .1, rolantiYuk: .3, duzensiz: .16, patlama: .4, susturucu: 1300, oda: .2, acikEgzoz: .35, emme: .45, mekanik: .3, dizel: 0, turbo: 0, kazanc: 0.65},
@@ -124,23 +127,29 @@ const TARIFLER = {
 const AYARLAR = [
  ['silindir', 'Silindir', 1, 12, 1],
  ['rolanti', 'Rölanti (d/dk)', 400, 2000, 10], ['kesme', 'Devir kesici (d/dk)', 2000, 15000, 100],
- ['darbe', 'Ateşleme darbesi', .04, .3, .005], ['rolantiYuk', 'Rölanti yükü', 0, 1, .01],
- ['duzensiz', 'Yanma düzensizliği', 0, .4, .005], ['patlama', 'Egzoz patlaması', 0, 1, .01],
+ ['darbe', 'Ateşleme darbesi', .04, .3, .005], ['turbulans', 'Darbe türbülansı (M2)', 0, 1, .01], ['rolantiYuk', 'Rölanti yükü', 0, 1, .01],
+ ['duzensiz', 'Yanma düzensizliği', 0, .4, .005], ['dalgalanma', 'Yavaş dalgalanma (M2)', 0, 1, .01], ['patlama', 'Egzoz patlaması', 0, 1, .01],
  ['manifold', 'Manifold boyu (m)', .1, 1.5, .01], ['manifoldYansima', 'Manifold yansıması', -.9, .9, .01],
  ['toplayici', 'Toplayıcı boyu (m)', .05, 1, .01], ['toplayiciYansima', 'Toplayıcı yansıması', -.9, .9, .01],
  ['ana', 'Ana boru boyu (m)', .2, 5, .05], ['anaYansima', 'Ana boru yansıması', -.9, .9, .01],
- ['borusonum', 'Boru parlaklığı', .1, 1, .01],
+ ['borusonum', 'Boru parlaklığı', .1, 1, .01], ['dagilim', 'Boru dağılımı (M2)', -.7, .7, .01],
  ['susturucu', 'Susturucu (Hz)', 150, 6000, 10], ['oda', 'Rezonans odası', 0, 1, .01], ['acikEgzoz', 'Açık egzoz', 0, 1, .01],
+ ['govde', 'Blok ve gövde (M2)', 0, 1.5, .01], ['blokHz', 'Blok rezonansı Hz (M2)', 40, 250, 1],
  ['emme', 'Emme sesi', 0, 1, .01], ['mekanik', 'Mekanik ses', 0, 1, .01], ['dizel', 'Dizel tıkırtısı', 0, 1, .01],
  ['turbo', 'Turbo', 0, 1, .01], ['kazanc', 'Seviye', .2, 3, .01],
 ];
 
+// Model 2'nin yeni alanları için varsayılanlar (tarif vermezse); motor-islemci.js VARSAYILAN ile aynı
+const VARS = {turbulans: .35, dalgalanma: .3, dagilim: .35, govde: .5, blokHz: 95, turbo: 0, dizel: 0};
+const EK = {v8: {govde: .65, blokHz: 75}, dizel: {govde: .85, blokHz: 60, turbulans: .5}, v12: {govde: .4, blokHz: 115},
+ vtwin: {govde: .4, blokHz: 110, turbulans: .45}, moto4: {govde: .25, blokHz: 140}, tek: {govde: .25, blokHz: 140, turbulans: .45}, boxer: {govde: .55, blokHz: 85}};
+for (const [k, t] of Object.entries(TARIFLER)) Object.assign(t, VARS, {turbo: t.turbo, dizel: t.dizel}, EK[k] || {});
 let tarif = JSON.parse(JSON.stringify(TARIFLER.binek));
 const sel = $('tarif');
 for (const [k, t] of Object.entries(TARIFLER)) sel.add(new Option(t.ad, k));
 
 // ------------------------------------------------------------ ses grafiği
-let AC = null, motor = null, eski = null, cikis = null, analiz = null, ab = 'model';
+let AC = null, motor = null, motor1 = null, eski = null, cikis = null, analiz = null, ab = 'model';
 const uyari = m => { const u = $('uyari'); u.textContent = m; u.style.display = m ? 'block' : 'none'; };
 
 async function baslat() {
@@ -153,9 +162,12 @@ async function baslat() {
  if (AC.audioWorklet) {
   try {
    await AC.audioWorklet.addModule('motor-islemci.js');
-   motor = new AudioWorkletNode(AC, 'motor-islemci', {outputChannelCount: [1], processorOptions: {ayar: tarif}});
-   motor.gain = AC.createGain(); motor.connect(motor.gain); motor.gain.connect(cikis);
-   motor.port.postMessage({ayar: tarif});
+   await AC.audioWorklet.addModule('motor-islemci-1.js');
+   motor = new AudioWorkletNode(AC, 'motor-islemci', {outputChannelCount: [2], processorOptions: {ayar: tarif}});
+   motor.gain = AC.createGain(); motor.gain.gain.value = 0; motor.connect(motor.gain); motor.gain.connect(cikis);
+   motor1 = new AudioWorkletNode(AC, 'motor-islemci-1', {outputChannelCount: [1], processorOptions: {ayar: tarif}});
+   motor1.gain = AC.createGain(); motor1.gain.gain.value = 0; motor1.connect(motor1.gain); motor1.gain.connect(cikis);
+   motor.parameters.get('konum').value = +$('konum').value;
   } catch (e) { uyari('Motor işlemcisi yüklenemedi (' + e.message + '). Sayfayı yerel sunucudan aç: python3 -m http.server 8791 --bind 127.0.0.1'); }
  } else uyari('Bu tarayıcıda AudioWorklet yok ya da sayfa file:// ile açıldı. Yerel sunucudan aç: python3 -m http.server 8791 --bind 127.0.0.1');
  eski = eskiSentez(AC); eski.out.connect(cikis);
@@ -171,10 +183,12 @@ function abSec(k) {
  if (!AC) return;
  const t = AC.currentTime;
  if (motor) motor.gain.gain.setTargetAtTime(k === 'model' ? 1 : 0, t, .03);
+ if (motor1) motor1.gain.gain.setTargetAtTime(k === 'm1' ? 1 : 0, t, .03);
  if (eski) eski.ana.gain.setTargetAtTime(k === 'eski' ? 1 : 0, t, .03);
 }
 document.querySelectorAll('[data-ab]').forEach(b => b.addEventListener('click', () => { baslat(); abSec(b.dataset.ab); }));
 $('ses').addEventListener('input', e => { if (cikis) cikis.gain.setTargetAtTime(+e.target.value, AC.currentTime, .02); });
+$('konum').addEventListener('input', e => { const v = +e.target.value; e.target.nextElementSibling.textContent = v < .15 ? 'dışarıda' : v > .85 ? 'kabinde' : 'arada'; if (motor) motor.parameters.get('konum').setTargetAtTime(v, AC.currentTime, .05); });
 
 // ------------------------------------------------------------ bugünkü sentez (index.html "sesler: motor, lastik, korna" engineSound2'nin motor kısmı, aynı değerlerle)
 function shaperCurve(k) { const n = 1024, c = new Float32Array(n); for (let i = 0; i < n; i++) { const x = i / (n - 1) * 2 - 1; c[i] = (1 + k) * x / (1 + k * Math.abs(x)); } return c; }
@@ -215,13 +229,14 @@ for (const [k, ad, en, ec, adim] of AYARLAR) {
  });
 }
 function ayarlariYaz() {
- for (const [k] of AYARLAR) { const i = $('a_' + k); i.value = tarif[k] ?? (k === 'turbo' || k === 'dizel' ? 0 : 1); i.nextElementSibling.textContent = fmt(tarif[k]); }
+ for (const [k] of AYARLAR) { const i = $('a_' + k); i.value = tarif[k] ?? VARS[k]; i.nextElementSibling.textContent = fmt(tarif[k]); }
  $('json').value = JSON.stringify(tarif, (k, v) => typeof v === 'number' ? Math.round(v * 1000) / 1000 : v, 1);
 }
 const fmt = v => v == null ? '' : Number.isInteger(v) || Math.abs(v) >= 100 ? Math.round(v) : (+v).toFixed(2);
 let gonderT = 0;
 function tarifGonder(hepsi = true) {
  if (motor) motor.port.postMessage({ayar: tarif});
+ if (motor1) motor1.port.postMessage({ayar: tarif});
  if (hepsi) ayarlariYaz();
  else { for (const [k] of AYARLAR) $('a_' + k).nextElementSibling.textContent = fmt(tarif[k]); clearTimeout(gonderT); gonderT = setTimeout(ayarlariYaz, 200); }
 }
@@ -306,7 +321,7 @@ function ciz(rpm, gaz) {
  gc.font = '18px Trebuchet MS'; gc.fillStyle = '#9aa4b0'; gc.fillText('d/dk', cx, cy + 36);
  gc.textAlign = 'left'; gc.font = 'bold 40px Trebuchet MS'; gc.fillStyle = '#ffd84a';
  if (kip === 'sur') { gc.fillText((arac.v * 3.6).toFixed(0) + ' km/s', W * .6, H * .38); gc.fillText('Vites ' + (arac.debriyaj ? 'N' : arac.vites), W * .6, H * .62); }
- gc.font = '20px Trebuchet MS'; gc.fillStyle = '#9aa4b0'; gc.fillText('Gaz ' + Math.round(gaz * 100) + '%  ·  ' + (ab === 'model' ? 'fiziksel model' : ab === 'eski' ? 'bugünkü sentez' : 'sessiz'), W * .6, H * .85);
+ gc.font = '20px Trebuchet MS'; gc.fillStyle = '#9aa4b0'; gc.fillText('Gaz ' + Math.round(gaz * 100) + '%  ·  ' + ({model: 'Model 2', m1: 'Model 1', eski: 'bugünkü sentez', sus: 'sessiz'})[ab], W * .6, H * .85);
  const KW = kc.canvas.width, KH = kc.canvas.height; kc.clearRect(0, 0, KW, KH);
  if (analiz) { analiz.getFloatTimeDomainData(kdizi); kc.strokeStyle = '#ff9f1a'; kc.lineWidth = 2; kc.beginPath(); for (let i = 0; i < 1024; i++) { const x = i / 1023 * KW, y = KH / 2 - kdizi[i] * KH * .45; i ? kc.lineTo(x, y) : kc.moveTo(x, y); } kc.stroke(); }
 }
@@ -320,7 +335,7 @@ function dongu(t) {
  else { rpm = elleDevirDeger(); gaz = +$('gaz').value; }
  if (AC && AC.state === 'running') {
   const at = AC.currentTime;
-  if (motor) { motor.parameters.get('devir').setTargetAtTime(rpm, at, .012); motor.parameters.get('gaz').setTargetAtTime(gaz, at, .012); }
+  for (const m of [motor, motor1]) if (m) { m.parameters.get('devir').setTargetAtTime(rpm, at, .012); m.parameters.get('gaz').setTargetAtTime(gaz, at, .012); }
   eskiGuncelle(rpm, gaz, gecis);
  }
  ciz(rpm, gaz);
@@ -328,7 +343,7 @@ function dongu(t) {
 }
 ayarlariYaz(); elleDevir(); $('gaz').nextElementSibling.textContent = '0.00'; $('ses').nextElementSibling.textContent = '';
 requestAnimationFrame(dongu);
-window.DENEME = {get AC() { return AC; }, get motor() { return motor; }, tarif: () => tarif, TARIFLER};   // tarayıcıdan inceleme için
+window.DENEME = {get AC() { return AC; }, get motor() { return motor; }, get motor1() { return motor1; }, tarif: () => tarif, TARIFLER};   // tarayıcıdan inceleme için
 </script>
 </body>
 </html>
