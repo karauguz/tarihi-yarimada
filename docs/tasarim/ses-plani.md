@@ -1,6 +1,6 @@
 # Ses planı: mimari, araç sesleri, konumsal ses ve ortam
 
-Durum: **taslak, onay bekliyor.** Ekonomi fazlarından (Faz 2–8) bağımsız bir hattır: sunucuya, Supabase'e ve kayıt şemasına dokunmaz. İki iş başka hatlara bağlıdır:
+Durum: **taslak.** S1 (ses çekirdeği) onaylandı ve uygulandı (2026-12-11, dal `claude/ses-plani-8d1335`); diğer adımlar onay bekliyor. Ekonomi fazlarından (Faz 2–8) bağımsız bir hattır: sunucuya, Supabase'e ve kayıt şemasına dokunmaz. İki iş başka hatlara bağlıdır:
 - Motor sesinin devir ve vites bilgisi **sürüş fiziği planından** gelecek (aşağıda "Sürüş fiziğiyle sınır").
 - Modül yapısı **mimari analizdeki** ES modülü ve derleme adımı kararına uyacak biçimde yazılır, ama o karara bağlı değildir.
 
@@ -35,7 +35,7 @@ Satır numaraları 2026-12-11 okumasıdır; kaymış olabilir, bölüm başlıkl
 
 ## İlkeler
 
-1. **Tek bağlam, tek grafik.** Bütün sesler kategori bus'larından geçer, ana bus'ta sınırlayıcı vardır. İstisna: YouTube iframe'i (çapraz köken, grafiğe girmez) yalnız ayar çarpanını alır.
+1. **Tek bağlam, tek grafik.** Bütün sesler kategori bus'larından geçer, ana bus'ta sınırlayıcı vardır. İstisna: kovalamaca şarkısı (YouTube iframe'i çapraz köken olduğu için grafiğe giremez; yerel dosya da `HTMLAudioElement` olarak kalır, çünkü `MediaElementAudioSourceNode` ile öğenin `volume` değeri tarayıcıdan tarayıcıya farklı işliyor) yalnız `SES.kazanc('muzik')` çarpanını alır.
 2. **Ses durumu üretmez, tüketir.** Ses modülü oyun nesnelerine yazmaz. Devir, vites, kayma, konum ve hız oyundan okunur ve tek bir uyarlayıcıdan (`ses/baglanti.js`) verilir.
 3. **Bağımsız modül.** Çekirdek dosyalar oyunun global değişkenlerini (`player`, `MODE`, `R3`) okumaz. Bugün klasik betik olarak `window.SES` ad alanını kurar; ES modüllerine geçilince yalnız dışa aktarma satırları ve uyarlayıcı değişir.
 4. **Kademeli göç.** `audio()`, `tone()`, `noise()` ve `AC` aynı imzayla kalır, yalnız iç yüzleri yeni çekirdeğe yönlenir. 140 çağrı noktası bir seferde değiştirilmez; konumsal olması gerekenler (silah, helikopter, siren) sırayla taşınır.
@@ -216,6 +216,8 @@ Her adım ayrı dalda ya da en azından ayrı commit'lerde; her biri onayla baş
 | **S7 · Ortam sesleri** | `ortam.js`, sentez katmanları; sonra üretilmiş canlı sesler | S1, S3; martı/kalabalık için üretim | Evet |
 
 S7'nin üretilmiş ses kısmı ve ezan dışında hiçbir adım dosya gerektirmez.
+
+**S1 sonucu (2026-12-11):** `ses/hesap.js`, `ses/cekirdek.js`, `ses/baglanti.js` ana betikten önce yüklenir. Eski `AC/audio/tone/noise` adları aynı imzayla çalışır; hoparlöre yalnız ana sınırlayıcı bağlı. Sınırlayıcı eşiğin (-1 dB) altında seviyeyi değiştirmez (DynamicsCompressor'ın kendiliğinden eklediği yükseltme telafi kazancıyla geri alınır). Tasarımdan farklar: `ses/konum.js`, `havuz.js` vb. sonraki adımlarda; uyarlayıcı (`baglanti.js`) bu adımda yalnız eski adları kurar, motor/siren/radyo kodu `index.html`'de kalıp bus'a bağlandı (taşınması S3/S5'te). Ayarlar bellekte tutulur, kalıcı kayıt ve menü S2'de.
 
 ## Testler
 

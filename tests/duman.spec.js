@@ -23,6 +23,19 @@ test.beforeAll(async ({ browser }) => {
   page.on('pageerror', e => hatalar.push('pageerror: ' + e.message));
   page.on('console', m => { if (m.type() === 'error' && !YOKSAY.some(r => r.test(m.text()))) hatalar.push('console: ' + m.text()); });
   page.on('dialog', d => d.dismiss());
+  // ses grafiği testi için gözlem (davranışı değiştirmez): kaç AudioContext kuruldu, hoparlöre hangi düğümler bağlandı,
+  // her düğüme kaç bağlantı geldi. WeakMap düğümleri tutmaz, bellek büyümez.
+  await page.addInitScript(() => {
+    const Kurucu = window.AudioContext; if (!Kurucu) return;
+    window.__sesBaglamSayisi = 0; window.__sesHoparlore = [];
+    window.AudioContext = class extends Kurucu { constructor(...a) { super(...a); window.__sesBaglamSayisi++; } };
+    const gelen = new WeakMap(), baglan = AudioNode.prototype.connect;
+    window.__sesGelen = d => gelen.get(d) || 0;
+    AudioNode.prototype.connect = function (d, ...r) {
+      if (d instanceof AudioNode) { gelen.set(d, (gelen.get(d) || 0) + 1); if (d instanceof AudioDestinationNode) window.__sesHoparlore.push(this); }
+      return baglan.call(this, d, ...r);
+    };
+  });
   await page.goto('/');
   await page.waitForFunction(() => typeof MODE !== 'undefined' && MODE === 'title', null, { timeout: 240000 });
   await page.evaluate(() => {
@@ -206,6 +219,37 @@ test('oyuncu yanındaki araca biner', async () => {
   await ilerlet(90);
   expect(await page.evaluate(() => player.car === window.__testAraci), 'oyuncu test aracının içinde olmalı').toBe(true);
   await ilerlet(1, true);
+});
+
+// Ses çekirdeği (docs/tasarim/ses-plani.md, S1). Test tarayıcısı kullanıcı etkileşimi beklemeden sese izin verir (playwright.config.js).
+test('ses grafiği: tek bağlam, bus\'lar ve sınırlayıcı kurulur; sesler hoparlöre değil bus\'lara gider', async () => {
+  const s = await page.evaluate(async () => {
+    audio(); engineSound2(); sirenSound(); rBus();              // motor, siren ve radyo grafiklerini kur (oyuncu araçta)
+    tone([440], 0.02, 'square', 0.001); noise(0.02, 0.001);     // kısa efektler, duyulmayacak kadar kısık
+    await new Promise(r => setTimeout(r, 400));                 // motor sesinin kazancı hedefine yaklaşsın
+    engineSound2();
+    const d = SES.durum(), g = window.__sesGelen;
+    return {
+      baglamSayisi: window.__sesBaglamSayisi, durum: d.baglam, ACayni: AC === SES.baglam(),
+      buslar: d.buslar.map(b => b.ad + '>' + b.ust),
+      hoparlore: window.__sesHoparlore.map(n => (n === SES.dugum('telafi') ? 'telafi' : n.constructor.name)),
+      sinirlayiciya: g(SES.dugum('sinirlayici')), telafiye: g(SES.dugum('telafi')),
+      arac: g(SES.bus('arac')), dunya: g(SES.bus('dunya')), radyo: g(SES.bus('radyo')), efekt: g(SES.bus('efekt')),
+      motor: ENG2.out.gain.value,
+    };
+  });
+  expect(s.baglamSayisi, 'oyun tek bir AudioContext kurar').toBe(1);
+  expect(s.durum, 'ses bağlamı çalışıyor').toBe('running');
+  expect(s.ACayni, 'eski AC adı çekirdeğin bağlamını gösterir').toBe(true);
+  expect(s.buslar).toEqual(['ana>sinirlayici', 'efekt>ana', 'arac>ana', 'dunya>ana', 'ortam>ana', 'radyo>ana', 'muzik>ana', 'konusma>ana', 'arayuz>ana']);
+  expect(s.hoparlore, 'hoparlöre yalnız ana sınırlayıcının çıkışı bağlanır').toEqual(['telafi']);
+  expect(s.sinirlayiciya, 'sınırlayıcıya yalnız ana bus bağlanır').toBe(1);
+  expect(s.telafiye).toBe(1);
+  expect(s.arac, 'motor, lastik ve korna araç bus\'ında').toBeGreaterThanOrEqual(1);
+  expect(s.dunya, 'siren dünya bus\'ında').toBeGreaterThanOrEqual(1);
+  expect(s.radyo, 'radyo kendi bus\'ında').toBeGreaterThanOrEqual(1);
+  expect(s.efekt, 'tone ve noise efekt bus\'ında').toBeGreaterThanOrEqual(2);
+  expect(s.motor, 'araçtayken motor sesi açık').toBeGreaterThan(0.01);
 });
 
 test('Avrasya Tüneli: araçla Avrupa ağzına girilir, ücret düşer, araç Asya çıkışında belirir', async () => {
