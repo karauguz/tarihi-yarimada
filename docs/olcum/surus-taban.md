@@ -1,7 +1,7 @@
 # Sürüş taban ölçümü
 
 Üreten: `node tools/surus/olcum.js --yaz`. Test: `node tools/test/surus.js` (değerler bu dosyadan sapmamalı).
-Düz ve engelsiz zemin, oyuncu güçlendirmesi yok. Kare 60 fps, fizik 120 Hz sabit adım. Fizik kodu `index.html`deki `carPhys`.
+Düz ve engelsiz zemin, oyuncu güçlendirmesi yok. Kare 60 fps, fizik 120 Hz sabit adım. Fizik kodu `surus.js`teki `carPhys`.
 Fren: 100 km/s'ten, bu hıza çıkamayan araçta azami hızın %90'ından. Dönüş: 50 km/s (ya da azami hızın %90'ı), tam direksiyon, hız sabit.
 El freni açısı: aynı hızdan el freni ve tam direksiyonla, araç durana kadar burnun döndüğü en büyük açı. "—": ölçüt bu araçta oluşmadı.
 

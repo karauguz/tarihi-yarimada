@@ -1,5 +1,5 @@
-// Sürüş ölçümü: index.html'deki oyuncu arabası fiziğini (carPhys) tarayıcısız, sabit adımla çalıştırır ve her araç
-// için sürüş hissini sayıya döker. Oyunun kendisine dokunmaz; fizik kodunu index.html'den olduğu gibi okur.
+// Sürüş ölçümü: oyuncu arabası fiziğini (surus.js carPhys) tarayıcısız çalıştırır ve her araç için sürüş hissini
+// sayıya döker. Oyunun kendisine dokunmaz; fizik kodunu surus.js'ten, araç tablosunu (MODELS) index.html'den olduğu gibi okur.
 //
 //   node tools/surus/olcum.js            ölçer ve tabloyu yazar
 //   node tools/surus/olcum.js --yaz      ölçümü taban olarak docs/olcum/surus-taban.{json,md} dosyalarına yazar
@@ -27,7 +27,7 @@ function kes(metin, bas, son, ad) {
 
 function yukle() {
   const html = fs.readFileSync(path.join(KOK, 'index.html'), 'utf8');
-  const fizik = kes(html, '// =============================================================== fizik', '\nfunction damage(', 'fizik bölümü');
+  const fizik = fs.readFileSync(path.join(KOK, 'surus.js'), 'utf8');
   const modeller = kes(html, 'const MODELS={', '\n};', 'MODELS') + '\n};';
   const ortam = {
     Math, console,
@@ -36,11 +36,11 @@ function yukle() {
     PERK: { acc: 1, vmax: 1 },
     player: { car: null },
     TOPO3: false, R3: null, hAt: () => 0,                    // düz zemin
-    moveCar(c, dt) { c.x += c.vx * dt; c.y += c.vy * dt; },  // engelsiz
   };
   vm.createContext(ortam);
-  const kit = vm.runInContext(modeller + '\n' + fizik +
-    '\n;({carPhys, sifirYuz, MODELS, SURUS: typeof SURUS === "undefined" ? null : SURUS})', ortam, { filename: 'index.html(fizik)' });
+  const kit = vm.runInContext(fizik + '\n' + modeller +   // surus.js başta: 'use strict' oyundaki gibi geçerli
+    '\n;({carPhys, sifirYuz, aracDurum, MODELS, SURUS: typeof SURUS === "undefined" ? null : SURUS})', ortam, { filename: 'surus.js' });
+  ortam.moveCar = (c, dt) => { c.x += c.vx * dt; c.y += c.vy * dt; };  // engelsiz (surus.js'teki çarpışmalı sürümün yerine)
   kit.ortam = ortam;
   return kit;
 }
@@ -52,7 +52,7 @@ function arac(kit, mk) {
   kit.ortam.player.car = c;                                   // oyuncunun arabası gibi (PERK = 1)
   return c;
 }
-// fiziğin gerçek konumu ve yönü: c.x/c.y/c.a çizim için iki adım arasındaki ara değerdir (index.html carPhys)
+// fiziğin gerçek konumu ve yönü: c.x/c.y/c.a çizim için iki adım arasındaki ara değerdir (surus.js carPhys)
 const gx = c => c.fs ? c.fs.x : c.x, gy = c => c.fs ? c.fs.y : c.y, ga = c => c.fs ? c.fs.a : c.a;
 const ileri = c => c.vx * Math.cos(ga(c)) + c.vy * Math.sin(ga(c));
 const hiz = c => Math.hypot(c.vx, c.vy);
@@ -174,7 +174,7 @@ if (require.main === module) {
       '# Sürüş taban ölçümü',
       '',
       'Üreten: `node tools/surus/olcum.js --yaz`. Test: `node tools/test/surus.js` (değerler bu dosyadan sapmamalı).',
-      'Düz ve engelsiz zemin, oyuncu güçlendirmesi yok. Kare ' + (1 / DT) + ' fps, fizik ' + o.hz + ' Hz sabit adım. Fizik kodu `index.html`deki `carPhys`.',
+      'Düz ve engelsiz zemin, oyuncu güçlendirmesi yok. Kare ' + (1 / DT) + ' fps, fizik ' + o.hz + ' Hz sabit adım. Fizik kodu `surus.js`teki `carPhys`.',
       'Fren: 100 km/s\'ten, bu hıza çıkamayan araçta azami hızın %90\'ından. Dönüş: 50 km/s (ya da azami hızın %90\'ı), tam direksiyon, hız sabit.',
       'El freni açısı: aynı hızdan el freni ve tam direksiyonla, araç durana kadar burnun döndüğü en büyük açı. "—": ölçüt bu araçta oluşmadı.',
       '',

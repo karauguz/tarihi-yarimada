@@ -189,6 +189,7 @@ body.touch #ytchase{bottom:auto;top:150px;left:12px;width:204px}body.touch .yt-f
 <div id="loading">İSTANBUL YÜKLENİYOR…<small>79 bin gerçek bina, 24 bin sokak işleniyor</small></div>
 <script src="https://cdn.jsdelivr.net/npm/three@0.149.0/build/three.min.js"></script>
 <script src="data.js" charset="utf-8"></script>
+<script src="surus.js" charset="utf-8"></script>
 <script src="assets/topo/yukseklik.js" charset="utf-8"></script>
 <script src="yolpayi.js" charset="utf-8"></script>
 <script src="kadikoy.js" charset="utf-8"></script>
@@ -723,90 +724,10 @@ function onEnter(c){
 
 // =============================================================== fizik
 let shake=0;
-// İvme: MODELS'teki acc gerçeğe yakın değer; oyunda SURUS.ivme katıyla sertleşir. Güç hız arttıkça azalır ama geç düşer (1-(v/vmax)^2.6),
-// böylece araç azami hıza yaklaşana kadar çekişli kalır. Fren basınca hemen yarı güçle tutar, 0,05 sn'de tama çıkar.
-// Gazı bırakınca motor freni ve yuvarlanma direnci yavaşlatır.
-// SURUS: carPhys'in bütün sabitleri tek yerde. Sürüş ayar paneli bunları canlı değiştirir; ölçüm aracı
-// (tools/surus/olcum.js) ve sürüş testi (tools/test/surus.js) bunları okur. Bir değer bilerek değişirse taban
-// yeniden yazılır: node tools/surus/olcum.js --yaz. Hızlar m/s, ivmeler m/s², oranlar 1/sn, süreler sn.
-const SURUS={
- ivme:1.8,                       // MODELS.acc çarpanı: oyunda kalkış gerçeğinden serttir
- gucUs:2.6,                      // güç eğrisi 1-(v/vmax)^gucUs: azami hıza yaklaşana kadar çekişli kalır
- hasar:{agirHp:30,agirKat:0.6,ortaHp:50,ortaKat:0.85}, // hp eşiğin altındayken azami hız ve ivme çarpanı
- yonEsik:0.3,                    // ileri/geri ayrımı için en düşük hız
- geriGazFren:16,                 // geri kayarken gaza basınca durdurma ivmesi
- fren:{moto:15,otobus:11,superKupe:21,spor:19,diger:17,ilk:0.5,artis:10,lamba:0.5}, // azami fren ivmesi gövdeye göre; ilk: basar basmaz oran; artis: tama çıkış hızı; lamba: stop lambasının yandığı en düşük hız
- geri:{bekle:0.25,durdur:14,azami:9,azamiOran:0.2,ivmeOran:0.6}, // frene basılı tutunca önce durur (bekle sn), sonra geri vites
- bosta:{taban:0.25,egim:0.12,tavan:0.9,hava:0.03}, // gazsız yavaşlama: min(tavan, taban+egim·v)+hava·v
- durHiz:0.6,                    // bunun altında araç duruyor sayılır: el freni ve fren aracı yokuşta tutar
- yokus:{olcu:1.6,g:9.81},        // eğim aracın burnu ile kuyruğu arasından (olcu m)
- dalis:{frenEsik:0.2,frenHiz:1,fren:-0.045,kalkisHiz:20,kalkis:0.025,yumusak:6}, // görsel burun inişi ve kalkışta kalkma
- elFreni:{direksiyonEsik:0.2,yavas:3,sert:9,kayma:4,tutus:0.5,donus:2.4,driftHiz:4}, // direksiyon kırıkken az yavaşlatır, araç kayarak döner
- kayma:{buyukEsik:1.5,buyuk:5,araba:11,moto:14}, // yanal kaymanın sönme hızı
- direksiyon:{araba:10,moto:12,tamHiz:4.5,donusAraba:2.7,donusMoto:3.3,frenBp:0.9,frenHiz:16,frenKat:0.85}, // kırılma hızı, tam dönüşe çıkılan hız, dönüş katsayısı, sert frende kısma
- tutus:{taban:0.45,olcekAraba:32,olcekMoto:40}, // tutuş = max(taban, 1/(1+v/olcek))
- altAdim:{boy:0.7,enCok:5},      // çarpışma için alt adım: en çok boy m yol, en çok enCok adım
- adim:{hz:120,enCok:12},         // sabit fizik adımı: saniyede hz adım, bir karede en çok enCok adım (gerisi atılır)
-};
-const GUC=r=>Math.max(0,1-Math.pow(Math.max(0,r),SURUS.gucUs));
-// vitrinde gösterilen 0-100 km/s süresi: carPhys'in aynı eğrisiyle adım adım
-function sifirYuz(m){let v=0,t=0;const h=Math.min(27.8,m.vmax*0.98);while(v<h&&t<60){v+=m.acc*SURUS.ivme*GUC(v/m.vmax)*0.01;t+=0.01;}return t;}
-function carAdim(c,dt,acc,steer,hb){
- const S=SURUS,m=c.m,fx=Math.cos(c.a),fy=Math.sin(c.a),moto=m.type==='moto';let fw=c.vx*fx+c.vy*fy,lt=-c.vx*fy+c.vy*fx;
- const dmg=c.hp<S.hasar.agirHp?S.hasar.agirKat:c.hp<S.hasar.ortaHp?S.hasar.ortaKat:1,vmax=m.vmax*dmg*(c===player.car?PERK.vmax:1);
- if(c.wreck||c.hp<=0){acc=0;steer=0;}
- c.thr=Math.max(0,acc);c.hb=!!hb;const sup=m.body==='super'||m.body==='coupe',F=S.fren,G=S.geri;
- if(acc>=0)c.revT=0;
- if(acc>0){c.bp=0;if(fw<-S.yonEsik)fw+=Math.min(-fw,S.geriGazFren*dt);else fw+=m.acc*S.ivme*acc*dmg*(c===player.car?PERK.acc:1)*GUC(fw/vmax)*dt;}
- else if(acc<0){if(fw>S.yonEsik){c.bp=Math.min(1,(c.bp||0)+dt*F.artis);const bmax=moto?F.moto:m.body==='bus'?F.otobus:sup?F.superKupe:m.body==='sport'?F.spor:F.diger;fw-=Math.min(fw,bmax*(F.ilk+(1-F.ilk)*c.bp)*dt);c.revT=0;}
-  else{c.bp=0;c.revT=(c.revT||0)+dt;if(c.revT<G.bekle)fw*=Math.max(0,1-dt*G.durdur);else fw=Math.max(-Math.min(G.azami,m.vmax*G.azamiOran),fw-m.acc*S.ivme*G.ivmeOran*dt);}}
- else{c.bp=0;const B=S.bosta,dec=(Math.min(B.tavan,B.taban+Math.abs(fw)*B.egim)+Math.abs(fw)*B.hava)*dt;fw-=Math.sign(fw)*Math.min(Math.abs(fw),dec);}
- // yokuş: yerçekiminin yola paralel bileşeni (9,81·sinθ). Yokuş yukarı yavaşlatır, aşağı hızlandırır, gazsız araç geri kayar.
- // El freni ve dururken basılı fren aracı yerinde tutar. Eğim aracın burnu ile kuyruğu arasındaki yükseklik farkından.
- if(TOPO3&&R3){const Y=S.yokus,h=Y.olcu,gF=(hAt(c.x+fx*h,c.y+fy*h)-hAt(c.x-fx*h,c.y-fy*h))/(2*h);c.egim=gF;
-  const tut=hb||(acc<0&&Math.abs(fw)<S.durHiz&&c.revT<G.bekle);if(!tut)fw-=Y.g*gF/Math.sqrt(1+gF*gF)*dt;else if(Math.abs(fw)<S.durHiz)fw=0;}
- {const D=S.dalis,tgt=c.bp>D.frenEsik&&fw>D.frenHiz?D.fren*c.bp:acc>0&&fw<D.kalkisHiz?D.kalkis*acc:0;c.dive=(c.dive||0)+(tgt-(c.dive||0))*Math.min(1,dt*D.yumusak);}
- // el freni: direksiyon düzken sert durdurur; direksiyon kırıkken az yavaşlatır ki araç kayarak dönsün (drift)
- const E=S.elFreni,K=S.kayma,R=S.direksiyon;
- if(hb)fw-=Math.sign(fw)*Math.min(Math.abs(fw),(Math.abs(steer)>E.direksiyonEsik?E.yavas:E.sert)*dt);
- // Direksiyon: eskisinin iki katı hızla kırılır (0,1 sn'de %66, 0,3 sn'de %95; motorda daha da hızlı), bırakınca aynı hızla ortalanır. Dönüş hızı (rad/s) yavaşta
- // tam güce 4,5 m/s'de çıkar (park hızında olduğu yerde dönmesin); hız arttıkça tutuş azalır ama eskisi kadar değil:
- // 72 km/s'te dönüş yarıçapı ~17 m'den ~12 m'ye indi. Yanal kayma daha çabuk söner, araç burnunu izler (el freninde kayar).
- // yanal kayma: el freninde arka tutmaz (4/sn söner, araç ~25-30° yan kayarak döner); bırakınca kayma birden değil 0,2 sn'de toparlanır
- lt*=Math.max(0,1-(hb?E.kayma:Math.abs(lt)>K.buyukEsik?K.buyuk:moto?K.moto:K.araba)*dt);
- c.steer=lerp(c.steer,steer,Math.min(1,dt*(moto?R.moto:R.araba)));
- const T=S.tutus,grip=Math.max(hb?E.tutus:T.taban,1/(1+Math.abs(fw)/(moto?T.olcekMoto:T.olcekAraba))),a0=c.a;
- c.a+=c.steer*dt*(hb?E.donus:moto?R.donusMoto:R.donusAraba)*clamp(fw/R.tamHiz,-1,1)*grip*(c.bp>R.frenBp&&fw>R.frenHiz?R.frenKat:1);
- // el freninde hız vektörü aracın burnuyla dönmez, dünyada yönünü korur: aradaki fark yanal kaymaya (drift) döner.
- // Normal sürüşte hız burunla birlikte döner (tam tutuş).
- if(hb&&Math.abs(fw)>E.driftHiz){const da=c.a-a0,cd=Math.cos(da),sd=Math.sin(da),f2=fw*cd+lt*sd;lt=-fw*sd+lt*cd;fw=f2;}
- c.yr=(c.a-a0)/Math.max(dt,1e-4);c.fw=fw;c.lt=lt;
- c.brk=(acc<0&&fw>F.lamba)||hb||(acc<0&&c.revT<G.bekle&&Math.abs(fw)<S.durHiz)?1:0;
- const nx=Math.cos(c.a),ny=Math.sin(c.a);c.vx=nx*fw-ny*lt;c.vy=ny*fw+nx*lt;const ns=Math.min(S.altAdim.enCok,Math.ceil(Math.abs(fw)*dt/S.altAdim.boy));for(let k=0;k<ns;k++)moveCar(c,dt/ns);}
-// Sabit adım: araç fiziği kare hızından bağımsız, hep 1/SURUS.adim.hz sn'lik adımlarla ilerler. Kareden artan süre
-// biriktirilir (c.fs.t) ve sonraki karede adıma tamamlanır. Böylece 30, 60 ve 144 fps aynı yolu çizer, lastik modeli kararlı kalır.
-// Çizim: c.x, c.y, c.a son iki adım arasındaki ara değerdir (en çok bir adım, 8 ms geride); 144 Hz ekranda adımsız
-// geçen karelerde araç takılmasın diye. Fiziğin gerçek konumu c.fs.x/y/a'da. Kareler arasında başka kod (çarpışma,
-// ışınlama, kovalamaca) c.x/c.y/c.a'yı değiştirirse fark bir sonraki adımda gerçek konuma da eklenir.
-function carPhys(c,dt,acc,steer,hb){
- const A=SURUS.adim,H=1/A.hz;let f=c.fs;
- if(!f)f=c.fs={t:0,x:c.x,y:c.y,a:c.a,px:c.x,py:c.y,pa:c.a,gx:c.x,gy:c.y,ga:c.a};
- const ex=c.x-f.gx,ey=c.y-f.gy,ea=c.a-f.ga;f.x+=ex;f.y+=ey;f.a+=ea;f.px+=ex;f.py+=ey;f.pa+=ea;
- c.x=f.x;c.y=f.y;c.a=f.a;f.t+=dt;let n=0;
- while(f.t>=H-1e-9&&n<A.enCok){f.px=c.x;f.py=c.y;f.pa=c.a;carAdim(c,H,acc,steer,hb);f.t-=H;n++;}
- if(n>=A.enCok)f.t=Math.min(f.t,H);
- f.x=c.x;f.y=c.y;f.a=c.a;const k=clamp(f.t/H,0,1);
- c.x=f.gx=f.px+(f.x-f.px)*k;c.y=f.gy=f.py+(f.y-f.py)*k;c.a=f.ga=f.pa+(f.a-f.pa)*k;}
+// Sürüş fiziği (SURUS ayarları, carPhys, carAdim, moveCar) ve araç durumu (aracDurum): surus.js
 function damage(c,amt,lx,ly){if(c.wreck||amt<=0)return;amt*=100/c.m.hp;if(c===player.car&&amt>4){shake=Math.min(0.6,amt/30);noise(0.18,Math.min(0.4,amt/60));}return; // hasar kapalı: sadece sarsıntı ve ses
 
  if(c===player.car&&amt>4){shake=Math.min(1,amt/25);noise(0.18,Math.min(0.4,amt/60));}}
-function moveCar(c,dt){
- const ox=c.x,oy=c.y;c.x+=c.vx*dt;c.y+=c.vy*dt;const fx=Math.cos(c.a),fy=Math.sin(c.a),h=c.L/2-0.4;
- if(!walk(c.x+fx*h,c.y+fy*h)||!walk(c.x-fx*h,c.y-fy*h)){c.x=ox;c.y=oy;const sp=Math.hypot(c.vx,c.vy);if(sp>5)damage(c,(sp-5)*1.6,Math.sign(c.vx*fx+c.vy*fy)*c.L/2,0);c.vx*=-0.2;c.vy*=-0.2;return;}
- const n=c.type==='bus'?4:c.type==='moto'?1:c.L>5.5?3:2,rr=c.Wd/2+0.05;let hx=0,hy=0;
- for(let k=0;k<n;k++){const o=n===1?0:(k/(n-1)-0.5)*(c.L-c.Wd),p=pushCircle(c.x+fx*o,c.y+fy*o,rr);if(p[0]||p[1]){c.x+=p[0];c.y+=p[1];hx+=p[0];hy+=p[1];}}
- if(hx||hy){const l=Math.hypot(hx,hy),nx=hx/l,ny=hy/l,vn=c.vx*nx+c.vy*ny;
-  if(vn<0){if(-vn>3.5){const lx=-(nx*fx+ny*fy)*c.L/2,ly=-(-nx*fy+ny*fx)*c.Wd/2;damage(c,(-vn-3.5)*2.4,lx,ly);}c.vx-=1.4*vn*nx;c.vy-=1.4*vn*ny;c.vx*=0.85;c.vy*=0.85;}}}
 function carCar(){for(let i=0;i<cars.length;i++){const a=cars[i];for(let j=i+1;j<cars.length;j++){const b=cars[j],dx=b.x-a.x,dy=b.y-a.y;
  const m=(a.L+b.L)*0.27+0.6;if(Math.abs(dx)>m||Math.abs(dy)>m)continue;const d=Math.hypot(dx,dy);if(d>=m||d<1e-3)continue;
  if(a.ai&&b.ai||a.ghost||b.ghost||(a.kat|0)!==(b.kat|0))continue;

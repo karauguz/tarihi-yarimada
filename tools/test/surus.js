@@ -1,4 +1,4 @@
-// Sürüş testi: oyuncu arabası fiziğini (index.html carPhys) tarayıcısız ölçer ve taban ölçümle karşılaştırır.
+// Sürüş testi: oyuncu arabası fiziğini (surus.js carPhys) tarayıcısız ölçer ve taban ölçümle karşılaştırır.
 // Amaç sürüş hissinin fark edilmeden değişmemesi. Bir değer bilerek değiştiyse (ör. SURUS ayarı) taban yeniden yazılır:
 //   node tools/surus/olcum.js --yaz
 // ve değişen sayılar PR'da gerekçesiyle gösterilir. Çalıştırmak: node tools/test/surus.js
@@ -12,7 +12,7 @@ const dogru = (kosul, mesaj) => { if (!kosul) { hata++; console.error('HATA: ' +
 const kit = O.yukle();
 
 // SURUS: bütün ayarlar sonlu sayı olmalı (panel ve katalog bu nesneyi yazacak)
-dogru(kit.SURUS && typeof kit.SURUS === 'object', 'index.html SURUS ayar nesnesini tanımlamalı');
+dogru(kit.SURUS && typeof kit.SURUS === 'object', 'surus.js SURUS ayar nesnesini tanımlamalı');
 (function yaprak(o, yol) {
   for (const [k, v] of Object.entries(o || {})) {
     if (v && typeof v === 'object') yaprak(v, yol + k + '.');
@@ -51,8 +51,45 @@ for (const [fps, t] of Object.entries(taban.kareHizi.fps)) {
   }
 }
 
+// araç durumu (aracDurum): ses, kamera ve ağ bunu okur. Alanlar sonlu, vitesler sırayla dolar, devir rölanti ile kesme arasında.
+{
+  const AL = ['hiz', 'kms', 'ileri', 'yanal', 'kaymaAcisi', 'donus', 'boyunaG', 'yanalG', 'egim', 'gaz', 'fren', 'direksiyon',
+    'vites', 'vitesSayisi', 'devir', 'devirOrani', 'rolanti', 'kesme', 'can'];
+  for (const mk of Object.keys(kit.MODELS)) {
+    const m = kit.MODELS[mk];
+    const c = { x: 0, y: 0, a: 0, vx: 0, vy: 0, L: m.L, Wd: m.W, type: m.type || 'car', mk, m, hp: 100, steer: 0, thr: 0, wreck: false };
+    kit.ortam.player.car = c;
+    let enCok = 0, onceki = 1, sirali = true, gecis = false, aralik = true, sonlu = true;
+    const bak = d => {
+      for (const k of AL) if (typeof d[k] !== 'number' || !Number.isFinite(d[k])) sonlu = false;
+      if (d.devir < d.rolanti - 1e-6 || d.devir > d.kesme + 1e-6) aralik = false;
+    };
+    // dururken gaz: rölantinin üstüne çıkar ama birinci viteste kalır
+    for (let i = 0; i < 12; i++) kit.carPhys(c, 1 / 60, 0, 0, false);
+    const bos = kit.aracDurum(c); bak(bos);
+    dogru(bos.vites === 1 && Math.abs(bos.devir - bos.rolanti) < 1, `${mk}: dururken vites 1 ve devir rölantide olmalı (${bos.vites}, ${bos.devir})`);
+    for (let i = 0; i < 25 * 60; i++) {
+      kit.carPhys(c, 1 / 60, 1, 0, false);
+      const d = kit.aracDurum(c); bak(d);
+      if (d.vites < onceki) sirali = false;
+      onceki = d.vites; enCok = Math.max(enCok, d.vites); gecis = gecis || d.vitesGecisi;
+    }
+    const d = kit.aracDurum(c);
+    dogru(sonlu, `${mk}: aracDurum alanlarının hepsi sonlu sayı olmalı`);
+    dogru(aralik, `${mk}: devir rölanti ile kesme arasında kalmalı`);
+    dogru(sirali, `${mk}: tam gazda vites düşmemeli`);
+    dogru(enCok === d.vitesSayisi && gecis, `${mk}: tam gazda son vitese (${d.vitesSayisi}) çıkmalı, vites geçişi görülmeli (en çok ${enCok})`);
+    dogru(Math.abs(d.kms - d.hiz * 3.6) < 1e-9 && d.gaz === 1 && !d.pert, `${mk}: hız, gaz ve pert alanları tutarlı olmalı`);
+    // fren basılı tutulunca durur, sonra geri vites
+    for (let i = 0; i < 40 * 60 && kit.aracDurum(c).vites !== -1; i++) kit.carPhys(c, 1 / 60, -1, 0, false);
+    for (let i = 0; i < 60; i++) kit.carPhys(c, 1 / 60, -1, 0, false);
+    dogru(kit.aracDurum(c).vites === -1, `${mk}: geri giderken vites -1 olmalı`);
+  }
+  dogru(kit.aracDurum(null) === null, 'aracDurum(null) null dönmeli');
+}
+
 if (hata) {
   console.error(`\nSürüş testi: ${hata} hata. Değişiklik bilerek yapıldıysa: node tools/surus/olcum.js --yaz`);
   process.exit(1);
 }
-console.log(`Sürüş testi: ${Object.keys(simdi.araclar).length} araç tabanla aynı, fizik kare hızından bağımsız, SURUS ayarları geçerli.`);
+console.log(`Sürüş testi: ${Object.keys(simdi.araclar).length} araç tabanla aynı, fizik kare hızından bağımsız, araç durumu tutarlı, SURUS ayarları geçerli.`);
