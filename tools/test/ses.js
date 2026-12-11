@@ -1,0 +1,84 @@
+// Ses hesap testi: ses/hesap.js'i Node'da yükler, bus ağacını ve ayar/kazanç kurallarını dener.
+// Tarayıcı gerektirmez; ses grafiğinin gerçekten kurulduğunu duman testi (tests/duman.spec.js) gösterir.
+// Çalıştırmak: node tools/test/ses.js
+const path = require('path');
+const H = require(path.resolve(__dirname, '..', '..', 'ses', 'hesap.js'));
+let hata = 0, sayi = 0;
+const dogru = (kosul, mesaj) => { sayi++; if (!kosul) { hata++; console.error('HATA: ' + mesaj); } };
+const yakin = (a, b, e = 1e-9) => Math.abs(a - b) <= e;
+
+// ---------------------------------------------------------------- bus ağacı
+{
+  const adlar = H.BUSLAR.map(b => b.ad);
+  dogru(new Set(adlar).size === adlar.length, 'bus adları tekil');
+  const kokler = H.BUSLAR.filter(b => b.ust === null);
+  dogru(kokler.length === 1 && kokler[0].ad === 'ana', 'tek kök var ve adı "ana"');
+  for (const b of H.BUSLAR) if (b.ust !== null) dogru(adlar.includes(b.ust), b.ad + ' bus\'ının üstü (' + b.ust + ') var');
+  // döngü yok: her bus en çok bus sayısı kadar adımda köke ulaşır
+  for (const b of H.BUSLAR) {
+    let x = b, adim = 0;
+    while (x.ust !== null && adim <= adlar.length) { x = H.BUSLAR.find(y => y.ad === x.ust); adim++; }
+    dogru(x.ad === 'ana', b.ad + ' köke ulaşır (döngü yok)');
+  }
+  for (const ad of ['efekt', 'arac', 'dunya', 'ortam', 'radyo', 'muzik', 'konusma', 'arayuz'])
+    dogru(adlar.includes(ad), 'tasarımdaki "' + ad + '" bus\'ı tanımlı');
+  dogru(H.BUSLAR.every(b => typeof b.etiket === 'string' && b.etiket.length > 0), 'her bus\'ın menü etiketi var');
+}
+
+// ---------------------------------------------------------------- kaydırıcı → kazanç
+{
+  dogru(H.seviyeKazanc(0) === 0, '0 sessiz');
+  dogru(H.seviyeKazanc(1) === 1, '1 tam ses (kazanç 1, yükseltme yok)');
+  dogru(H.seviyeKazanc(-3) === 0 && H.seviyeKazanc(NaN) === 0 && H.seviyeKazanc('x') === 0, 'geçersiz ya da eksi değer sessiz');
+  dogru(H.seviyeKazanc(7) === 1, '1\'in üstü 1\'e sıkışır');
+  let onceki = -1, artan = true;
+  for (let v = 0; v <= 1.0001; v += 0.01) { const k = H.seviyeKazanc(v); if (k < onceki) artan = false; onceki = k; }
+  dogru(artan, 'kazanç kaydırıcıyla birlikte artar');
+  dogru(H.seviyeKazanc(0.5) < 0.5, 'orta kaydırıcı yarıdan kısık (kulağa göre eğri)');
+}
+
+// ---------------------------------------------------------------- ayar temizleme
+{
+  const v = H.VARSAYILAN_AYAR();
+  dogru(H.BUS_ADLARI.every(ad => v.seviye[ad] === 1), 'varsayılanda her bus tam ses: bugünkü seviyeler değişmez');
+  dogru(v.sessiz === false && v.arkaPlanSustur === true && v.kovalamacaMuzigi === true, 'varsayılan seçenekler');
+  dogru(JSON.stringify(H.ayarTemizle(null)) === JSON.stringify(v), 'boş ayar varsayılana döner');
+  dogru(JSON.stringify(H.ayarTemizle('bozuk')) === JSON.stringify(v), 'bozuk ayar varsayılana döner');
+  const t = H.ayarTemizle({ seviye: { ana: 0.3, muzik: 4, radyo: -1, efekt: 'yüksek', yok: 0.5 }, sessiz: true, arkaPlanSustur: 'evet', fazla: 1 });
+  dogru(yakin(t.seviye.ana, 0.3), 'geçerli seviye korunur');
+  dogru(t.seviye.muzik === 1 && t.seviye.radyo === 0, 'seviyeler 0..1\'e sıkışır');
+  dogru(t.seviye.efekt === 1, 'sayı olmayan seviye varsayılana döner');
+  dogru(!('yok' in t.seviye) && !('fazla' in t), 'bilinmeyen alanlar atılır');
+  dogru(t.sessiz === true && t.arkaPlanSustur === true, 'mantıksal alanlar yalnız true/false kabul eder');
+  // ayar nesnesi paylaşılmaz: varsayılanı değiştirmek sonrakini etkilemez
+  const a1 = H.VARSAYILAN_AYAR(); a1.seviye.ana = 0;
+  dogru(H.VARSAYILAN_AYAR().seviye.ana === 1, 'varsayılan ayar her çağrıda yeni nesne');
+}
+
+// ---------------------------------------------------------------- etkin kazanç (grafiğe girmeyen kaynaklar için çarpan)
+{
+  const a = H.VARSAYILAN_AYAR();
+  dogru(H.etkinKazanc(a, 'muzik') === 1, 'varsayılanda müzik çarpanı 1 (kovalamaca şarkısı bugünkü seviyede)');
+  a.seviye.ana = 0.5; a.seviye.muzik = 0.5;
+  dogru(yakin(H.etkinKazanc(a, 'muzik'), 0.25 * 0.25), 'ana ve bus kazancı çarpılır');
+  dogru(yakin(H.etkinKazanc(a, 'efekt'), 0.25), 'yalnız ana kısılınca diğer bus\'lar da kısılır');
+  a.sessiz = true;
+  dogru(H.etkinKazanc(a, 'muzik') === 0, 'sessizde her şey 0');
+  dogru(H.etkinKazanc(null, 'muzik') === 0, 'ayar yoksa 0');
+}
+
+// ---------------------------------------------------------------- noise() zarfı ve başlangıcı
+{
+  const z = H.gurultuZarfi(32);
+  dogru(z.length === 32 && z[0] === 1 && z[31] === 0, 'zarf 1\'den 0\'a iner');
+  let azalan = true; for (let i = 1; i < z.length; i++) if (z[i] > z[i - 1]) azalan = false;
+  dogru(azalan, 'zarf hiç yükselmez');
+  dogru(yakin(z[16], Math.pow(1 - 16 / 31, 2), 1e-6), 'zarf eski noise() sönümüyle aynı: (1 - t)^2');
+  dogru(H.gurultuZarfi(1).length === 2, 'zarf en az iki nokta');
+  dogru(H.gurultuBaslangic(2, 0.5, 0) === 0 && H.gurultuBaslangic(2, 0.5, 1) === 1.5, 'başlangıç tampon içinde kalır');
+  dogru(H.gurultuBaslangic(2, 3, 0.7) === 0, 'tampondan uzun ses baştan başlar');
+  dogru(H.gurultuBaslangic(2, 0.5, 9) === 1.5, 'rastgele sayı sınır dışıysa sıkışır');
+}
+
+console.log(`${sayi} denetim, ${hata} hata.`);
+process.exit(hata ? 1 : 0);
