@@ -313,6 +313,46 @@ test('ses ayarları: SES sekmesi açılır, kaydırıcı kanalı kısar, seçene
   expect(s.motorDugmesi, 'motor sesi seçimi menüde').toBe(true);
 });
 
+// Konumsal ses (docs/tasarim/ses-plani.md, S3): dinleyici kamerayı izler, siren uzaklıkla kısılır ve Doppler'le perdesi kayar,
+// helikopter pervanesi sürekli çalar, konumlu tek seferlik sesler tavana uyar. Ölçüm boyunca döngünün ses güncellemesi bekletilir.
+test('konumsal ses: dinleyici kamerada, siren uzaklıkla kısılır, Doppler, pervane ve konumlu tek seferlik sesler', async () => {
+  const s = await page.evaluate(async () => {
+    const bekle = ms => new Promise(r => setTimeout(r, ms));
+    const asil = window.sesKaresi; window.sesKaresi = () => {};
+    try {
+      sesDinleyici(); await bekle(200);
+      const cp = R3.camera.position, L = AC.listener;
+      const dinleyici = Math.hypot(L.positionX.value - cp.x, L.positionY.value - cp.y, L.positionZ.value - cp.z);
+      const olcer = AC.createAnalyser(); olcer.fftSize = 8192; SES.bus('dunya').connect(olcer);
+      const rms = () => { const d = new Float32Array(olcer.fftSize); olcer.getFloatTimeDomainData(d); let e = 0; for (const x of d) e += x * x; return Math.sqrt(e / d.length); };
+      for (const v of VAPUR.ses.concat(HELI.ses)) { v.g.gain.cancelScheduledValues(0); v.g.gain.value = 0; }
+      const cop = mkCar(cp.x + 10, cp.z, 0, 'police');
+      const koy = async (x, y, kare) => { for (let i = 0; i < kare; i++) { cop.x = x(i); cop.y = y(i); SIRENLER.length = 0; SIRENLER.push(cop); sirenSound(); await bekle(50); } };
+      await koy(() => cp.x + 10, () => cp.z, 20); const yakin = rms();
+      await koy(() => cp.x + 150, () => cp.z, 20); const uzak = rms();
+      await koy(i => cp.x + 120 - i * 3, () => cp.z + 4, 12); const yaklas = SIREN.ses.find(v => v.sahip === cop).k.oran;
+      await koy(i => cp.x + 20 + i * 3, () => cp.z + 4, 12); const uzaklas = SIREN.ses.find(v => v.sahip === cop).k.oran;
+      SIRENLER.length = 0; sirenSound(); await bekle(400);
+      const h = ULASIM.U.heli.find(x => !x.olu), eski = { x: h.x, y: h.y, z: h.z, rot: h.rot };
+      for (let i = 0; i < 16; i++) { Object.assign(h, { x: cp.x + 25, y: cp.z, z: cp.y + 10, rot: 1 }); heliSesi(); await bekle(50); }
+      const pervane = rms(); Object.assign(h, eski); heliSesi();
+      const tv = SES.konum.tavan(), once = SES.konum.durum().tekSefer; let calan = 0;
+      for (let i = 0; i < tv.tekSefer + 5; i++) if (konumluSes(cp.x - 20, cp.z, 1.4, hh => noise(0.2, 0.001, hh), { sure: 0.3 })) calan++;
+      const tekSefer = SES.konum.durum().tekSefer - once;
+      olcer.disconnect();
+      return { dinleyici, yakin, uzak, yaklas, uzaklas, pervane, calan, tekSefer, tavan: tv.tekSefer };
+    } finally { window.sesKaresi = asil; }
+  });
+  expect(s.dinleyici, 'dinleyici kameranın yerinde').toBeLessThan(1);
+  expect(s.yakin, '10 m\'deki siren duyulur').toBeGreaterThan(0.001);
+  expect(s.uzak / s.yakin, '150 m\'deki siren çok daha kısık').toBeLessThan(0.3);
+  expect(s.yaklas, 'yaklaşan siren tiz (Doppler)').toBeGreaterThan(1.02);
+  expect(s.uzaklas, 'uzaklaşan siren pes (Doppler)').toBeLessThan(0.98);
+  expect(s.pervane, 'yakındaki helikopterin pervanesi duyulur').toBeGreaterThan(0.002);
+  expect(s.calan, 'tek seferlik konumlu sesler tavanda durur').toBeLessThanOrEqual(s.tavan);
+  expect(s.tekSefer).toBe(s.calan);
+});
+
 test('Avrasya Tüneli: araçla Avrupa ağzına girilir, ücret düşer, araç Asya çıkışında belirir', async () => {
   const r = await page.evaluate(() => {
     const c = window.__testAraci, A = TUNEL.AGIZ[0];
