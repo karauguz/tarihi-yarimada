@@ -3095,8 +3095,10 @@ function engineSound2(){const a=AC;if(!a)return;const t=a.currentTime,c=player.c
  E.lp.frequency.setTargetAtTime(220+r*(sup?2600:1500)+c.thr*700,t,0.05);
  E.bp.frequency.setTargetAtTime(f*4,t,0.05);E.ng.gain.setTargetAtTime((bus?0.05:0.02)+c.thr*0.05*r,t,0.06);
  // fiziksel motor modeli (ses/arac.js) hazırsa motoru o çalar, sentezin motor kısmı susar; lastik ve korna sentezde kalır.
- // Vites ve devir şimdilik yukarıdaki geçici hesaptan gelir (sürüş fiziği vites/devir üretince oradan okunacak).
- const modelde=SES.arac.guncelle({acik:true,mk:c.mk,m,oran:(r-0.08)/0.92,hizOrani:fw/top,gaz:c.shiftT>0?0:c.thr});
+ // Vites ve devir sürüş fiziğinden (surus.js aracDurum: 120 Hz adımda, kare hızından bağımsız) okunur; o yoksa yukarıdaki geçici hesaptan.
+ const ad=typeof aracDurum==='function'?aracDurum(c):null;
+ const modelde=SES.arac.guncelle(ad?{acik:true,mk:c.mk,m,oran:ad.devirOrani,hizOrani:ad.ileri/top,gaz:ad.vitesGecisi?0:ad.gaz}
+  :{acik:true,mk:c.mk,m,oran:(r-0.08)/0.92,hizOrani:fw/top,gaz:c.shiftT>0?0:c.thr});
  E.out.gain.setTargetAtTime(modelde?0:(0.05+r*0.06+c.thr*0.04)*(moto?0.9:1),t,0.08);
  // lastik
  const sk=c.skid||0;E.sg.gain.setTargetAtTime(sk*0.09,t,0.05);E.sq.frequency.setTargetAtTime(1200+sk*900+Math.sin(t*13)*120,t,0.05);}
