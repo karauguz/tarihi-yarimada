@@ -298,7 +298,9 @@ test('İstiklal: cepheler, nostaljik tramvay, Taksim Meydanı ve simge yapılar 
   await page.evaluate(() => { const q = at(ISTIKLAL.YOL, 600), x = q[0] - q[3] * 5, y = q[1] + q[2] * 5; player.x = x; player.y = y; if (player.car) { player.car.x = x; player.car.y = y; } });
   await ilerlet(3, true);
   const s = await page.evaluate(() => {
-    const T = ISTIKLAL_TRAMVAY, s0 = T.s; T.bekle = 0;
+    // tramvay Taksim durağından kalkar (açılıştaki yeri): gerçek zamanlı kare döngüsü tramvayı makinenin hızına göre başka bir yere
+    // getirmiş olur; tam bir durağa girerken yakalanırsa 8 sn bekler ve 10 sn'de 5 m gidemez
+    const T = ISTIKLAL_TRAMVAY; T.s = 9.5; T.dir = 1; T.v = 0; T.bekle = 0; const s0 = T.s;
     for (let i = 0; i < 300; i++) update(0.033);   // 10 sn
     render3d(0.033);
     const ad = n => !!R3.scene.getObjectByName(n);
