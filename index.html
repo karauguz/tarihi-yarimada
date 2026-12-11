@@ -3180,7 +3180,7 @@ function chaseYT(){if(CHASE.ytTried)return;CHASE.ytTried=true;
 function chaseSongPlaying(){return CHASE.on&&((CHASE.src==='file'&&CHASE.el&&!CHASE.el.paused)||(CHASE.src==='yt'&&CHASE.ytState===1));}
 setInterval(()=>{if(MODE==='world'&&!CHASE.el)chaseFile(); // dosya var mı diye erkenden yokla
  if(!CHASE.el)return;if(Math.floor(wanted)<1)CHASE.kapali=false; // kovalamaca tamamen bitince kapatma da sıfırlanır
- const want=Math.floor(wanted)>=1&&T-chaseSeenT<CHASE_KAYIP&&!CHASE.kapali&&MODE!=='title'&&MODE!=='loading';
+ const want=Math.floor(wanted)>=1&&T-chaseSeenT<CHASE_KAYIP&&!CHASE.kapali&&SES.secenek('kovalamacaMuzigi')&&MODE!=='title'&&MODE!=='loading'; // menü → SES: kalıcı kapatma
  if(want&&!CHASE.on){CHASE.on=true;CHASE.onT=performance.now();const bastan=CHASE.vol<0.02&&performance.now()-CHASE.offT>CHASE_SURDUR;
   if(CHASE.src!=='yt'){const a=CHASE.el;if(a.paused){if(bastan)a.currentTime=0;const pr=a.play();if(pr&&pr.catch)pr.catch(()=>{});}}
   else if(CHASE.vol<0.02||CHASE.ytState!==1)CHASE.ytPending=bastan?'bastan':'surdur';}
@@ -3320,5 +3320,6 @@ setTimeout(()=>{try{init();}catch(e){document.getElementById('loading').innerHTM
 <script src="kahve.js" charset="utf-8"></script>
 <script src="gokyuzu.js" charset="utf-8"></script>
 <script src="bloom.js" charset="utf-8"></script>
+<script src="ses/ayar.js" charset="utf-8"></script>
 </body>
 </html>
