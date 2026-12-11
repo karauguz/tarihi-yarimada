@@ -489,6 +489,40 @@ test('motor devri: gaz bırakıp yavaşlarken vites küçültmede devir sıçram
   expect(s.degisim, 'vites avı yok (her vites en çok bir kez değişir)').toBeLessThanOrEqual(7);
 });
 
+// Lastik sesi: yanlamada skidTick türü 'kayma' verir; kayınca arac bus'ında cıyaklama duyulur, kayma bitince susar.
+test('lastik sesi: yanlamada kayma türü, kayınca cıyaklama, bitince susar', async () => {
+  const s = await page.evaluate(async () => {
+    const bekle = ms => new Promise(r => setTimeout(r, ms));
+    const c = mkCar(player.x + 30, player.y, 0, 'parked');
+    c.vx = 0; c.vy = 9; skidTick(c, 0.016); const yanlama = { tur: c.skidTur, miktar: c.skid };
+    c.vx = 15; c.vy = 0; c.bp = 1; skidTick(c, 0.016); const fren = c.skidTur;
+    c.vx = 3; c.vy = 0; c.bp = 0; skidTick(c, 0.016); const yok = c.skidTur;
+    const olcer = AC.createAnalyser(); olcer.fftSize = 8192; SES.bus('arac').connect(olcer);
+    const rms = () => { const d = new Float32Array(olcer.fftSize); olcer.getFloatTimeDomainData(d); let e = 0; for (const x of d) e += x * x; return Math.sqrt(e / d.length); };
+    const tepe = () => { const f = new Float32Array(olcer.frequencyBinCount); olcer.getFloatFrequencyData(f); const b = AC.sampleRate / olcer.fftSize; let en = 0;
+      for (let i = Math.floor(400 / b); i < 3000 / b; i++) if (f[i] > f[en]) en = i; return en * b; };
+    // oyuncunun motoru da arac bus'ında: araçtan inmiş gibi bir kez çağrılıp susturulur, ölçüm boyunca da çağrılmaz
+    const asil = window.engineSound2, araci = player.car; player.car = null; asil(); window.engineSound2 = () => {};
+    try {
+      SES.lastik.guncelle({ kayma: 0 }); await bekle(400); const sessiz = rms();
+      for (let i = 0; i < 12; i++) { SES.lastik.guncelle({ kayma: 1, tur: 'kayma', hiz: 20 }); await bekle(50); }
+      const kayarken = rms(), frekans = tepe(), d = SES.lastik.durum();
+      for (let i = 0; i < 12; i++) { SES.lastik.guncelle({ kayma: 0 }); await bekle(50); }
+      return { yanlama, fren, yok, sessiz, kayarken, sonra: rms(), frekans, d, st: AC.state };
+    } finally { olcer.disconnect(); player.car = araci; window.engineSound2 = asil; }
+  });
+  expect(s.yanlama.tur, 'yanlamada tür kayma').toBe('kayma');
+  expect(s.fren, 'kilitli frende tür fren').toBe('fren');
+  expect(s.yok, 'kayma yoksa tür yok').toBeNull();
+  expect(s.d.kurulu).toBe(true);
+  if (s.st === 'running') {
+    expect(s.kayarken, 'kayınca lastik duyulur').toBeGreaterThan(s.sessiz + 0.003);
+    expect(s.sonra, 'kayma bitince susar').toBeLessThan(s.kayarken * 0.5);
+    expect(s.frekans, 'cıyaklama 600–2000 Hz bandında').toBeGreaterThan(600);
+    expect(s.frekans).toBeLessThan(2000);
+  }
+});
+
 // Yankı, köprü altı: teknedeyken ya da yüzerken köprü güvertesinin (Galata Köprüsü) altında viyadük altı yankısı;
 // karada hAt güverteyi zemin saydığı için köprü altı yoktur.
 test('yankı: suda köprü güvertesinin altında köprü altı yankısı, karada değil', async () => {

@@ -99,6 +99,23 @@
     return { kesim: 20000 * Math.pow(ENGEL_KESIM / 20000, o), kazanc: 1 - ENGEL_KISMA * o };
   }
 
+  // Lastik sesi karışımı (ses/lastik.js). tur: 'fren' (kilitli tekerlek), 'kayma' (yanlama), 'el' (el freni), 'patinaj'
+  // (tam gazda yerinde dönen teker); kayma 0..1, hiz m/sn. Dönüş: cıyaklama (tonlu, titrek), hışırtı (geniş bant sürtünme),
+  // gürleme (alçak, patinajda) seviyeleri ve cıyaklamanın temel frekansı (Hz). Cıyaklama hızla biraz tizleşir; motosiklette
+  // lastik dar, daha tiz ve kısık.
+  const LASTIK = {
+    fren: { c: 0.9, h: 0.55, g: 0.15, f: 720 },
+    kayma: { c: 1.0, h: 0.45, g: 0.1, f: 860 },
+    el: { c: 0.85, h: 0.6, g: 0.2, f: 780 },
+    patinaj: { c: 0.55, h: 0.8, g: 0.9, f: 980 },
+  };
+  function lastikKarisimi(tur, kayma, hiz, moto) {
+    const L = LASTIK[tur] || LASTIK.kayma, k = sinirla(+kayma || 0, 0, 1), v = sinirla((+hiz || 0) / 30, 0, 1), m = moto ? 0.6 : 1;
+    // kayma eşiği yumuşak başlar: 0,4'lük ani girişte ses sıçramasın diye kare kök değil, düzgün eğri
+    const e = k * k * (3 - 2 * k);
+    return { ciyak: L.c * e * m, hisirti: L.h * e * m, gurleme: L.g * e * m, f0: L.f * (0.92 + 0.16 * v) * (moto ? 1.35 : 1) };
+  }
+
   // Adaylar arasından puanı en yüksek n tanesi (eşitlikte sıra korunur). puan: aday → sayı (yüksek = önemli).
   function enOnemliler(adaylar, n, puan) {
     return adaylar.map((a, i) => [a, puan(a), i]).filter(x => isFinite(x[1]))
@@ -119,7 +136,7 @@
   }
 
   const H = { BUSLAR, BUS_ADLARI, seviyeKazanc, VARSAYILAN_AYAR, ayarTemizle, etkinKazanc, gurultuZarfi, gurultuBaslangic,
-    SES_HIZI, dopplerOrani, cent, havaKesimi, engelEtkisi, enOnemliler, sesTavani };
+    SES_HIZI, dopplerOrani, cent, havaKesimi, engelEtkisi, lastikKarisimi, enOnemliler, sesTavani };
   if (typeof module !== 'undefined' && module.exports) module.exports = H;
   else kok.SES_HESAP = H;
 })(typeof window !== 'undefined' ? window : globalThis);

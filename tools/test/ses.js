@@ -105,6 +105,19 @@ const yakin = (a, b, e = 1e-9) => Math.abs(a - b) <= e;
   dogru(JSON.stringify(H.sesTavani(9)) === JSON.stringify(d2) && JSON.stringify(H.sesTavani(-3)) === JSON.stringify(d0), 'kademe sınır dışıysa sıkışır');
   dogru(d0.engel === false && H.sesTavani(1).engel === true && d2.engel === true, 'engelleme DÜŞÜK kademede kapalı');
   {
+    const L = H.lastikKarisimi, sifir = L('kayma', 0, 20);
+    dogru(sifir.ciyak === 0 && sifir.hisirti === 0 && sifir.gurleme === 0, 'kayma yoksa lastik sessiz');
+    const tam = L('kayma', 1, 20), yari = L('kayma', 0.5, 20);
+    dogru(tam.ciyak > yari.ciyak && yari.ciyak > 0, 'kayma arttıkça cıyaklama artar');
+    dogru(L('patinaj', 1, 3).gurleme > L('fren', 1, 20).gurleme * 3, 'patinajda alçak gürleme baskın');
+    dogru(L('kayma', 1, 30).f0 > L('kayma', 1, 5).f0, 'cıyaklama hızla biraz tizleşir');
+    dogru(L('kayma', 1, 20, true).ciyak < tam.ciyak && L('kayma', 1, 20, true).f0 > tam.f0, 'motosiklette daha kısık ve tiz');
+    const garip = [L('yok', 2, -5), L(undefined, NaN, NaN)];
+    dogru(garip.every(k => [k.ciyak, k.hisirti, k.gurleme, k.f0].every(Number.isFinite)) && garip[0].ciyak <= 1 && garip[1].ciyak === 0, 'bilinmeyen tür, sınır dışı ve NaN girişe dayanır');
+    let sicrama = false, onc = 0; for (let k = 0; k <= 1.0001; k += 0.01) { const c = L('fren', k, 20).ciyak; if (c - onc > 0.05) sicrama = true; onc = c; }
+    dogru(!sicrama, 'kayma miktarıyla cıyaklama sıçramadan artar');
+  }
+  {
     const e0 = H.engelEtkisi(0), e1 = H.engelEtkisi(1);
     dogru(e0.kesim >= 19999 && e0.kazanc === 1, 'engel yoksa süzgeç açık, kazanç değişmez');
     dogru(e1.kesim > 500 && e1.kesim < 1000 && e1.kazanc > 0.4 && e1.kazanc < 0.5, 'tam engelde boğuk (≈700 Hz) ve ≈ -7 dB, ama sessiz değil');

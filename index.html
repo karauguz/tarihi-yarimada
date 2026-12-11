@@ -199,6 +199,7 @@ body.touch #ytchase{bottom:auto;top:150px;left:12px;width:204px}body.touch .yt-f
 <script src="ses/baglanti.js" charset="utf-8"></script>
 <script src="ses/motor-tarifleri.js" charset="utf-8"></script>
 <script src="ses/arac.js" charset="utf-8"></script>
+<script src="ses/lastik.js" charset="utf-8"></script>
 <script src="ses/trafik.js" charset="utf-8"></script>
 <script src="ses/yanki.js" charset="utf-8"></script>
 <script src="ses/ortam.js" charset="utf-8"></script>
@@ -3042,8 +3043,10 @@ const SKID={max:2400,n:0,seg:new Float32Array(2400*5),dirty:true};
 function skidAdd(x1,y1,x2,y2,w){const k=(SKID.n%SKID.max)*5,S=SKID.seg;S[k]=x1;S[k+1]=y1;S[k+2]=x2;S[k+3]=y2;S[k+4]=w;SKID.n++;SKID.dirty=true;}
 function skidTick(c,dt){const m=c.m,moto=m.type==='moto',fx=Math.cos(c.a),fy=Math.sin(c.a),fw=c.vx*fx+c.vy*fy,lt=-c.vx*fy+c.vy*fx,sp=Math.hypot(c.vx,c.vy);
  const brakeSk=c.bp>0.75&&fw>11,slide=Math.abs(lt)>2.6&&sp>5,hand=c.hb&&sp>3,burn=c.thr>0.9&&fw>0.5&&fw<9&&m.acc>=8.5;
- const amt=Math.max(brakeSk?Math.min(1,(fw-7)/10+0.4):0,slide?Math.min(1,(Math.abs(lt)-2.6)/4+0.4):0,hand?0.8:0,burn?0.7:0);
- c.skid=amt;const W=[];const hl=c.L/2-0.85,hw=c.Wd/2-0.18;
+ const ad=[[brakeSk?Math.min(1,(fw-7)/10+0.4):0,'fren'],[slide?Math.min(1,(Math.abs(lt)-2.6)/4+0.4):0,'kayma'],[hand?0.8:0,'el'],[burn?0.7:0,'patinaj']];
+ let en=ad[0];for(const q of ad)if(q[0]>en[0])en=q;const amt=en[0];
+ c.skid=amt;c.skidTur=amt?en[1]:null;   // skidTur: lastik sesinin türü (ses/lastik.js)
+ const W=[];const hl=c.L/2-0.85,hw=c.Wd/2-0.18;
  if(moto)W.push([-c.L/2+0.36,0]);else{W.push([-hl,hw],[-hl,-hw]);if(brakeSk||slide)W.push([hl,hw],[hl,-hw]);}
  if(!amt){c.skp=null;return;}
  const P=W.map(([ox,oy])=>[c.x+fx*ox-fy*oy,c.y+fy*ox+fx*oy]);
@@ -3072,16 +3075,14 @@ function engineSound2(){const a=AC;if(!a)return;const t=a.currentTime,c=player.c
   const mk=(type,gv)=>{const o=a.createOscillator();o.type=type;const gn=a.createGain();gn.gain.value=gv;o.connect(gn);gn.connect(sh);o.start();return o;};
   const o1=mk('sawtooth',0.5),o2=mk('sawtooth',0.42),o3=mk('square',0.16),o4=mk('sine',0.7);
   const ns=a.createBufferSource();ns.buffer=noiseBuf(a);ns.loop=true;const bp=a.createBiquadFilter();bp.type='bandpass';bp.Q.value=1.2;const ng=a.createGain();ng.gain.value=0;ns.connect(bp);bp.connect(ng);ng.connect(out);ns.start();
-  // lastik sesi
-  const ns2=a.createBufferSource();ns2.buffer=noiseBuf(a);ns2.loop=true;const sq=a.createBiquadFilter();sq.type='bandpass';sq.frequency.value=1500;sq.Q.value=7;const sg=a.createGain();sg.gain.value=0;ns2.connect(sq);sq.connect(sg);sg.connect(comp);ns2.start();
   // korna: iki ton, kare + testere, bant geçiren + doyum
   const hb=a.createBiquadFilter();hb.type='bandpass';hb.frequency.value=1100;hb.Q.value=0.7;const hs=a.createWaveShaper();hs.curve=shaperCurve(6);const hg=a.createGain();hg.gain.value=0;
   const h1=a.createOscillator(),h2=a.createOscillator();h1.type='sawtooth';h2.type='sawtooth';h1.frequency.value=415;h2.frequency.value=523;h1.connect(hs);h2.connect(hs);hs.connect(hb);hb.connect(hg);hg.connect(comp);h1.start();h2.start();
-  ENG2={out,lp,o1,o2,o3,o4,bp,ng,sq,sg,hg,h1,h2};}
+  ENG2={out,lp,o1,o2,o3,o4,bp,ng,hg,h1,h2};}
  const E=ENG2;
  // korna
  const hOn=MODE==='world'&&(t<HORN.stop||keys.KeyQ&&HORN.held);E.hg.gain.setTargetAtTime(hOn?0.11:0,t,hOn?0.008:0.03);
- if(!c||c.wreck||MODE!=='world'||!player.hidden){E.out.gain.setTargetAtTime(0,t,0.1);E.sg.gain.setTargetAtTime(0,t,0.05);SES.arac.guncelle({acik:false});return;}
+ if(!c||c.wreck||MODE!=='world'||!player.hidden){E.out.gain.setTargetAtTime(0,t,0.1);if(SES.lastik)SES.lastik.guncelle({kayma:0});SES.arac.guncelle({acik:false});return;}
  const m=c.m,moto=m.type==='moto',sup=m.body==='super'||m.body==='coupe',bus=m.body==='bus'||m.body==='minibus';
  const fw=Math.abs(c.vx*Math.cos(c.a)+c.vy*Math.sin(c.a)),gears=sup?7:bus?4:moto?6:5,top=m.vmax*0.97;
  // Geçici otomatik şanzıman (sürüş fiziğinin aracDurum'u gelene kadar). vg[k]: k. viteste kırmızı çizgi hızı (alt vitesler kısa);
@@ -3108,8 +3109,8 @@ function engineSound2(){const a=AC;if(!a)return;const t=a.currentTime,c=player.c
  const modelde=SES.arac.guncelle(ad?{acik:true,mk:c.mk,m,oran:ad.devirOrani,hizOrani:ad.ileri/top,gaz:ad.vitesGecisi?0:ad.gaz}
   :{acik:true,mk:c.mk,m,oran:(r-0.08)/0.92,hizOrani:fw/top,gaz:c.shiftT>0?0:c.thr});
  E.out.gain.setTargetAtTime(modelde?0:(0.05+r*0.06+c.thr*0.04)*(moto?0.9:1),t,0.08);
- // lastik
- const sk=c.skid||0;E.sg.gain.setTargetAtTime(sk*0.09,t,0.05);E.sq.frequency.setTargetAtTime(1200+sk*900+Math.sin(t*13)*120,t,0.05);}
+ // lastik: fren kilidi, yanlama, el freni, patinaj (ses/lastik.js; tür ve miktar skidTick'ten)
+ if(SES.lastik)SES.lastik.guncelle({kayma:c.skid||0,tur:c.skidTur,hiz:Math.hypot(c.vx,c.vy),moto});}
 function hornSound(){const a=audio();if(!a)return;const moto=player.car&&player.car.type==='moto',bus=player.car&&player.car.m.body==='bus';engineSound2();
  const E=ENG2,t=a.currentTime;E.h1.frequency.setValueAtTime(moto?620:bus?311:415,t);E.h2.frequency.setValueAtTime(moto?740:bus?392:523,t);HORN.stop=t+0.32;HORN.held=true;}
 
