@@ -228,6 +228,11 @@ test('ses grafiği: tek bağlam, bus\'lar ve sınırlayıcı kurulur; sesler hop
     tone([440], 0.02, 'square', 0.001); noise(0.02, 0.001);     // kısa efektler, duyulmayacak kadar kısık
     await new Promise(r => setTimeout(r, 400));                 // motor sesinin kazancı hedefine yaklaşsın
     engineSound2();
+    // araç bus'ındaki gerçek sinyal (motor fiziksel modelden ya da yedek sentezden gelir; ikisi de sayılır)
+    const olcer = AC.createAnalyser(); olcer.fftSize = 4096; SES.bus('arac').connect(olcer);
+    await new Promise(r => setTimeout(r, 200));
+    const v = new Float32Array(olcer.fftSize); olcer.getFloatTimeDomainData(v); let e = 0; for (const x of v) e += x * x;
+    olcer.disconnect();
     const d = SES.durum(), g = window.__sesGelen;
     return {
       baglamSayisi: window.__sesBaglamSayisi, durum: d.baglam, ACayni: AC === SES.baglam(),
@@ -235,7 +240,7 @@ test('ses grafiği: tek bağlam, bus\'lar ve sınırlayıcı kurulur; sesler hop
       hoparlore: window.__sesHoparlore.map(n => (n === SES.dugum('telafi') ? 'telafi' : n.constructor.name)),
       sinirlayiciya: g(SES.dugum('sinirlayici')), telafiye: g(SES.dugum('telafi')),
       arac: g(SES.bus('arac')), dunya: g(SES.bus('dunya')), radyo: g(SES.bus('radyo')), efekt: g(SES.bus('efekt')),
-      motor: ENG2.out.gain.value,
+      motor: Math.sqrt(e / v.length),
     };
   });
   expect(s.baglamSayisi, 'oyun tek bir AudioContext kurar').toBe(1);
@@ -249,7 +254,38 @@ test('ses grafiği: tek bağlam, bus\'lar ve sınırlayıcı kurulur; sesler hop
   expect(s.dunya, 'siren dünya bus\'ında').toBeGreaterThanOrEqual(1);
   expect(s.radyo, 'radyo kendi bus\'ında').toBeGreaterThanOrEqual(1);
   expect(s.efekt, 'tone ve noise efekt bus\'ında').toBeGreaterThanOrEqual(2);
-  expect(s.motor, 'araçtayken motor sesi açık').toBeGreaterThan(0.01);
+  expect(s.motor, 'araçtayken araç bus\'ında motor sesi var').toBeGreaterThan(0.003);
+});
+
+// Fiziksel motor modeli (docs/tasarim/ses-plani.md, S5): oyuncunun aracında AudioWorklet işlemcisi çalar, sentezin motor kısmı susar;
+// ayarda kapatılınca bugünkü sentez geri gelir.
+test('fiziksel motor modeli: araçta yüklenir, aracın tarifiyle çalar, kapatılınca sentez geri gelir', async () => {
+  await page.waitForFunction(() => { engineSound2(); return SES.arac.durum().hazir || !!SES.arac.durum().hata; }, null, { timeout: 30000, polling: 250 });
+  const s = await page.evaluate(async () => {
+    const bekle = ms => new Promise(r => setTimeout(r, ms));
+    const olcer = AC.createAnalyser(); olcer.fftSize = 4096; SES.bus('arac').connect(olcer);
+    const rms = () => { const v = new Float32Array(olcer.fftSize); olcer.getFloatTimeDomainData(v); let e = 0; for (const x of v) e += x * x; return Math.sqrt(e / v.length); };
+    for (let i = 0; i < 8; i++) { engineSound2(); await bekle(60); }
+    const c = player.car, a = SES.arac.durum(), T = SES_MOTOR.TARIFLER[a.tarif];
+    const model = { durum: a, beklenenTarif: SES_MOTOR.tarifAdi(c.mk, c.m), rolanti: T && T.rolanti, sentez: ENG2.out.gain.value, rms: rms(),
+      busa: !!SES.arac.dugum() && window.__sesGelen(SES.bus('arac')) >= 2 };
+    SES.ayarla({ motorModeli: false });
+    for (let i = 0; i < 8; i++) { engineSound2(); await bekle(60); }
+    const kapali = { durum: SES.arac.durum(), sentez: ENG2.out.gain.value };
+    SES.ayarla({ motorModeli: true }); engineSound2();
+    olcer.disconnect();
+    return { model, kapali };
+  });
+  const m = s.model;
+  expect(m.durum.hata, 'işlemci modülü hatasız yüklenir').toBeNull();
+  expect(m.durum.hazir && m.durum.acik && m.durum.etkin, 'model hazır ve açık').toBe(true);
+  expect(m.durum.tarif, 'aracın modeline göre tarif seçilir').toBe(m.beklenenTarif);
+  expect(m.durum.devir, 'devir rölantinin altına inmez').toBeGreaterThanOrEqual(m.rolanti * 0.9);
+  expect(m.busa, 'model araç bus\'ına bağlı').toBe(true);
+  expect(m.rms, 'model ses üretir').toBeGreaterThan(0.003);
+  expect(m.sentez, 'model çalarken sentezin motor kısmı susar').toBeLessThan(0.01);
+  expect(s.kapali.durum.acik, 'ayarda kapatılınca model susar').toBe(false);
+  expect(s.kapali.sentez, 'ayarda kapatılınca bugünkü sentez çalar').toBeGreaterThan(0.01);
 });
 
 test('Avrasya Tüneli: araçla Avrupa ağzına girilir, ücret düşer, araç Asya çıkışında belirir', async () => {
