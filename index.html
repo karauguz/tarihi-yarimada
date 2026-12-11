@@ -1604,7 +1604,7 @@ function engineSound(){const a=AC;if(!a)return;const c=player.car;
  const base=moto?62:m.body==='bus'||m.body==='minibus'?30:m.body==='sport'?48:m.body==='super'||m.body==='coupe'?54:38,f=base+rpm*base*2.3;
  ENG.o.frequency.setTargetAtTime(f,t,0.05);ENG.o2.frequency.setTargetAtTime(f*0.5,t,0.05);ENG.gn.gain.setTargetAtTime(0.018+rpm*0.025+c.thr*0.012,t,0.08);}
 function sirenSound(){const a=AC;if(!a)return;
- if(!SIR){const o=a.createOscillator(),gn=a.createGain();o.type='triangle';gn.gain.value=0;o.connect(gn);gn.connect(a.destination);o.start();SIR={o,gn};}
+ if(!SIR){const o=a.createOscillator(),gn=a.createGain();o.type='triangle';gn.gain.value=0;o.connect(gn);gn.connect(SES.bus('dunya'));o.start();SIR={o,gn};}
  const song=chaseSongPlaying()&&!(player.car&&player.car.siren);const t=a.currentTime,on=sirenOn&&MODE==='world'&&!song;SIR.gn.gain.setTargetAtTime(on?0.022:0,t,0.12);if(on)SIR.o.frequency.setTargetAtTime(((T*1.6)|0)%2?960:720,t,0.03);}
 
 // =============================================================== ekranlar (başlık, menü, sonuç)
@@ -3072,7 +3072,7 @@ let NOISEBUF=null;function noiseBuf(a){if(!NOISEBUF){NOISEBUF=a.createBuffer(1,a
 function shaperCurve(k){const n=1024,c=new Float32Array(n);for(let i=0;i<n;i++){const x=i/(n-1)*2-1;c[i]=(1+k)*x/(1+k*Math.abs(x));}return c;}
 let ENG2=null,HORN={stop:0};
 function engineSound2(){const a=AC;if(!a)return;const t=a.currentTime,c=player.car;
- if(!ENG2){const out=a.createGain();out.gain.value=0;const comp=a.createDynamicsCompressor();out.connect(comp);comp.connect(a.destination);
+ if(!ENG2){const out=a.createGain();out.gain.value=0;const comp=a.createDynamicsCompressor();out.connect(comp);comp.connect(SES.bus('arac'));
   const lp=a.createBiquadFilter();lp.type='lowpass';lp.Q.value=2.2;const sh=a.createWaveShaper();sh.curve=shaperCurve(3);sh.connect(lp);lp.connect(out);
   const mk=(type,gv)=>{const o=a.createOscillator();o.type=type;const gn=a.createGain();gn.gain.value=gv;o.connect(gn);gn.connect(sh);o.start();return o;};
   const o1=mk('sawtooth',0.5),o2=mk('sawtooth',0.42),o3=mk('square',0.16),o4=mk('sine',0.7);
@@ -3109,7 +3109,7 @@ function hornSound(){const a=audio();if(!a)return;const moto=player.car&&player.
 const RADIO={st:-1,nextT:0,step:0,bar:0,bus:null,gtr:null,mel:{n:0,left:0}};
 const m2f=m=>440*Math.pow(2,(m-69)/12);
 function rBus(){const a=AC;if(RADIO.bus)return RADIO.bus;const gn=a.createGain();gn.gain.value=0;const lp=a.createBiquadFilter();lp.type='lowpass';lp.frequency.value=7000;const hp=a.createBiquadFilter();hp.type='highpass';hp.frequency.value=70;
- const comp=a.createDynamicsCompressor();comp.threshold.value=-18;comp.ratio.value=4;gn.connect(hp);hp.connect(lp);lp.connect(comp);comp.connect(a.destination);RADIO.bus=gn;RADIO.lp=lp;
+ const comp=a.createDynamicsCompressor();comp.threshold.value=-18;comp.ratio.value=4;gn.connect(hp);hp.connect(lp);lp.connect(comp);comp.connect(SES.bus('radyo'));RADIO.bus=gn;RADIO.lp=lp;
  const gi=a.createGain();const sh=a.createWaveShaper();sh.curve=shaperCurve(40);const gl=a.createBiquadFilter();gl.type='lowpass';gl.frequency.value=2600;const go=a.createGain();go.gain.value=0.22;gi.connect(sh);sh.connect(gl);gl.connect(go);go.connect(gn);RADIO.gtr=gi;return gn;}
 function rTone(type,f,t,d,v,o={}){const a=AC,os=a.createOscillator(),gn=a.createGain();os.type=type;os.frequency.setValueAtTime(o.from||f,t);if(o.from)os.frequency.exponentialRampToValueAtTime(f,t+(o.glide||0.06));
  if(o.det)os.detune.value=o.det;let node=os;if(o.cut){const fl=a.createBiquadFilter();fl.type=o.ft||'lowpass';fl.frequency.value=o.cut;fl.Q.value=o.q||0.8;os.connect(fl);node=fl;}
@@ -3190,8 +3190,9 @@ setInterval(()=>{if(MODE==='world'&&!CHASE.el)chaseFile(); // dosya var mı diye
  if(!want&&CHASE.on){CHASE.on=false;CHASE.offT=performance.now();}
  const inMenu=MODE==='screen'&&!!scrEl.dataset.menu,tgt=CHASE.on&&!inMenu?0.9:0,rate=CHASE.on?0.12:0.022; // hızlı gir, ~2,5 sn'de kısıl
  CHASE.vol+=clamp(tgt-CHASE.vol,-rate,rate);
- if(CHASE.src==='file'){const a=CHASE.el;a.volume=clamp(CHASE.vol,0,1);if(!CHASE.on&&CHASE.vol<=0.001&&!a.paused)a.pause();}
- else if(CHASE.src==='yt'&&CHASE.ytReady){const y=CHASE.yt;y.setVolume(Math.round(clamp(CHASE.vol,0,1)*100));
+ const muzikK=SES.kazanc('muzik'); // şarkı Web Audio grafiğine girmiyor: ses ayarı çarpan olarak uygulanır
+ if(CHASE.src==='file'){const a=CHASE.el;a.volume=clamp(CHASE.vol*muzikK,0,1);if(!CHASE.on&&CHASE.vol<=0.001&&!a.paused)a.pause();}
+ else if(CHASE.src==='yt'&&CHASE.ytReady){const y=CHASE.yt;y.setVolume(Math.round(clamp(CHASE.vol*muzikK,0,1)*100));
   if(CHASE.on&&CHASE.ytPending){if(CHASE.ytPending!=='surdur')y.seekTo(0,true);CHASE.ytPending=false;y.unMute();y.playVideo();}
   if(!CHASE.on&&CHASE.vol<=0.001&&(CHASE.ytState===1||CHASE.ytState===3))y.pauseVideo();}
  const show=CHASE.src==='yt'&&!inMenu&&!CHASE.kapali&&(CHASE.on||CHASE.vol>0.001||CHASE.ytState===1);document.body.classList.toggle('ytchase',show);
