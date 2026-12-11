@@ -1431,7 +1431,7 @@ function loop(t){const dt=Math.min(0.05,(t-last)/1000||0.016);last=t;
  else if(MODE==='fight'){updateFight(dt);renderFight();}
  else if(MODE==='title'){T+=dt;CX+=dt*3;CY+=dt*1.2;VX=BX=CX;VY=BY=CY;VROT=-Math.PI/2;if(!kapakAcik())render();}   // kapak görseli haritayı örtüyorsa boşuna çizme
  else if(MODE==='screen'){if(fight)renderFight();else{V3()?render3d(0):render();drawMini();}}
- engineSound2();sirenSound();
+ engineSound2();sesKaresi();   // motor; dinleyici, sirenler, helikopter ve vapur (ses/baglanti.js)
  }catch(err){console.error(err);}
  requestAnimationFrame(loop);}
 
@@ -1597,10 +1597,7 @@ function busted(){const W_=Math.floor(wanted),fine=Math.min(state.money,Math.rou
  showScreen(`<h2 style="color:#e64a3c">🚔 YAKALANDIN!</h2><div class="sub">Vatan Caddesi · Emniyet Müdürlüğü</div><p>İfaden alındı, ${W_} yıldızlık aranma için ceza kesildi: <b style="color:#ffd84a">₺${fine}</b>.<br>İpucu: aranırken bir ⚙ tamirhaneye girersen araç boyanır, polis izini kaybeder.</p><button class="btn" data-act="close">DEVAM</button>`);}
 
 // =============================================================== ses: siren
-let SIR=null; // oyuncunun motor sesi: "sesler: motor, lastik, korna" bölümünde engineSound2()
-function sirenSound(){const a=AC;if(!a)return;
- if(!SIR){const o=a.createOscillator(),gn=a.createGain();o.type='triangle';gn.gain.value=0;o.connect(gn);gn.connect(SES.bus('dunya'));o.start();SIR={o,gn};}
- const song=chaseSongPlaying()&&!(player.car&&player.car.siren);const t=a.currentTime,on=sirenOn&&MODE==='world'&&!song;SIR.gn.gain.setTargetAtTime(on?0.022:0,t,0.12);if(on)SIR.o.frequency.setTargetAtTime(((T*1.6)|0)%2?960:720,t,0.03);}
+// sirenler artık konumlu: her polis aracının kendi sireni (ses/baglanti.js sirenSound, S3)
 
 // =============================================================== ekranlar (başlık, menü, sonuç)
 const scrEl=document.getElementById('screen'),fadeEl=document.getElementById('fade');

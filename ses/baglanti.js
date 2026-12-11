@@ -12,3 +12,124 @@ function audio() { return SES.baglam(); }
 // Kısa ton ve gürültü; bus verilmezse 'efekt'.
 function tone(freqs, dur, type = 'square', vol = 0.08, bus) { SES.tone(freqs, dur, type, vol, bus); }
 function noise(dur, vol = 0.3, bus) { SES.noise(dur, vol, bus); }
+
+// ---------------------------------------------------------------- konumsal ses (S3): oyundan okunan her şey burada
+// Oyun koordinatı (x, y) ve yükseklik → Web Audio (x, yükseklik, y): three.js sahnesiyle aynı eksenler.
+const yer = (x, y) => (typeof hAt === 'function' ? hAt(x, y) : 0);
+const _bakis = typeof THREE !== 'undefined' ? new THREE.Vector3() : null;
+const mesafe2 = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
+
+// Dinleyici: 3D'de kamera (konum ve bakış yönü); 2D haritada oyuncunun biraz üstü.
+function sesDinleyici() {
+  if (typeof V3 === 'function' && V3() && typeof R3 !== 'undefined' && R3 && R3.camera && _bakis) {
+    const c = R3.camera; c.getWorldDirection(_bakis);
+    SES.konum.dinleyici(c.position.x, c.position.y, c.position.z, _bakis.x, _bakis.y, _bakis.z);
+  } else SES.konum.dinleyici(player.x, yer(player.x, player.y) + 8, player.y, 0, 0, -1);
+}
+
+// Sirenler: her polis aracının kendi sireni (SIRENLER: bu karede siren çalan araçlar). En yakın birkaçı duyulur
+// (kalite kademesine göre 1–3), uzaktaki boğuk ve kısık gelir, geçerken Doppler'le perdesi kayar.
+// Kovalamaca şarkısı çalarken polislerin sireni susar, oyuncunun kendi sireni (polis aracındaysa) çalar.
+const SIREN = { ses: [] };
+function sirenSound() {
+  const a = AC; if (!a) return;
+  if (!SIREN.ses.length) for (let i = 0; i < 3; i++) {
+    const k = new SES.konum.Kaynak({ ref: 15, bus: 'dunya' }), o = a.createOscillator(), g = a.createGain();
+    o.type = 'triangle'; g.gain.value = 0; o.connect(g); g.connect(k.giris); o.start();
+    SIREN.ses.push({ k, o, g, sahip: null, faz: i * 0.37 });
+  }
+  const t = a.currentTime, song = chaseSongPlaying();
+  const aday = MODE === 'world' ? SIRENLER.filter(c => !c.wreck && !(song && c !== player.car)) : [];
+  const sec = SES_HESAP.enOnemliler(aday, SES.konum.tavan().siren, c => -mesafe2(c, player));
+  for (const v of SIREN.ses) if (v.sahip && !sec.includes(v.sahip)) v.sahip = null;
+  for (const c of sec) if (!SIREN.ses.some(v => v.sahip === c)) { const v = SIREN.ses.find(v => !v.sahip); if (v) { v.sahip = c; v.k.ilk = true; v.k.d = null; v.k.oran = 1; } }
+  for (const v of SIREN.ses) {
+    const c = v.sahip;
+    if (!c) { v.g.gain.setTargetAtTime(0, t, 0.12); continue; }
+    const oran = v.k.konum(c.x, yer(c.x, c.y) + 1.6, c.y);
+    v.g.gain.setTargetAtTime(0.022, t, 0.12);
+    v.o.frequency.setTargetAtTime((((T * 1.6 + v.faz) | 0) % 2 ? 960 : 720) * oran, t, 0.03);
+  }
+}
+
+// Helikopter pervanesi: sürekli ses. Gürültü bant geçirenden geçer, pervane kanadı geçiş hızında (devirle 6–20 Hz)
+// genliği dövülür; üstüne türbin ıslığı. Uçan helikopterlerden en yakın 1–2 tanesi duyulur.
+const HELI = { ses: [] };
+function heliSesi() {
+  const a = AC, U = window.ULASIM && ULASIM.U; if (!a || !U) return;
+  const t = a.currentTime, tv = SES.konum.tavan();
+  const aday = MODE === 'world' ? U.heli.filter(h => !h.olu && h.rot > 0.05) : [];
+  const sec = SES_HESAP.enOnemliler(aday, tv.heli, h => h.rot / (1 + mesafe2(h, player)));
+  while (HELI.ses.length < sec.length) {
+    const k = new SES.konum.Kaynak({ ref: 30, bus: 'dunya' }), g = a.createGain(); g.gain.value = 0; g.connect(k.giris);
+    const ns = a.createBufferSource(); ns.buffer = SES.gurultuTamponu(); ns.loop = true;
+    const bp = a.createBiquadFilter(); bp.type = 'bandpass'; bp.frequency.value = 380; bp.Q.value = 0.9;
+    const am = a.createGain(); am.gain.value = 0.55;
+    const lfo = a.createOscillator(); lfo.type = 'sawtooth'; const derin = a.createGain(); derin.gain.value = 0.5; lfo.connect(derin); derin.connect(am.gain);
+    const gum = a.createOscillator(); gum.type = 'sine'; gum.frequency.value = 58; const gg = a.createGain(); gg.gain.value = 0.6; gum.connect(gg); gg.connect(am);
+    const tur = a.createOscillator(); tur.type = 'sine'; const tg = a.createGain(); tg.gain.value = 0.02; tur.connect(tg); tg.connect(g);
+    ns.connect(bp); bp.connect(am); am.connect(g); ns.start(); lfo.start(); gum.start(); tur.start();
+    HELI.ses.push({ k, g, ns, lfo, tur, sahip: null });
+  }
+  for (const v of HELI.ses) if (v.sahip && !sec.includes(v.sahip)) v.sahip = null;
+  for (const h of sec) if (!HELI.ses.some(v => v.sahip === h)) { const v = HELI.ses.find(v => !v.sahip); if (v) { v.sahip = h; v.k.ilk = true; v.k.d = null; v.k.oran = 1; } }
+  for (const v of HELI.ses) {
+    const h = v.sahip;
+    if (!h) { v.g.gain.setTargetAtTime(0, t, 0.2); continue; }
+    const oran = v.k.konum(h.x, h.z + 1.5, h.y), r = Math.min(1, h.rot);
+    v.g.gain.setTargetAtTime(0.13 * r, t, 0.15);
+    v.lfo.frequency.setTargetAtTime((6 + 14 * r) * oran, t, 0.1);
+    v.tur.frequency.setTargetAtTime((1300 + 1100 * r) * oran, t, 0.1);
+    v.ns.playbackRate.setTargetAtTime(oran, t, 0.1);
+  }
+}
+
+// Vapurlar: hareket ederken alçak dizel uğultusu (en yakın 1–2), iskeleden kalkarken düdük (uzaktan duyulur).
+const VAPUR = { ses: [], bekliyordu: new Map() };
+function vapurDudugu(f) {
+  SES.konum.tekSefer(f.x, 6, f.y, (h, a) => {
+    const t = a.currentTime, g = a.createGain(), lp = a.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 1100;
+    g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(0.07, t + 0.08); g.gain.setValueAtTime(0.07, t + 1.9); g.gain.exponentialRampToValueAtTime(0.0005, t + 2.5);
+    for (const [f0, v] of [[98, 1], [131, 0.6], [196, 0.25]]) { const o = a.createOscillator(); o.type = 'sawtooth'; o.frequency.value = f0; const og = a.createGain(); og.gain.value = v; o.connect(og); og.connect(lp); o.start(t); o.stop(t + 2.6); }
+    lp.connect(g); g.connect(h);
+  }, { ref: 60, rolloff: 0.7, bus: 'dunya', sure: 2.6 });
+}
+function vapurSesi() {
+  const a = AC; if (!a || typeof ferries === 'undefined') return;
+  const t = a.currentTime;
+  for (const f of ferries) {
+    const once = VAPUR.bekliyordu.get(f), simdi = f.wait > 0;
+    if (once && !simdi && MODE === 'world' && mesafe2(f, player) < 1500) vapurDudugu(f);
+    VAPUR.bekliyordu.set(f, simdi);
+  }
+  const aday = MODE === 'world' ? ferries.filter(f => mesafe2(f, player) < 700) : [];
+  const sec = SES_HESAP.enOnemliler(aday, SES.konum.tavan().vapur, f => -mesafe2(f, player));
+  while (VAPUR.ses.length < sec.length) {
+    const k = new SES.konum.Kaynak({ ref: 25, bus: 'dunya' }), g = a.createGain(); g.gain.value = 0;
+    const lp = a.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 260; lp.connect(g); g.connect(k.giris);
+    const o1 = a.createOscillator(), o2 = a.createOscillator(); o1.type = 'sawtooth'; o2.type = 'sawtooth'; o1.frequency.value = 41; o2.frequency.value = 82.6;
+    o1.connect(lp); o2.connect(lp); o1.start(); o2.start();
+    VAPUR.ses.push({ k, g, o1, o2, sahip: null });
+  }
+  for (const v of VAPUR.ses) if (v.sahip && !sec.includes(v.sahip)) v.sahip = null;
+  for (const f of sec) if (!VAPUR.ses.some(v => v.sahip === f)) { const v = VAPUR.ses.find(v => !v.sahip); if (v) { v.sahip = f; v.k.ilk = true; v.k.d = null; } }
+  for (const v of VAPUR.ses) {
+    const f = v.sahip;
+    if (!f) { v.g.gain.setTargetAtTime(0, t, 0.4); continue; }
+    const oran = v.k.konum(f.x, 3, f.y);
+    v.g.gain.setTargetAtTime(f.wait > 0 ? 0.03 : 0.07, t, 0.5);
+    v.o1.frequency.setTargetAtTime((f.wait > 0 ? 34 : 41) * oran, t, 0.5); v.o2.frequency.setTargetAtTime((f.wait > 0 ? 68.5 : 82.6) * oran, t, 0.5);
+  }
+}
+
+// Her karede bir kez (index.html döngüsü): kalite kademesi, dinleyici ve sürekli konumlu sesler.
+function sesKaresi() {
+  if (!AC) return;
+  try {
+    if (window.KALITE && KALITE.etkin) SES.konum.kalite(KALITE.etkin());
+    sesDinleyici(); sirenSound(); heliSesi(); vapurSesi();
+  } catch (e) { console.error(e); }
+}
+
+// Konumlu tek seferlik ses (silah, patlama, zil): oyun koordinatında. Bağlam yoksa ya da tavan doluysa çalmaz.
+function konumluSes(x, y, yukseklik, kur, o) { return !!AC && SES.konum.tekSefer(x, yer(x, y) + (yukseklik || 1.5), y, kur, o); }
