@@ -200,7 +200,7 @@ Yüklenemeyen dosya oyunu durdurmaz, o ses çalmaz; konsola hata yazmaz (duman t
   | Yankı | kapalı | açık | açık |
   | Oyuncu motoru | pişirilmiş döngüler | fiziksel model (AudioWorklet) | fiziksel model (AudioWorklet) |
   | Engelleme | kapalı | açık | açık |
-- **Ölçüm:** `docs/olcum/` tabanına ses açık/kapalı kare süresi karşılaştırması eklenir (masaüstü ve bir orta seviye telefon).
+- **Ölçüm:** `docs/olcum/` tabanına ses açık/kapalı kare süresi karşılaştırması eklenir (masaüstü ve bir orta seviye telefon). Masaüstü yapıldı (`docs/olcum/ses-2026-12.md`, `tools/olcum/ses-olcum.js`): ses karesi her kademede p95 0,1 ms, açık ve kapalı kare süresi farkı ölçüm oynamasından küçük, serbest döngü 120 Hz'de kaldı. Telefon ölçümü cihaz bekliyor.
 
 ## Uygulama sırası
 
