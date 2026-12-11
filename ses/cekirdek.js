@@ -106,8 +106,8 @@
       }
       ayar = H.ayarTemizle(m); uygula(); return SES.ayar();
     },
-    // Grafiğe girmeyen kaynakların (kovalamaca şarkısı, YouTube) ses seviyesine uygulayacağı çarpan.
-    kazanc: ad => H.etkinKazanc(ayar, ad),
+    // Grafiğe girmeyen kaynakların (kovalamaca şarkısı, YouTube) ses seviyesine uygulayacağı çarpan; sekme arkadayken 0.
+    kazanc: ad => (SES._arkada ? 0 : H.etkinKazanc(ayar, ad)),
     // Test ve inceleme için: bus düğümleri ve sınırlayıcı.
     dugum: ad => (ad === 'sinirlayici' ? sinirlayici : ad === 'telafi' ? telafi : bus[ad] || null),
     durum: () => ({
@@ -117,5 +117,15 @@
     }),
     _arkada: false,
   };
+  // Sekme arka plana geçince bağlam askıya alınır: ses çalmaz, işlemci harcanmaz. Askıdayken bağlamın saati durur,
+  // böylece radyonun önden planlama saati de kaymaz (eskiden arka planda yavaşlayan zamanlayıcı dönüşte notaları üst üste yığıyordu).
+  // Sekme dönünce sürdürülür. Ayar: arkaPlanSustur (S2'de menüden).
+  document.addEventListener('visibilitychange', () => {
+    if (!ctx) return;
+    if (document.hidden) {
+      if (ayar.arkaPlanSustur && ctx.state === 'running') { SES._arkada = true; const p = ctx.suspend(); if (p && p.catch) p.catch(() => {}); }
+    } else if (SES._arkada) { SES._arkada = false; const p = ctx.resume(); if (p && p.catch) p.catch(() => {}); }
+  });
+
   kok.SES = SES;
 })(window);
