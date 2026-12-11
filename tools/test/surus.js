@@ -88,6 +88,20 @@ for (const [fps, t] of Object.entries(taban.kareHizi.fps)) {
   dogru(kit.aracDurum(null) === null, 'aracDurum(null) null dönmeli');
 }
 
+// şanzıman: klavyede gaz ya tam ya hiç; gaza aralıklı basmak vitesi oynatmaz, sabit hızda vites değişmez, her araçta en az 3 vites
+{
+  for (const mk of Object.keys(kit.MODELS)) {
+    const m = kit.MODELS[mk], yap = (vx = 0) => { const c = { x: 0, y: 0, a: 0, vx, vy: 0, L: m.L, Wd: m.W, type: m.type || 'car', mk, m, hp: 100, steer: 0, thr: 0, wreck: false }; kit.ortam.player.car = c; return c; };
+    let c = yap(), deg = 0, o = 1;
+    for (let i = 0; i < 40 * 60; i++) { kit.carPhys(c, 1 / 60, (i % 36) < 18 ? 1 : 0, 0, false); const v = kit.aracDurum(c).vites; if (v !== o) deg++; o = v; }
+    dogru(deg <= 6, `${mk}: gaza 0,3 sn aralıklarla basınca 40 sn'de en çok 6 vites değişimi olmalı (${deg})`);
+    const hz = Math.min(60 / 3.6, m.vmax * 0.6); c = yap(hz); let deg2 = 0, o2 = null;
+    for (let i = 0; i < 20 * 60; i++) { kit.carPhys(c, 1 / 60, 0.3, 0, false); const s = Math.hypot(c.vx, c.vy); c.vx *= hz / s; c.vy *= hz / s; const v = kit.aracDurum(c).vites; if (i > 180 && o2 !== null && v !== o2) deg2++; o2 = v; }
+    dogru(deg2 === 0, `${mk}: sabit hızda vites değişmemeli (${deg2} değişim)`);
+    dogru(kit.aracDurum(c).vitesSayisi >= 3, `${mk}: en az 3 vites olmalı`);
+  }
+}
+
 // ayar paneli yardımcıları: fark, uygula (yalnız bilinen yollar, sonlu ve işareti korunan sayılar), resmî değerlere dönüş
 {
   dogru(kit.surusFark().length === 0, 'yüklenince SURUS resmî değerlerde olmalı');
@@ -189,6 +203,25 @@ let yeniOzet = '';
       for (let i = 0; i < 20 * 60 && kit.aracDurum(c).vites !== -1; i++) kit.carPhys(c, 1 / 60, -1, 0, false);
       for (let i = 0; i < 60; i++) kit.carPhys(c, 1 / 60, -1, 0, false);
       dogru(kit.aracDurum(c).vites === -1 && c.fw < -0.5, 'yeni model: frene basılı tutunca durup geri gitmeli'); }
+    // devrilme: sedan ve süper arabalar virajda devrilmez; Doblu 80 km/s'te tam direksiyonla devrilir. Yan kayarken çarpma devirir.
+    // Devrik araç sürülemez ve sürtünerek durur; yavaş devrilip yan yatan durunca kendi tekerine düşer, tavanındaki itilmeden düzelmez.
+    for (const mk of ['egea', 'dogan', 'bemve', 'porsa', 'ferro', 'bugi']) { const c = yap(mk, 80 / 3.6); for (let i = 0; i < 180; i++) kit.carPhys(c, 1 / 60, 0, 1, false);
+      dogru(!c.devrik, `devrilme: ${mk} 80 km/s'te tam direksiyonla devrilmemeli`); }
+    { const c = yap('doblu', 80 / 3.6); let d = null; for (let i = 0; i < 180 && !d; i++) { kit.carPhys(c, 1 / 60, 0, 1, false); d = c.devrik; }
+      dogru(d && d.neden === 'viraj', 'devrilme: Doblu 80 km/s\'te tam direksiyonla virajda devrilmeli');
+      for (let i = 0; i < 60; i++) kit.carPhys(c, 1 / 60, 1, 1, false);
+      dogru(!c.devrik || kit.aracDurum(c).devrik, 'devrilme: aracDurum devrik alanı'); }
+    { const c = yap('egea', 15); kit.carPhys(c, 1 / 60, 0, 0, false); const once = c.hp;
+      dogru(!kit.devrilmeDenetle(c, 5) && kit.devrilmeDenetle(c, 9), 'devrilme: yan hız 8 m/s\'i geçen çarpma devirmeli, geçmeyen devirmemeli');
+      dogru(c.devrik.hedef < 3 && c.devrik.kendi, 'devrilme: 9 m/s\'lik yan çarpmada araç yan yatmalı ve doğrulmaya meyilli olmalı');
+      let t = 0; for (; t < 15 && c.devrik; t += 1 / 60) kit.carPhys(c, 1 / 60, 1, 1, false);
+      dogru(!c.devrik && t > 1, `devrilme: yan yatan araç durunca kendi tekerine düşmeli (${t.toFixed(1)} sn)`); }
+    { const c = yap('egea', 15); kit.carPhys(c, 1 / 60, 0, 0, false); kit.devrilmeDenetle(c, 15);
+      dogru(c.devrik && c.devrik.hedef > 3, 'devrilme: 15 m/s\'lik yan çarpmada araç tavanına dönmeli');
+      const x0 = c.fs ? c.fs.x : c.x; for (let i = 0; i < 10 * 60; i++) kit.carPhys(c, 1 / 60, 1, 1, false);
+      dogru(c.devrik && Math.hypot(c.vx, c.vy) < 0.01, 'devrilme: tavanındaki araç gazla gitmemeli, durmalı ve kendiliğinden düzelmemeli');
+      kit.devrikDogrult(c); for (let i = 0; i < 120; i++) kit.carPhys(c, 1 / 60, 0, 0, false);
+      dogru(!c.devrik, 'devrilme: itilen araç doğrulmalı'); }
     // yardımlar sıfıra çekilebilir (kapalı), aralık dışı reddedilir
     const r = kit.surusUygula({ yeni: { yardim: { karsiDireksiyon: 0, abs: 2 } }, katalog: { arac: { egea: { cekisOn: 0 } } } });
     dogru(r.uygulanan.sort().join() === 'katalog.arac.egea.cekisOn,yeni.yardim.karsiDireksiyon' && r.reddedilen.map(x => x.yol).join() === 'yeni.yardim.abs',

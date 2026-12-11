@@ -1,7 +1,7 @@
 // Sürüş ayar paneli (surus-panel.js): yalnız ?surus=panel ile etkin, F8 açar, Tweakpane CDN'den yüklenir.
 // Denenenler: panel kurulur; ayar değişince "yerel ayar" işareti çıkar ve sürüşe işler; içe aktarma geçersiz değeri reddeder;
 // çevrimiçi yarışta ayarlar resmî değerlere döner ve panel kilitlenir; panelde yazılan tuş oyuna gitmez; bayraksız oyunda panel yoktur.
-// ?surus=yeni: oyuncunun arabası yeni modelle sürülür, F9 eskiye geçer, çevrimiçi yarışta eski model; lastik izi gerçek kaymadan.
+// ?surus=yeni: oyuncunun arabası yeni modelle sürülür, F9 eskiye geçer, çevrimiçi yarışta eski model; lastik izi gerçek kaymadan; hasar yalnız yeni modelde; devrik araç itilerek doğrulur.
 const { test, expect } = require('@playwright/test');
 
 test.describe.configure({ mode: 'serial' });
@@ -109,6 +109,19 @@ test('?surus=yeni: oyuncunun arabası yeni modelle sürülür, F9 eskiye geçer,
     return { kayarken: kayarken > 0.3, tutarken };
   });
   expect(iz).toEqual({ kayarken: true, tutarken: 0 });
+  // hasar yalnız yeni modelde; devrik araca E: binilmez, itilir, araç doğrulur
+  const hd = await p.evaluate(() => {
+    const c = mkCar(player.x + 6, player.y, 0, 'egea'); cars.push(c); const eski = player.car; player.car = c; player.hidden = true;
+    carPhys(c, 1 / 60, 0, 0, false); damage(c, 30, 1, 0); const yeniHp = c.hp;
+    const e = mkCar(player.x + 12, player.y, 0, 'egea'); cars.push(e); player.car = e; SURUS_SECIM.yeni = false; carPhys(e, 1 / 60, 0, 0, false); damage(e, 30, 1, 0); const eskiHp = e.hp; SURUS_SECIM.yeni = true;
+    player.car = null; player.hidden = false; c.devrik = { aci: Math.PI, hedef: Math.PI, yon: 1, t: 0, neden: 'test', kendi: false, donus: false };
+    const [x, y] = doorPos(c, 1); player.x = x; player.y = y; toggleCar(); const anim = player.anim && player.anim.k, bindi = player.car === c;
+    // oyunun kendi güncellemesiyle (update): itme ve boştaki devrik aracın doğrulması oyuncu araçta değilken de ilerlemeli
+    for (let i = 0; i < 6 * 60 && c.devrik; i++) update(1 / 60);
+    const sonuc = { yeniHp: yeniHp < 100, eskiHp, anim, bindi, dogruldu: !c.devrik };
+    for (const o of [c, e]) cars.splice(cars.indexOf(o), 1); player.car = eski; return sonuc;
+  });
+  expect(hd).toEqual({ yeniHp: true, eskiHp: 100, anim: 'it', bindi: false, dogruldu: true });
   expect({ yeni, eski: eski.model, yaris }).toEqual({
     yeni: { model: 'yeni', etiket: 'YENİ SÜRÜŞ · F9' }, eski: 'eski', yaris: { model: 'eski', etiket: 'ESKİ SÜRÜŞ (yarış) · F9' },
   });

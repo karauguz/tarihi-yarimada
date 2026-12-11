@@ -701,12 +701,18 @@ function toggleCar(){
  if(storyTalkTry())return;
  {const qn=nearQuestNpc();if(qn){const nc=nearestCar();if(!nc||Math.hypot(qn.x-player.x,qn.y-player.y)<Math.hypot(nc.x-player.x,nc.y-player.y)+0.8){talkTo(qn);return;}}}
  const c=nearestCar();if(!c)return;
+ if(c.devrik&&typeof devrikItmeSuresi==='function'){player.anim={k:'it',c,t:0,sure:devrikItmeSuresi(c)};return;}   // devrik araç: binilmez, itilerek doğrultulur
  const occupied=!!(c.ai||c.cop);
  player.anim={k:'enter',c,t:0,sx:player.x,sy:player.y,moto:c.type==='moto',jack:occupied};
  if(c.type==='police'&&occupied)crime(2,'Polis aracı çaldın!');else if(c.ai)crime(1,'Araç gasbettin!',true);
  if(c.ai)c.ai.v=0;c.vx=c.vy=0;}
 function updateAnim(dt){const A=player.anim;if(!A)return;A.t+=dt;const c=A.c;
  if(c.wreck){player.anim=null;if(player.car===c){player.car=null;player.hidden=false;}return;}
+ if(A.k==='it'){   // devrik aracı itme: araca yaslanır, süre dolunca araç doğrulur; uzaklaşırsa bırakır
+  if(!c.devrik||Math.hypot(c.x-player.x,c.y-player.y)>c.L/2+3.5){player.anim=null;return;}
+  player.a=Math.atan2(c.y-player.y,c.x-player.x);player.step+=dt*3;
+  if(A.t>=A.sure){devrikDogrult(c);if(!walk(c.x,c.y)){const[x,y]=freeSpot(c.x,c.y,1.2,true);c.x=x;c.y=y;c.fs=null;}player.anim=null;toast('Araç doğrultuldu.','good');}
+  return;}
  if(A.k==='enter'){
   if(A.jack){ // önce sürücü kapıyı açıp kaçar
    if(A.t<0.35){c.door=A.t/0.35;return;}
@@ -730,9 +736,16 @@ function onEnter(c){
 // =============================================================== fizik
 let shake=0;
 // Sürüş fiziği (SURUS ayarları, carPhys, carAdim, moveCar) ve araç durumu (aracDurum): surus.js
-function damage(c,amt,lx,ly){if(c.wreck||amt<=0)return;amt*=100/c.m.hp;if(c===player.car&&amt>4){shake=Math.min(0.6,amt/30);noise(0.18,Math.min(0.4,amt/60));}return; // hasar kapalı: sadece sarsıntı ve ses
+function damage(c,amt,lx,ly){if(c.wreck||amt<=0)return;amt*=100/c.m.hp;if(c===player.car&&amt>4){shake=Math.min(0.6,amt/30);noise(0.18,Math.min(0.4,amt/60));}
+ if(c.model==='yeni'){hasarIsle(c,amt*SURUS.yeni.hasar.carpma,lx,ly);return;}   // yeni sürüş modelinde (?surus=yeni) hasar açık: can, göçük, sonu pert
+ return; // hasar kapalı: sadece sarsıntı ve ses
 
  if(c===player.car&&amt>4){shake=Math.min(1,amt/25);noise(0.18,Math.min(0.4,amt/60));}}
+// Yeni sürüş modelinin hasarı: can düşer, çarpılan yerde göçük. Can 45'in altında duman, 20'nin altında yangın, 0'da araç pert
+// (sürülemez, 5 sn sonra patlar: updateParticles, explode). Eşiklerde bir kez uyarı. Tamirhane onarır.
+function hasarIsle(c,amt,lx,ly){const h0=c.hp;c.hp=Math.max(0,c.hp-amt);
+ if(amt>3&&c.dents.length<14)c.dents.push([lx||0,ly||0,Math.min(1,amt/25)]);
+ if(c===player.car){if(h0>=40&&c.hp<40&&c.hp>0)toast('Araç hasarlı! Turuncu ⚙ tamirhaneye götür.','bad');if(h0>0&&c.hp<=0)toast('Araç pert! Hemen in, yanmak üzere.','bad');}}
 function carCar(){for(let i=0;i<cars.length;i++){const a=cars[i];for(let j=i+1;j<cars.length;j++){const b=cars[j],dx=b.x-a.x,dy=b.y-a.y;
  const m=(a.L+b.L)*0.27+0.6;if(Math.abs(dx)>m||Math.abs(dy)>m)continue;const d=Math.hypot(dx,dy);if(d>=m||d<1e-3)continue;
  if(a.ai&&b.ai||a.ghost||b.ghost||(a.kat|0)!==(b.kat|0))continue;
@@ -1286,6 +1299,7 @@ function update(dt){
  T+=dt;shake=Math.max(0,shake-dt*2.5);hornT=Math.max(0,hornT-dt);state.min+=dt;crimeCool=Math.max(0,crimeCool-dt);player.knock=Math.max(0,(player.knock||0)-dt);if(player.hp<PERK.hp)player.hp=Math.min(PERK.hp,player.hp+dt*1.5);
  const day=((state.min%1440)+1440)%1440,hr=day/60;DARK=hr<5||hr>=20.5?1:hr<7?1-(hr-5)/2:hr>18.5?(hr-18.5)/2:0;
  updateAnim(dt);
+ for(const c of cars)if(c.devrik&&c!==player.car)carPhys(c,dt,0,0,false);   // boştaki devrik araç: kayar, durur, itilince doğrulur (surus.js devrikAdim)
  const up=keys.KeyW||keys.ArrowUp,dn=keys.KeyS||keys.ArrowDown,lf=keys.KeyA||keys.ArrowLeft,rt=keys.KeyD||keys.ArrowRight;
  const jm=Math.hypot(joy.x,joy.y),jOn=joy.id!==null&&jm>0.18;
  if(player.car&&!player.anim){const c=player.car;let acc=(up?1:0)-(dn?1:0),steer=(rt?1:0)-(lf?1:0);
@@ -1359,8 +1373,8 @@ function update(dt){
   let st='';
   if(c){const nm=c.m.n.toLocaleUpperCase('tr-TR');const hp=Math.round(c.hp);
    st=`${nm} <span style="color:#ffd84a">${Math.round(sp*3.6)} km/s</span>`;}
-  else{st='YAYA';if(nearQuestNpc()||stTalkable())st+=' · <span style="color:#ffd84a">'+(isTouch?'KONUŞ':'[E] konuş')+'</span>';const n=nearestCar();if(n)st+=' · <span style="color:#ffd84a">'+(isTouch?'BİN':'[E] bin')+'</span>';if(peds.some(p=>!p.down&&!p.quest&&Math.hypot(p.x-player.x,p.y-player.y)<2.6))st+=' · <span style="color:#e64a3c">'+(window.YUMRUK&&YUMRUK.Y.hiz>0.8?(isTouch?'YUMRUK':'[F] yumruk'):(isTouch?'KAVGA':'[F] kavga'))+'</span>';if(Math.hypot(PLACES.kurye.x-player.x,PLACES.kurye.y-player.y)<12&&!mission.stage)st+=' · <span style="color:#4fd06a">'+(isTouch?'GÖREV':'[T]')+' kurye işi</span>';}
-  statEl.innerHTML=st;tbE.textContent=player.car?'İN':(nearQuestNpc()||stTalkable())?'KONUŞ':'BİN';
+  else{st='YAYA';if(nearQuestNpc()||stTalkable())st+=' · <span style="color:#ffd84a">'+(isTouch?'KONUŞ':'[E] konuş')+'</span>';const n=nearestCar();if(n)st+=' · <span style="color:#ffd84a">'+(n.devrik?(isTouch?'İT':'[E] it'):(isTouch?'BİN':'[E] bin'))+'</span>';if(peds.some(p=>!p.down&&!p.quest&&Math.hypot(p.x-player.x,p.y-player.y)<2.6))st+=' · <span style="color:#e64a3c">'+(window.YUMRUK&&YUMRUK.Y.hiz>0.8?(isTouch?'YUMRUK':'[F] yumruk'):(isTouch?'KAVGA':'[F] kavga'))+'</span>';if(Math.hypot(PLACES.kurye.x-player.x,PLACES.kurye.y-player.y)<12&&!mission.stage)st+=' · <span style="color:#4fd06a">'+(isTouch?'GÖREV':'[T]')+' kurye işi</span>';}
+  statEl.innerHTML=st;tbE.textContent=player.car?'İN':(nearQuestNpc()||stTalkable())?'KONUŞ':(nearestCar()||{}).devrik?'İT':'BİN';
   let ob='';
   if(objFlash>0)ob=objFlashMsg;
   else if(wpOnde())ob='📍 Hedef · '+fmtDist(gps.len||0)+' · '+(state.wpName||streetAt(state.wp[0],state.wp[1],40)||'işaretli nokta');
@@ -2866,6 +2880,10 @@ function sync3(){const sc=R3.scene,used=S3.used,G=R3.G,pc=player.car,px=pc?pc.x:
  KAT=player.kat|0;
  lekeler(!!KP&&!KP.insanGolge,!!KP&&!!KP.golgeDuragan);
  hook('sync3',sc);
+ // devrik araç (surus.js devrilme): gövde, uzun ekseni çevresinde devrilme açısı kadar döner ve kenarının üstünde yükselir.
+ // Kancalardan sonra: süspansiyon ve diğer kancalar gövdeyi yazdıktan sonra uygulanır.
+ for(const c of cars){if(!c.devrik)continue;const o=R3.dyn.get(c);if(!o)continue;const d=c.devrik,f=d.aci,H=1.45;
+  o.rotateX(d.yon*f);o.position.y+=c.Wd/2*Math.sin(Math.min(f,Math.PI/2))+(f>Math.PI/2?H*(1-Math.cos(f-Math.PI/2))-c.Wd/2*(1-Math.sin(f)):0);}
  // oyuncu
  if(!R3.player){R3.player=pedMesh(PLAYERLOOK,true);sc.add(R3.player);}
  R3.player.visible=!player.hidden;if(!player.hidden){poseHuman(R3.player,player);}
@@ -3035,7 +3053,6 @@ function skids3D(){if(!SKID.dirty)return;SKID.dirty=false;
 function noiseBuf(a){return SES.gurultuTamponu();} // ortak 2 sn beyaz gürültü (ses/cekirdek.js): motor, lastik, radyo davulları, noise()
 function shaperCurve(k){const n=1024,c=new Float32Array(n);for(let i=0;i<n;i++){const x=i/(n-1)*2-1;c[i]=(1+k)*x/(1+k*Math.abs(x));}return c;}
 let ENG2=null,HORN={stop:0};
-const VITES_DIZI=new WeakMap();   // araç modeli → vites kırmızı çizgi hızları (geçici şanzıman)
 function engineSound2(){const a=AC;if(!a)return;const t=a.currentTime,c=player.car;
  if(!ENG2){const out=a.createGain();out.gain.value=0;const comp=a.createDynamicsCompressor();out.connect(comp);comp.connect(SES.bus('arac'));
   const lp=a.createBiquadFilter();lp.type='lowpass';lp.Q.value=2.2;const sh=a.createWaveShaper();sh.curve=shaperCurve(3);sh.connect(lp);lp.connect(out);
@@ -3051,28 +3068,23 @@ function engineSound2(){const a=AC;if(!a)return;const t=a.currentTime,c=player.c
  const hOn=MODE==='world'&&(t<HORN.stop||keys.KeyQ&&HORN.held);E.hg.gain.setTargetAtTime(hOn?0.11:0,t,hOn?0.008:0.03);
  if(!c||c.wreck||MODE!=='world'||!player.hidden){E.out.gain.setTargetAtTime(0,t,0.1);if(SES.lastik)SES.lastik.guncelle({kayma:0});SES.arac.guncelle({acik:false});return;}
  const m=c.m,moto=m.type==='moto',sup=m.body==='super'||m.body==='coupe',bus=m.body==='bus'||m.body==='minibus';
- const fw=Math.abs(c.vx*Math.cos(c.a)+c.vy*Math.sin(c.a)),gears=sup?7:bus?4:moto?6:5,top=m.vmax*0.97;
- // Sesin otomatik şanzımanı: vites dizisi aracın kendi ivme eğrisinden, her vites bir öncekinden uzun; büyütme yumuşatılmış
- // gaza bakar, gaza kısa basıp bırakmak vitesi oynatmaz (ses/hesap.js vitesOranlari, vitesAdimi). Devir zamana göre yumuşar
- // (kare hızından bağımsız). Kullanıcı oyunda denedi ve onayladı (2026-12-11); surus.js'teki hıza bağlı şanzıman (alt vitesler
- // kısa, gecikmesiz) ses için kullanılmaz: o yalnız gösterge ve panel için, sürüşü de etkilemez.
- if(!VITES_DIZI.has(m))VITES_DIZI.set(m,SES_HESAP.vitesOranlari(v=>m.acc*SURUS.ivme*GUC(v/m.vmax),top,gears));
- const dt=clamp(t-(c.sesT??t),0,0.1);c.sesT=t;const sz=c.sanziman||(c.sanziman={vites:c.gear|0});
- const rpm=SES_HESAP.vitesAdimi(sz,{hiz:fw,gaz:c.thr,dt,vg:VITES_DIZI.get(m)});c.gear=sz.vites;c.shiftT=sz.gecis;   // durunca rölanti (0,08)
- const tau=c.shiftT>0?0.1:rpm>(c.rpmS??rpm)?0.08:0.14;c.rpmS=(c.rpmS??rpm)+(rpm-(c.rpmS??rpm))*(1-Math.exp(-dt/tau));const r=c.rpmS;
+ const top=m.vmax*0.97;
+ // Vites ve devir sürüşün şanzımanından (surus.js sanziman, aracDurum): ses dalının şanzımanı (kullanıcının oyunda onayladığı
+ // vites düzeni) oraya taşındı, 120 Hz fizik adımında, kare hızından bağımsız. devirOrani sözleşmesi 0 rölanti, 1 kesme;
+ // sentez rölantiyi 0,08'de bekler (SURUS.sanziman.taban), taban burada geri eklenir.
+ const ad=aracDurum(c),Z=SURUS.sanziman,r=Z.taban+(1-Z.taban)*ad.devirOrani;c.rpmS=r;
  const idle=moto?34:bus?17:sup?26:22,maxf=moto?190:bus?70:sup?150:110,f=idle+(maxf-idle)*r,wob=1+Math.sin(t*(30+r*20))*0.012*(1-r);
  E.o1.frequency.setTargetAtTime(f*wob,t,0.03);E.o2.frequency.setTargetAtTime(f*1.006*wob,t,0.03);E.o3.frequency.setTargetAtTime(f*2.01,t,0.03);E.o4.frequency.setTargetAtTime(f*0.5,t,0.03);
  E.lp.frequency.setTargetAtTime(220+r*(sup?2600:1500)+c.thr*700,t,0.05);
  E.bp.frequency.setTargetAtTime(f*4,t,0.05);E.ng.gain.setTargetAtTime((bus?0.05:0.02)+c.thr*0.05*r,t,0.06);
  // fiziksel motor modeli (ses/arac.js) hazırsa motoru o çalar, sentezin motor kısmı susar; lastik ve korna sentezde kalır.
- // Devir yukarıdaki şanzımandan; hız ve gaz sürüş fiziğinden (surus.js aracDurum, 120 Hz adımda), o yoksa aracın kendisinden.
- const ad=typeof aracDurum==='function'?aracDurum(c):null;
- const modelde=SES.arac.guncelle({acik:true,mk:c.mk,m,oran:(r-0.08)/0.92,hizOrani:(ad?Math.abs(ad.ileri):fw)/top,gaz:c.shiftT>0?0:ad?ad.gaz:c.thr});
+ // vites atarken (aracDurum.vitesGecisi) gaz kesilmiş gibi çalar.
+ const modelde=SES.arac.guncelle({acik:true,mk:c.mk,m,oran:ad.devirOrani,hizOrani:Math.abs(ad.ileri)/top,gaz:ad.vitesGecisi?0:ad.gaz});
  E.out.gain.setTargetAtTime(modelde?0:(0.05+r*0.06+c.thr*0.04)*(moto?0.9:1),t,0.08);
  // lastik: fren kilidi, yanlama, el freni, patinaj (ses/lastik.js; tür ve miktar skidTick'ten); zemin (asfalt, taş, çim…) ses/baglanti.js.
  // Yeni sürüş modelinde kayma sesi lastiklerin gerçek kayma açısından (aracDurum kaymaOn/kaymaArka, ses/hesap.js kaymaSesi): lastik
  // tutuşun sınırına gelince hafif, sınırı aşıp kayınca güçlü cıyaklar; eski modelde skidTick'in değeri olduğu gibi.
- if(SES.lastik){const yk=ad&&ad.model==='yeni'&&typeof SURUS!=='undefined'&&SURUS.yeni,
+ if(SES.lastik){const yk=ad.model==='yeni'&&SURUS.yeni,
   L=SES_HESAP.kaymaSesi(yk?ad.kaymaOn:NaN,yk?ad.kaymaArka:NaN,yk?SURUS.yeni.lastik.tepeAci:0,Math.hypot(c.vx,c.vy),c.skid||0,c.skidTur);
   SES.lastik.guncelle({kayma:L.kayma,tur:L.tur,hiz:Math.hypot(c.vx,c.vy),moto,zemin:typeof zeminTuru==='function'?zeminTuru(c.x,c.y,c.kat):'asfalt'});}}
 function hornSound(){const a=audio();if(!a)return;const moto=player.car&&player.car.type==='moto',bus=player.car&&player.car.m.body==='bus';engineSound2();

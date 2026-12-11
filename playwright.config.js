@@ -1,6 +1,8 @@
 // Duman testi: oyunu gerçek bir Chromium'da açıp temel eylemleri dener (tests/duman.spec.js).
 const { defineConfig } = require('@playwright/test');
-const PORT = 8799;
+// TEST_PORT: aynı makinede iki çalışma klasörü (ör. git worktree) aynı anda test koşarken biri başka port seçer; yoksa
+// reuseExistingServer ötekinin sunucusuna bağlanıp yanlış klasörü sınayabilir. Varsayılan 8799.
+const PORT = +process.env.TEST_PORT || 8799;
 module.exports = defineConfig({
   testDir: 'tests',
   timeout: 300000,                 // oyun büyüdükçe CI makinesinde yükleme 2 dakikayı aşabiliyor (beforeAll da bu sınırı kullanır)

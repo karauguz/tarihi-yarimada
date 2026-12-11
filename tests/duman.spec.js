@@ -462,8 +462,9 @@ test('ortam sesleri: deniz kıyısında deniz, gece cırcır, araçta kabin süz
   if (s.aracta) expect(s.karada.kabin, 'araçta kabin süzgeci').toBeGreaterThan(0.5);
 });
 
-// Motor devri (sesin şanzımanı, ses/hesap.js vitesAdimi; surus.js'teki aracDurum devri ses için kullanılmaz): gaz bırakıp yavaşlarken vites küçülür ama devir kırmızı
-// çizgiye sıçramaz; devir hızla birlikte iner. engineSound2 her adımda gerçek zamanla (AC saati) çağrılır.
+// Motor devri (surus.js sanziman, aracDurum; motor sesi devri buradan okur): gaz bırakıp yavaşlarken vites küçülür ama devir
+// kırmızı çizgiye sıçramaz; devir hızla birlikte iner. Fizik durdurulur, şanzıman adımı (sanziman) testin verdiği hızla her
+// 25 ms'de çalışır, ardından engineSound2; kaydedilen devir sentezin devri (c.rpmS, rölanti 0,08).
 test('motor devri: gaz bırakıp yavaşlarken vites küçültmede devir sıçramaz', async () => {
   const s = await page.evaluate(async () => {
     const bekle = ms => new Promise(r => setTimeout(r, ms));
@@ -473,13 +474,14 @@ test('motor devri: gaz bırakıp yavaşlarken vites küçültmede devir sıçram
     // ancak ikinci viteste olur ve "üst viteste" ön koşulu şansa kalırdı
     const c = mkCar(player.x + 30, player.y, 0, 'egea');
     const top = c.m.vmax * 0.97, r = [], vites = [];
-    const asilAd = window.aracDurum; window.aracDurum = undefined;   // hız yalnız testin verdiği olsun (aracDurum c.fw'yi okur, fizik durdu)
     try {
       player.car = c; player.hidden = true;
-      const adim = async (v, gaz, kayit) => { c.thr = gaz; c.vx = Math.cos(c.a) * v; c.vy = Math.sin(c.a) * v; engineSound2(); if (kayit) { r.push(c.rpmS); vites.push(c.gear); } await bekle(25); };
+      // vites 0 tabanlı kaydedilir (aracDurum.vites 1 tabanlı): eşikler şanzıman sürüşe taşınmadan önceki testle aynı
+      const adim = async (v, gaz, kayit) => { c.thr = gaz; c.fw = v; c.vx = Math.cos(c.a) * v; c.vy = Math.sin(c.a) * v; sanziman(c, 0.025); engineSound2();
+        if (kayit) { r.push(c.rpmS); vites.push(aracDurum(c).vites - 1); } await bekle(25); };
       for (let i = 0; i <= 160; i++) await adim(1 + top * 0.75 * i / 160, 1, false);   // tam gazla hızlan
       for (let i = 0; i <= 140; i++) await adim(1 + top * 0.75 * (1 - i / 140), 0, true);   // gazı bırak, yavaşla
-    } finally { Object.assign(player, { car: eski.car, hidden: eski.hidden, x: eski.x, y: eski.y }); window.update = eski.update; window.aracDurum = asilAd; engineSound2(); }
+    } finally { Object.assign(player, { car: eski.car, hidden: eski.hidden, x: eski.x, y: eski.y }); window.update = eski.update; engineSound2(); }
     let enCokArtis = 0; for (let i = 1; i < r.length; i++) enCokArtis = Math.max(enCokArtis, r[i] - r[i - 1]);
     let degisim = 0; for (let i = 1; i < vites.length; i++) if (vites[i] !== vites[i - 1]) degisim++;
     return { enCokArtis, enYuksek: Math.max(...r), ilk: r[0], ilkVites: vites[0], sonVites: vites[vites.length - 1], degisim };

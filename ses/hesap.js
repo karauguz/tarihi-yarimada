@@ -157,7 +157,8 @@
     return k > k0 ? { kayma: k, tur: 'kayma' } : { kayma: k0, tur: tur0 };
   }
 
-  // Motor sesinin otomatik şanzımanı (surus.js'teki hıza bağlı şanzıman yalnız gösterge ve panel için; ses bunu kullanır).
+  // Otomatik şanzımanın ilk sürümü. Oyunda artık kullanılmaz: aynı algoritma ve sabitlerle surus.js'e taşındı (SURUS.sanziman,
+  // vitesDizisi, sanziman) ve sürüşün tek şanzımanı oldu; motor sesi devri aracDurum'dan okur. Burada Node testleriyle kalır.
   // Oyunda araçlar gerçeğinden ~2,5 kat hızlı ivmelenir (Egeya 10 sn'de son hıza); gerçek vites oranları burada her
   // 1–1,5 sn'de bir vites değiştirir. Bunun yerine dizi aracın kendi tam gaz hız-zaman eğrisinden kurulur: ikinci vitesten
   // sonra her vites bir öncekinden VITES_UZAMA kat uzun sürer (gerçek arabada da üst vitesler uzundur); birinci vites
