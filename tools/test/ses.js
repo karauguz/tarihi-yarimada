@@ -133,6 +133,23 @@ const yakin = (a, b, e = 1e-9) => Math.abs(a - b) <= e;
     dogru(!ysic, 'yuvarlanma hızla sıçramadan değişir (0,1 m/sn başına en çok 0,03)');
     const yg = [Y('arnavut', NaN), Y(undefined, -5), Y('arnavut', 1e6)];
     dogru(yg.every(k => [k.ugultu, k.tikirti, k.f, k.oran].every(Number.isFinite)) && yg[2].ugultu <= 1 && yg[2].oran <= 4, 'yuvarlanma NaN, eksi ve aşırı hıza dayanır');
+    // yeni sürüş modelinde lastik sesi kayma açısından (surus.js aracDurum kaymaOn/kaymaArka, derece; tepe açısı 8°)
+    const K = H.kaymaSesi;
+    const ayni = (a, b) => a.kayma === b.kayma && a.tur === b.tur;
+    dogru(ayni(K(undefined, undefined, 8, 20, 0.6, 'fren'), { kayma: 0.6, tur: 'fren' }) && ayni(K(NaN, 3, 8, 20, 0, null), { kayma: 0, tur: null }) && ayni(K(3, 3, 0, 20, 0.4, 'el'), { kayma: 0.4, tur: 'el' }),
+      'açı yoksa (eski model) skidTick değeri olduğu gibi geçer');
+    dogru(K(0, 0, 8, 20, 0, null).kayma === 0 && K(6, 5, 8, 20, 0, null).kayma === 0, 'tutuş tepesinin altında (normal viraj) cıyaklama yok');
+    const onT = K(8, 2, 8, 14, 0, null).kayma;
+    dogru(onT > 0 && onT < 0.2, 'ön lastik tepe açısında (sert viraj, sınırda) yalnız hafif ses: ' + onT.toFixed(3));
+    dogru(K(2, 16, 8, 14, 0, null).kayma > 0.5 && K(2, 16, 8, 14, 0, null).tur === 'kayma', 'arka 2× tepe kayarken (savrulma) güçlü cıyaklama, tür kayma');
+    dogru(K(2, 40, 8, 14, 0, null).kayma === 1 && K(40, 2, 8, 14, 0, null).kayma <= 0.8, 'tam kaymada en çok 1; ön kayması arkadan kısık');
+    dogru(K(-3, -16, 8, 14, 0, null).kayma === K(3, 16, 8, 14, 0, null).kayma, 'kayma yönü (işaret) sesi değiştirmez');
+    dogru(K(2, 40, 8, 1.5, 0, null).kayma === 0 && K(2, 40, 8, 4, 0, null).kayma < K(2, 40, 8, 8, 0, null).kayma, 'park hızında açı büyük olsa da ses yok, hızla açılır');
+    dogru(ayni(K(2, 10, 8, 14, 0.8, 'el'), { kayma: 0.8, tur: 'el' }) && K(2, 30, 8, 14, 0.35, 'fren').tur === 'kayma', 'el freni, fren, patinaj daha güçlüyse o çalar; kayma güçlüyse kayma');
+    let ksic = false, konc = 0; for (let a = 0; a <= 30; a += 0.05) { const k = K(0, a, 8, 15, 0, null).kayma; if (Math.abs(k - konc) > 0.01) ksic = true; konc = k; }
+    dogru(!ksic, 'kayma sesi açıyla sıçramadan artar (0,05° başına en çok 0,01)');
+    const kg = [K(1e9, -1e9, 8, 1e9, 2, 'kayma'), K(5, 5, 8, NaN, NaN, 'fren')];
+    dogru(kg.every(k => Number.isFinite(k.kayma) && k.kayma >= 0 && k.kayma <= 1) && kg[1].tur === null, 'kayma sesi aşırı ve geçersiz değerlere dayanır');
   }
   {
     // sesin şanzımanı: oyunun ivme modeliyle (surus.js SURUS.ivme, GUC) birkaç gerçek araç

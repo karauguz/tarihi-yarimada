@@ -571,6 +571,32 @@ test('lastik sesi: Arnavut kaldırımında kaymadan uğultu, asfaltta yok', asyn
   }
 });
 
+// Lastik sesi ve yeni sürüş modeli: engineSound2 kayma sesini lastiklerin gerçek kayma açısından alır (surus.js aracDurum
+// kaymaOn/kaymaArka; ses/hesap.js kaymaSesi). Arka tepe açısının iki katı kayarken cıyaklar, tutuş sınırının altında susar;
+// eski modelde aynı açı alanları sesi değiştirmez (skidTick'in değeri geçer).
+test('lastik sesi: yeni sürüş modelinde kayma açısından cıyaklama', async () => {
+  const s = await page.evaluate(() => {
+    const eski = { car: player.car, hidden: player.hidden, update: window.update };
+    window.update = () => {};   // fizik durur: kayma açıları yalnız testin verdiği
+    const tp = SURUS.yeni.lastik.tepeAci;
+    const c = mkCar(player.x + 30, player.y, 0, 'egea'); c.vx = 14; c.vy = 0; c.skid = 0; c.skidTur = null; c.yuk = { on: 1, arka: 1 };
+    const sur = (model, on, arka) => { c.model = model; c.kayma = { on: on * DER, arka: arka * DER, patinajOn: false, patinajArka: false };
+      engineSound2(); const d = SES.lastik.durum(), a = aracDurum(c); return { kayma: d.kayma, tur: d.tur, ciyak: d.ciyak, aOn: a.kaymaOn, aArka: a.kaymaArka }; };
+    try {
+      player.car = c; player.hidden = true;
+      return { tp, savrulma: sur('yeni', 2, tp * 2), normal: sur('yeni', tp * 0.5, tp * 0.4), sinirda: sur('yeni', tp, 2), eskiModel: sur('eski', 2, tp * 2) };
+    } finally { Object.assign(player, { car: eski.car, hidden: eski.hidden }); window.update = eski.update; SES.lastik.guncelle({ kayma: 0 }); }
+  });
+  expect(s.savrulma.aArka, 'aracDurum kayma açısını derece verir').toBeCloseTo(s.tp * 2, 3);
+  expect(s.savrulma.kayma, 'arka iki kat tepe açısında kayarken güçlü kayma sesi').toBeGreaterThan(0.5);
+  expect(s.savrulma.tur).toBe('kayma');
+  expect(s.savrulma.ciyak, 'cıyaklama çalar').toBeGreaterThan(0.3);
+  expect(s.normal.kayma, 'tutuş sınırının altında ses yok').toBe(0);
+  expect(s.sinirda.kayma, 'ön lastik sınırda: hafif').toBeGreaterThan(0);
+  expect(s.sinirda.kayma).toBeLessThan(0.2);
+  expect(s.eskiModel.kayma, 'eski modelde açı alanı sesi değiştirmez').toBe(0);
+});
+
 // Yankı, köprü altı: teknedeyken ya da yüzerken köprü güvertesinin (Galata Köprüsü) altında viyadük altı yankısı;
 // karada hAt güverteyi zemin saydığı için köprü altı yoktur.
 test('yankı: suda köprü güvertesinin altında köprü altı yankısı, karada değil', async () => {

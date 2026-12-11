@@ -9,7 +9,7 @@
 (function (kok) {
   'use strict';
   const SES = kok.SES, H = kok.SES_HESAP;
-  let D = null, son = { ciyak: 0, hisirti: 0, gurleme: 0, f0: 0 }, sonY = { ugultu: 0, tikirti: 0 }, sonZemin = 'asfalt';
+  let D = null, son = { ciyak: 0, hisirti: 0, gurleme: 0, f0: 0 }, sonY = { ugultu: 0, tikirti: 0 }, sonZemin = 'asfalt', sonKayma = 0, sonTur = null;
 
   // Yumuşak rastgele dalga: saniyede `hiz` noktadan geçen, noktalar arası kosinüsle yumuşatılmış, -1..1 aralığında döngü.
   function titresimTamponu(a, sn, hiz, tohum) {
@@ -103,12 +103,13 @@
       D.ub.frequency.setTargetAtTime(Y.f, t, 0.1);
       D.tumsekK.playbackRate.setTargetAtTime(Y.oran, t, 0.1); D.darbeK.playbackRate.setTargetAtTime(Y.oran, t, 0.1);
     }
+    sonKayma = Number.isFinite(o.kayma) ? Math.max(0, Math.min(1, o.kayma)) : 0; sonTur = sonKayma > 0 ? o.tur || null : null;
     son = K; sonY = Y; sonZemin = H.ZEMINLER.includes(o.zemin) ? o.zemin : 'asfalt';
   }
 
   SES.lastik = {
     guncelle,
-    durum: () => ({ kurulu: !!D, zemin: sonZemin, ciyak: +son.ciyak.toFixed(3), hisirti: +son.hisirti.toFixed(3), gurleme: +son.gurleme.toFixed(3), f0: Math.round(son.f0),
+    durum: () => ({ kurulu: !!D, zemin: sonZemin, kayma: +sonKayma.toFixed(3), tur: sonTur, ciyak: +son.ciyak.toFixed(3), hisirti: +son.hisirti.toFixed(3), gurleme: +son.gurleme.toFixed(3), f0: Math.round(son.f0),
       ugultu: +sonY.ugultu.toFixed(3), tikirti: +sonY.tikirti.toFixed(3) }),
   };
 })(window);
