@@ -1,7 +1,7 @@
 // Sürüş ayar paneli (surus-panel.js): yalnız ?surus=panel ile etkin, F8 açar, Tweakpane CDN'den yüklenir.
 // Denenenler: panel kurulur; ayar değişince "yerel ayar" işareti çıkar ve sürüşe işler; içe aktarma geçersiz değeri reddeder;
 // çevrimiçi yarışta ayarlar resmî değerlere döner ve panel kilitlenir; panelde yazılan tuş oyuna gitmez; bayraksız oyunda panel yoktur.
-// ?surus=yeni: oyuncunun arabası yeni modelle sürülür, F9 eskiye geçer, çevrimiçi yarışta eski model.
+// ?surus=yeni: oyuncunun arabası yeni modelle sürülür, F9 eskiye geçer, çevrimiçi yarışta eski model; lastik izi gerçek kaymadan.
 const { test, expect } = require('@playwright/test');
 
 test.describe.configure({ mode: 'serial' });
@@ -100,6 +100,15 @@ test('?surus=yeni: oyuncunun arabası yeni modelle sürülür, F9 eskiye geçer,
   await p.waitForTimeout(700);
   const yaris = await adim();
   await p.evaluate(() => { YARIS.Y.yaris = null; });
+  // lastik izi yeni modelde gerçek kaymadan: arka kayınca iz var, kayma yokken (hız yüksek olsa da) yok
+  const iz = await p.evaluate(() => {
+    const c = mkCar(player.x, player.y, 0, 'egea'), D = Math.PI / 180;
+    Object.assign(c, { model: 'yeni', vx: 15, vy: 0, bp: 0, hb: false });
+    c.kayma = { on: 2 * D, arka: 30 * D, govde: 0, patinajOn: 0, patinajArka: 0 }; skidTick(c, 1 / 60); const kayarken = c.skid;
+    c.kayma = { on: 1 * D, arka: 1 * D, govde: 0, patinajOn: 0, patinajArka: 0 }; skidTick(c, 1 / 60); const tutarken = c.skid;
+    return { kayarken: kayarken > 0.3, tutarken };
+  });
+  expect(iz).toEqual({ kayarken: true, tutarken: 0 });
   expect({ yeni, eski: eski.model, yaris }).toEqual({
     yeni: { model: 'yeni', etiket: 'YENİ SÜRÜŞ · F9' }, eski: 'eski', yaris: { model: 'eski', etiket: 'ESKİ SÜRÜŞ (yarış) · F9' },
   });

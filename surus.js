@@ -67,6 +67,8 @@ const SURUS={
   },
   elFreni:{kilit:0.55,yanal:0.18},             // el freni: arka aksın boyuna frenlemesi ve kalan yanal tutuşu (aks tutuşunun oranı)
   yuk:{oran:0.7,yumusak:9},                    // ağırlık aktarımı (1 gerçek; arcade için az) ve gecikmesi (yaylanma, 1/sn)
+  kamera:{kayma:0.45,ivme:0.12,enCok:1.5,yumusak:3}, // kamera (yalnız yeni modelde): kayarken bakış, burunla gidiş yönü arasına bu oranla döner; boyuna ivmenin m/(m/s²) katı kadar uzaklaşır (gaz) ya da yaklaşır (fren), en çok enCok m, yumuşatma 1/sn
+  iz:{arka:1.15,on:1.3,aralik:2},              // lastik izi (yeni modelde gerçek kaymadan): kayma açısı tepe açısının bu katını geçince iz başlar, aralik kat daha fazlasında tam koyu
   dusukHiz:{alt:3,ust:7},                      // araç bu hızların (m/s) altında kinematik döner, arasında karışır: şehir hızında direksiyon çabuk ve kaymasız
  },
  // Araç kataloğu: gövdeye göre varsayılan (yeni eklenen araç için), araca göre özel değerler (her araç kendi kaydıyla). kutle kg; onAgirlik ön aksa düşen ağırlık oranı;
@@ -125,7 +127,7 @@ function surusFark(){return surusYapraklar(SURUS_RESMI).map(([yol,resmi])=>({yol
 // yollara sonlu sayı yazılır; resmîde pozitif olan değer sıfır ya da negatif olamaz (bölme, adım sayısı). Döner: {uygulanan, reddedilen}.
 // Elle verilmiş aralıklar: oranlar ve yardımlar sıfır olabilir (yardım kapalı, arkadan itiş). Diğerleri değerin kendisinden (panel).
 const SURUS_ARALIK=[
- [/^yeni\.yardim\.savrulmaSinir$/,5,90,1],[/^yeni\.yardim\.savrulmaGuc$/,0,20,0.5],[/^yeni\.yardim\.yonTutma$/,0,12,0.25],[/^yeni\.yardim\.yanalTutus$/,1,2,0.05],[/^yeni\.yardim\./,0,1.5,0.05],
+ [/^yeni\.yardim\.savrulmaSinir$/,5,90,1],[/^yeni\.yardim\.savrulmaGuc$/,0,20,0.5],[/^yeni\.yardim\.yonTutma$/,0,12,0.25],[/^yeni\.yardim\.yanalTutus$/,1,2,0.05],[/^yeni\.kamera\.(kayma|ivme)$/,0,1,0.01],[/^yeni\.yardim\./,0,1.5,0.05],
  [/\.(cekisOn|frenOn|onAgirlik)$/,0,1,0.01],[/^katalog\..*\.denge$/,0.5,1.5,0.01],[/^yeni\.yuk\.oran$/,0,1.5,0.05],[/^yeni\.elFreni\./,0,1,0.01],
 ];
 function surusAralik(yol){for(const[re,min,max,step]of SURUS_ARALIK)if(re.test(yol))return{min,max,step};return null;}
