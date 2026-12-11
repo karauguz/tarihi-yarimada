@@ -2,12 +2,14 @@
 // Kauçuğun asfaltta tutup kayması (stick-slip) düzensiz bir cıyaklama verir: perde birkaç yüzde titrer, genlik 15–40 Hz'de
 // çırpınır. Bu katman iki osilatörle kurulur; perde ve genlik, önceden üretilen yumuşak rastgele dalgalarla (titreşim
 // tamponu) sürülür, böylece kayan bir ıslık değil cırtlak bir çığlık çıkar. Altında geniş bantlı sürtünme hışırtısı ve
-// patinajda alçak bir gürleme vardır. Oyunun global değişkenlerini okumaz: oyun her karede SES.lastik.guncelle({...}) verir.
+// patinajda alçak bir gürleme vardır. Zemin (asfalt, beton, kilit taşı, meydan taşı, Arnavut kaldırımı, çim) karışımı
+// değiştirir; taş döşemede kaymasa da yuvarlanma uğultusu (tümsekli alçak gürültü) ve taş darbeleri (seyrek tıkırtılar,
+// sıklığı hızla orantılı) duyulur. Oyunun global değişkenlerini okumaz: oyun her karede SES.lastik.guncelle({...}) verir.
 // Bağımlılık: ses/cekirdek.js, ses/hesap.js.
 (function (kok) {
   'use strict';
   const SES = kok.SES, H = kok.SES_HESAP;
-  let D = null, son = { ciyak: 0, hisirti: 0, gurleme: 0, f0: 0 };
+  let D = null, son = { ciyak: 0, hisirti: 0, gurleme: 0, f0: 0 }, sonY = { ugultu: 0, tikirti: 0 }, sonZemin = 'asfalt';
 
   // Yumuşak rastgele dalga: saniyede `hiz` noktadan geçen, noktalar arası kosinüsle yumuşatılmış, -1..1 aralığında döngü.
   function titresimTamponu(a, sn, hiz, tohum) {
@@ -24,6 +26,17 @@
   function beyazGurultu(a, sn) {
     const n = Math.round(a.sampleRate * sn), b = a.createBuffer(1, n, a.sampleRate), d = b.getChannelData(0);
     let x = 0x9e3779b9; for (let i = 0; i < n; i++) { x ^= x << 13; x ^= x >>> 17; x ^= x << 5; d[i] = (x >>> 0) / 4294967296 * 2 - 1; }
+    return b;
+  }
+  // Seyrek darbeler: saniyede ortalama `yogunluk` kısa gürültü patlaması (2–6 ms, sönümlü), genlikleri rastgele. Taş darbesi.
+  function darbeTamponu(a, sn, yogunluk, tohum) {
+    const n = Math.round(a.sampleRate * sn), b = a.createBuffer(1, n, a.sampleRate), d = b.getChannelData(0);
+    let x = tohum >>> 0 || 1; const rnd = () => { x ^= x << 13; x ^= x >>> 17; x ^= x << 5; return (x >>> 0) / 4294967296; };
+    const ort = a.sampleRate / yogunluk;
+    for (let i = Math.round(rnd() * ort); i < n; i += Math.max(8, Math.round(ort * (0.3 + 1.4 * rnd())))) {
+      const boy = Math.round(a.sampleRate * (0.002 + 0.004 * rnd())), g = 0.4 + 0.6 * rnd();
+      for (let j = 0; j < boy && i + j < n; j++) d[i + j] += (rnd() * 2 - 1) * g * Math.exp(-4 * j / boy);
+    }
     return b;
   }
   const dongu = (a, b, hedef, oran = 1) => { const s = a.createBufferSource(); s.buffer = b; s.loop = true; s.playbackRate.value = oran; s.connect(hedef); s.start(); return s; };
@@ -53,15 +66,28 @@
     const hisirtiG = a.createGain(); hisirtiG.gain.value = 0; dongu(a, gur, hb); hb.connect(hisirtiG); hisirtiG.connect(cikis);
     const ab = a.createBiquadFilter(); ab.type = 'lowpass'; ab.frequency.value = 260; ab.Q.value = 0.8;
     const gurlemeG = a.createGain(); gurlemeG.gain.value = 0; dongu(a, gur, ab, 0.83); ab.connect(gurlemeG); gurlemeG.connect(cikis);
-    return { a, o1, o2, perde1, perde2, ciyakG, hisirtiG, gurlemeG, bant };
+    // yuvarlanma uğultusu: gürültü → bant geçiren (merkez hızla yükselir) → tümsek genliği (yumuşak rastgele, sıklığı hızla)
+    const ub = a.createBiquadFilter(); ub.type = 'bandpass'; ub.frequency.value = 120; ub.Q.value = 1.1;
+    const tumsek = a.createGain(); tumsek.gain.value = 0.6; const ugultuG = a.createGain(); ugultuG.gain.value = 0;
+    dongu(a, gur, ub, 0.71); ub.connect(tumsek); tumsek.connect(ugultuG); ugultuG.connect(cikis);
+    const tk = a.createGain(); tk.gain.value = 0.4; const tumsekK = dongu(a, titresimTamponu(a, 3.1, 14, 4242), tk); tk.connect(tumsek.gain);
+    // taş darbeleri: seyrek patlamalar (oran 1'de saniyede 22) → bant geçiren ≈ 1,1 kHz
+    const db = a.createBiquadFilter(); db.type = 'bandpass'; db.frequency.value = 1100; db.Q.value = 1.4;
+    const tikirtiG = a.createGain(); tikirtiG.gain.value = 0; const darbeK = dongu(a, darbeTamponu(a, 4.3, 22, 9001), db);
+    db.connect(tikirtiG); tikirtiG.connect(cikis);
+    return { a, o1, o2, perde1, perde2, ciyakG, hisirtiG, gurlemeG, bant, ub, ugultuG, tikirtiG, tumsekK, darbeK };
   }
 
-  // Her karede çağrılır. o: { kayma 0..1, tur 'fren'|'kayma'|'el'|'patinaj', hiz m/sn, moto }. kayma 0 ise susar.
-  // Seviyeler: tam kaymada cıyaklama ≈ 0,09, hışırtı ≈ 0,03, gürleme ≈ 0,12 (arac bus'ı; eski sentezdeki 0,09 ile aynı düzey).
+  // Her karede çağrılır. o: { kayma 0..1, tur 'fren'|'kayma'|'el'|'patinaj', hiz m/sn, moto, zemin (H.ZEMINLER; yoksa asfalt) }.
+  // kayma 0 ise kayma sesleri susar; taş döşemede yuvarlanma sesi hızla sürer. Seviyeler (arac bus'ı): tam kaymada cıyaklama
+  // ≈ 0,09, hışırtı ≈ 0,03, gürleme ≈ 0,12 (zemin çarpanlarıyla). Yuvarlanma kazançları büyük görünür ama kaynakları dar bantlı
+  // gürültü ve seyrek darbeler (gücü düşük). Ölçüm (arac bus'ı, RMS, başsız Chromium): Arnavut kaldırımında 12 ve 25 m/sn'de
+  // asfaltta tam kaymanın ≈ %40'ı (-8 dB); meydan taşı Arnavut'un ≈ %80'i, kilit taşı ≈ %40'ı, beton ≈ %15'i.
   function guncelle(o) {
     o = o || {};
-    if (!D) { if (!(o.kayma > 0)) return; D = kur(); if (!D) return; }
-    const t = D.a.currentTime, K = H.lastikKarisimi(o.tur, o.kayma, o.hiz, o.moto);
+    const Y = H.yuvarlanma(o.zemin, o.hiz, o.moto);
+    if (!D) { if (!(o.kayma > 0) && !(Y.ugultu > 0) && !(Y.tikirti > 0)) return; D = kur(); if (!D) return; }
+    const t = D.a.currentTime, K = H.lastikKarisimi(o.tur, o.kayma, o.hiz, o.moto, o.zemin);
     const tau = v => (v > 0.001 ? 0.03 : 0.12);   // hızlı giriş, yumuşak sönüş
     D.ciyakG.gain.setTargetAtTime(K.ciyak * 0.09, t, tau(K.ciyak));
     D.hisirtiG.gain.setTargetAtTime(K.hisirti * 0.03, t, tau(K.hisirti));
@@ -71,11 +97,18 @@
       D.perde1.gain.setTargetAtTime(K.f0 * 0.04, t, 0.08); D.perde2.gain.setTargetAtTime(K.f0 * 2.03 * 0.04, t, 0.08);
       D.bant.frequency.setTargetAtTime(K.f0 * 1.7, t, 0.08);
     }
-    son = K;
+    D.ugultuG.gain.setTargetAtTime(Y.ugultu * 0.9, t, 0.15);   // zemin değişimi (asfalttan taşa) 0,15 sn'de oturur
+    D.tikirtiG.gain.setTargetAtTime(Y.tikirti * 0.3, t, 0.15);
+    if (Y.ugultu > 0.001 || Y.tikirti > 0.001) {
+      D.ub.frequency.setTargetAtTime(Y.f, t, 0.1);
+      D.tumsekK.playbackRate.setTargetAtTime(Y.oran, t, 0.1); D.darbeK.playbackRate.setTargetAtTime(Y.oran, t, 0.1);
+    }
+    son = K; sonY = Y; sonZemin = H.ZEMINLER.includes(o.zemin) ? o.zemin : 'asfalt';
   }
 
   SES.lastik = {
     guncelle,
-    durum: () => ({ kurulu: !!D, ciyak: +son.ciyak.toFixed(3), hisirti: +son.hisirti.toFixed(3), gurleme: +son.gurleme.toFixed(3), f0: Math.round(son.f0) }),
+    durum: () => ({ kurulu: !!D, zemin: sonZemin, ciyak: +son.ciyak.toFixed(3), hisirti: +son.hisirti.toFixed(3), gurleme: +son.gurleme.toFixed(3), f0: Math.round(son.f0),
+      ugultu: +sonY.ugultu.toFixed(3), tikirti: +sonY.tikirti.toFixed(3) }),
   };
 })(window);

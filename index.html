@@ -3103,8 +3103,8 @@ function engineSound2(){const a=AC;if(!a)return;const t=a.currentTime,c=player.c
  const modelde=SES.arac.guncelle(ad?{acik:true,mk:c.mk,m,oran:ad.devirOrani,hizOrani:ad.ileri/top,gaz:ad.vitesGecisi?0:ad.gaz}
   :{acik:true,mk:c.mk,m,oran:(r-0.08)/0.92,hizOrani:fw/top,gaz:c.shiftT>0?0:c.thr});
  E.out.gain.setTargetAtTime(modelde?0:(0.05+r*0.06+c.thr*0.04)*(moto?0.9:1),t,0.08);
- // lastik: fren kilidi, yanlama, el freni, patinaj (ses/lastik.js; tür ve miktar skidTick'ten)
- if(SES.lastik)SES.lastik.guncelle({kayma:c.skid||0,tur:c.skidTur,hiz:Math.hypot(c.vx,c.vy),moto});}
+ // lastik: fren kilidi, yanlama, el freni, patinaj (ses/lastik.js; tür ve miktar skidTick'ten); zemin (asfalt, taş, çim…) ses/baglanti.js
+ if(SES.lastik)SES.lastik.guncelle({kayma:c.skid||0,tur:c.skidTur,hiz:Math.hypot(c.vx,c.vy),moto,zemin:typeof zeminTuru==='function'?zeminTuru(c.x,c.y,c.kat):'asfalt'});}
 function hornSound(){const a=audio();if(!a)return;const moto=player.car&&player.car.type==='moto',bus=player.car&&player.car.m.body==='bus';engineSound2();
  const E=ENG2,t=a.currentTime;E.h1.frequency.setValueAtTime(moto?620:bus?311:415,t);E.h2.frequency.setValueAtTime(moto?740:bus?392:523,t);HORN.stop=t+0.32;HORN.held=true;}
 

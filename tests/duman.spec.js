@@ -526,6 +526,51 @@ test('lastik sesi: yanlamada kayma türü, kayınca cıyaklama, bitince susar', 
   }
 });
 
+// Lastik sesi ve zemin: zemin sorgusu (ses/baglanti.js zeminTuru) zemin dokusunun malzemesini verir; Arnavut kaldırımında
+// kaymadan giderken yuvarlanma uğultusu ve taş tıkırtısı duyulur, asfaltta ve dururken duyulmaz. engineSound2 zemini lastik
+// sesine iletir.
+test('lastik sesi: Arnavut kaldırımında kaymadan uğultu, asfaltta yok', async () => {
+  const s = await page.evaluate(async () => {
+    const bekle = ms => new Promise(r => setTimeout(r, ms));
+    let tas = null, asf = null;
+    for (const r of ROADS) {
+      const p = r.pts[(r.pts.length / 2) | 0], z = zeminTuru(p[0], p[1]);
+      if (!tas && r.x && z === 'arnavut') tas = p; if (!asf && !r.x && z === 'asfalt') asf = p; if (tas && asf) break;
+    }
+    if (!tas || !asf) return { bulundu: false };
+    // oyun yolu: oyuncu araçta, Arnavut kaldırımında giderken engineSound2 zemini lastik sesine verir
+    const eski = { car: player.car, hidden: player.hidden };
+    const c = mkCar(tas[0], tas[1], 0, 'egea'); c.vx = 10; c.vy = 0;
+    let oyunZemini;
+    try { player.car = c; player.hidden = true; engineSound2(); oyunZemini = SES.lastik.durum().zemin; }
+    finally { player.car = eski.car; player.hidden = eski.hidden; }
+    const olcer = AC.createAnalyser(); olcer.fftSize = 8192; SES.bus('arac').connect(olcer);
+    const rms = () => { const d = new Float32Array(olcer.fftSize); olcer.getFloatTimeDomainData(d); let e = 0; for (const x of d) e += x * x; return Math.sqrt(e / d.length); };
+    // oyuncunun motoru da arac bus'ında: araçtan inmiş gibi bir kez çağrılıp susturulur, ölçüm boyunca da çağrılmaz
+    const asil = window.engineSound2, araci = player.car; player.car = null; asil(); window.engineSound2 = () => {};
+    const sur = async o => { for (let i = 0; i < 12; i++) { SES.lastik.guncelle(o); await bekle(50); } return rms(); };
+    try {
+      const asfalt = await sur({ kayma: 0, hiz: 12, zemin: 'asfalt' }), dA = SES.lastik.durum();
+      const arnavut = await sur({ kayma: 0, hiz: 12, zemin: 'arnavut' }), dT = SES.lastik.durum();
+      const durunca = await sur({ kayma: 0, hiz: 0, zemin: 'arnavut' });
+      return { bulundu: true, tasZemin: zeminTuru(tas[0], tas[1]), asfZemin: zeminTuru(asf[0], asf[1]), viyadukte: zeminTuru(tas[0], tas[1], 1),
+        oyunZemini, asfalt, arnavut, durunca, dA, dT, st: AC.state };
+    } finally { olcer.disconnect(); player.car = araci; window.engineSound2 = asil; SES.lastik.guncelle({ kayma: 0 }); }
+  });
+  expect(s.bulundu, 'haritada Arnavut kaldırımlı kapalı sokak ve asfalt yol var').toBe(true);
+  expect(s.tasZemin).toBe('arnavut');
+  expect(s.asfZemin).toBe('asfalt');
+  expect(s.viyadukte, 'viyadük katında zemin asfalt').toBe('asfalt');
+  expect(s.oyunZemini, 'engineSound2 aracın altındaki zemini lastik sesine verir').toBe('arnavut');
+  expect(s.dA.ugultu, 'asfaltta yuvarlanma uğultusu yok').toBe(0);
+  expect(s.dT.ugultu, 'Arnavut kaldırımında uğultu').toBeGreaterThan(0.3);
+  expect(s.dT.tikirti, 'Arnavut kaldırımında tıkırtı').toBeGreaterThan(0.3);
+  if (s.st === 'running') {
+    expect(s.arnavut, 'Arnavut kaldırımında kaymadan da lastik duyulur').toBeGreaterThan(s.asfalt + 0.003);
+    expect(s.durunca, 'durunca susar').toBeLessThan(s.arnavut * 0.5);
+  }
+});
+
 // Yankı, köprü altı: teknedeyken ya da yüzerken köprü güvertesinin (Galata Köprüsü) altında viyadük altı yankısı;
 // karada hAt güverteyi zemin saydığı için köprü altı yoktur.
 test('yankı: suda köprü güvertesinin altında köprü altı yankısı, karada değil', async () => {

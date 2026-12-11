@@ -109,11 +109,37 @@
     el: { c: 0.85, h: 0.6, g: 0.2, f: 780 },
     patinaj: { c: 0.55, h: 0.8, g: 0.9, f: 980 },
   };
-  function lastikKarisimi(tur, kayma, hiz, moto) {
-    const L = LASTIK[tur] || LASTIK.kayma, k = sinirla(+kayma || 0, 0, 1), v = sinirla((+hiz || 0) / 30, 0, 1), m = moto ? 0.6 : 1;
+  // Zemin (zemin.js malzemeleri, ses/baglanti.js zeminTuru): c/h/g cıyaklama, hışırtı, gürleme çarpanı, f perde çarpanı;
+  // y yuvarlanma uğultusu ve t taş tıkırtısı (kaymasa da, hızla). Taş döşemede lastik sürekli tutup kayamaz: cıyaklama
+  // kısık ve kesik, gürleme ve uğultu baskın. Çimde cıyaklama yok, hışırtı ve gürleme var. Asfaltta eski karışımın aynısı.
+  const ZEMIN_LASTIK = {
+    asfalt: { c: 1, h: 1, g: 1, f: 1, y: 0, t: 0 },
+    beton: { c: 1, h: 1.1, g: 1, f: 1.06, y: 0.12, t: 0 },
+    kilit: { c: 0.75, h: 1.15, g: 1.2, f: 0.97, y: 0.45, t: 0.35 },
+    tas: { c: 0.6, h: 1.2, g: 1.4, f: 0.95, y: 0.65, t: 0.5 },
+    arnavut: { c: 0.4, h: 1.3, g: 1.7, f: 0.92, y: 1, t: 1 },
+    cim: { c: 0, h: 0.7, g: 1.3, f: 1, y: 0.35, t: 0 },
+  };
+  const ZEMINLER = Object.keys(ZEMIN_LASTIK);
+  function lastikKarisimi(tur, kayma, hiz, moto, zemin) {
+    const L = LASTIK[tur] || LASTIK.kayma, Z = ZEMIN_LASTIK[zemin] || ZEMIN_LASTIK.asfalt;
+    const k = sinirla(+kayma || 0, 0, 1), v = sinirla((+hiz || 0) / 30, 0, 1), m = moto ? 0.6 : 1;
     // kayma eşiği yumuşak başlar: 0,4'lük ani girişte ses sıçramasın diye kare kök değil, düzgün eğri
     const e = k * k * (3 - 2 * k);
-    return { ciyak: L.c * e * m, hisirti: L.h * e * m, gurleme: L.g * e * m, f0: L.f * (0.92 + 0.16 * v) * (moto ? 1.35 : 1) };
+    return { ciyak: L.c * Z.c * e * m, hisirti: L.h * Z.h * e * m, gurleme: L.g * Z.g * e * m, f0: L.f * Z.f * (0.92 + 0.16 * v) * (moto ? 1.35 : 1) };
+  }
+  // Yuvarlanma: kaymadan giderken zeminin sesi. Dönüş: uğultu (alçak, tümsekli) ve tıkırtı (taş darbeleri) seviyeleri 0..1,
+  // uğultunun merkez frekansı f (Hz) ve tümsek/darbe sıklığı çarpanı oran (taş aralığı sabit: hızla orantılı).
+  // Yürüme hızının altında duyulmaz; tıkırtı yavaşta belirgin, hızlandıkça uğultuya karışır.
+  function yuvarlanma(zemin, hiz, moto) {
+    const Z = ZEMIN_LASTIK[zemin] || ZEMIN_LASTIK.asfalt, v = Math.max(0, +hiz || 0), m = moto ? 0.6 : 1;
+    const e = sinirla((v - 0.5) / 3.5, 0, 1), giris = e * e * (3 - 2 * e), s = Math.sqrt(sinirla(v / 25, 0, 1));
+    return {
+      ugultu: Z.y * giris * (0.35 + 0.65 * s) * m,
+      tikirti: Z.t * giris * (1 - 0.55 * sinirla(v / 30, 0, 1)) * m,
+      f: 70 + 4.5 * Math.min(v, 40),
+      oran: sinirla(v / 6, 0.2, 4),
+    };
   }
 
   // Geçici otomatik şanzıman (sürüş fiziğinin aracDurum'u gelene kadar motor sesi bundan beslenir).
@@ -188,7 +214,7 @@
   }
 
   const H = { BUSLAR, BUS_ADLARI, seviyeKazanc, VARSAYILAN_AYAR, ayarTemizle, etkinKazanc, gurultuZarfi, gurultuBaslangic,
-    SES_HIZI, dopplerOrani, cent, havaKesimi, engelEtkisi, lastikKarisimi, vitesOranlari, vitesAdimi, enOnemliler, sesTavani };
+    SES_HIZI, dopplerOrani, cent, havaKesimi, engelEtkisi, lastikKarisimi, ZEMINLER, yuvarlanma, vitesOranlari, vitesAdimi, enOnemliler, sesTavani };
   if (typeof module !== 'undefined' && module.exports) module.exports = H;
   else kok.SES_HESAP = H;
 })(typeof window !== 'undefined' ? window : globalThis);

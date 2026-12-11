@@ -116,6 +116,23 @@ const yakin = (a, b, e = 1e-9) => Math.abs(a - b) <= e;
     dogru(garip.every(k => [k.ciyak, k.hisirti, k.gurleme, k.f0].every(Number.isFinite)) && garip[0].ciyak <= 1 && garip[1].ciyak === 0, 'bilinmeyen tür, sınır dışı ve NaN girişe dayanır');
     let sicrama = false, onc = 0; for (let k = 0; k <= 1.0001; k += 0.01) { const c = L('fren', k, 20).ciyak; if (c - onc > 0.05) sicrama = true; onc = c; }
     dogru(!sicrama, 'kayma miktarıyla cıyaklama sıçramadan artar');
+    // zemin
+    dogru(JSON.stringify(L('kayma', 1, 20, false, 'asfalt')) === JSON.stringify(tam) && JSON.stringify(L('kayma', 1, 20, false, 'yok')) === JSON.stringify(tam), 'zemin asfalt ya da bilinmiyorsa karışım eskisiyle aynı');
+    const arn = L('kayma', 1, 20, false, 'arnavut'), cim = L('kayma', 1, 20, false, 'cim');
+    dogru(arn.ciyak < tam.ciyak * 0.6 && arn.gurleme > tam.gurleme * 1.4 && arn.hisirti > tam.hisirti, 'Arnavut kaldırımında cıyaklama kısık, gürleme ve hışırtı fazla');
+    dogru(cim.ciyak === 0 && cim.gurleme > 0 && cim.hisirti > 0, 'çimde cıyaklama yok, gürleme ve hışırtı var');
+    dogru(H.ZEMINLER.length === 6 && ['asfalt', 'kilit', 'arnavut', 'cim', 'tas', 'beton'].every(z => H.ZEMINLER.includes(z)), 'zemin.js\'in altı malzemesi tanımlı');
+    const Y = H.yuvarlanma;
+    dogru(H.ZEMINLER.every(z => Y(z, 0).ugultu === 0 && Y(z, 0).tikirti === 0 && Y(z, 0.4).ugultu === 0), 'dururken ve yürüme hızının altında yuvarlanma sesi yok');
+    dogru(Y('asfalt', 30).ugultu === 0 && Y('asfalt', 30).tikirti === 0, 'asfaltta yuvarlanma sesi eklenmez (motor modelinin kendi yol sesi var)');
+    dogru(Y('arnavut', 15).ugultu > Y('tas', 15).ugultu && Y('tas', 15).ugultu > Y('kilit', 15).ugultu && Y('kilit', 15).ugultu > Y('beton', 15).ugultu, 'uğultu: Arnavut > meydan taşı > kilit taşı > beton');
+    dogru(Y('arnavut', 25).ugultu > Y('arnavut', 6).ugultu && Y('arnavut', 25).f > Y('arnavut', 6).f && Y('arnavut', 25).oran > Y('arnavut', 6).oran, 'hızlandıkça uğultu artar, tizleşir, tümsekler sıklaşır');
+    dogru(Y('arnavut', 3).tikirti / Y('arnavut', 3).ugultu > Y('arnavut', 30).tikirti / Y('arnavut', 30).ugultu, 'tıkırtı yavaşta belirgin, hızda uğultuya karışır');
+    dogru(Y('arnavut', 15, true).ugultu < Y('arnavut', 15).ugultu, 'motosiklette daha kısık');
+    let ysic = false, yonc = 0; for (let v = 0; v <= 40; v += 0.1) { const u = Y('arnavut', v).ugultu; if (Math.abs(u - yonc) > 0.03) ysic = true; yonc = u; }
+    dogru(!ysic, 'yuvarlanma hızla sıçramadan değişir (0,1 m/sn başına en çok 0,03)');
+    const yg = [Y('arnavut', NaN), Y(undefined, -5), Y('arnavut', 1e6)];
+    dogru(yg.every(k => [k.ugultu, k.tikirti, k.f, k.oran].every(Number.isFinite)) && yg[2].ugultu <= 1 && yg[2].oran <= 4, 'yuvarlanma NaN, eksi ve aşırı hıza dayanır');
   }
   {
     // geçici şanzıman: oyunun ivme modeliyle (index.html IVME, GUC) birkaç gerçek araç

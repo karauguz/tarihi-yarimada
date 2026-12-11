@@ -223,6 +223,32 @@ function engelPayi(a, b) {
   return Math.min(1, ic / ENGEL_TAM);
 }
 
+// Zemin malzemesi (lastik sesi için): zemin dokusunun ağırlık haritalarını çizen katmanların aynısı (zemin.js ZEMIN.malzeme),
+// döşemenin Path2D'leri üstünde, çizim sırasının tersinden ilk tutan katman (sonra çizilen üstte kalır). Dönüş: 'asfalt',
+// 'kilit', 'arnavut', 'cim', 'tas', 'beton' (hiçbir katman yoksa karada beton; suda ve köprü/viyadük güvertesinde asfalt).
+// Sorgu ≈ 0,03 ms (en kötü ≈ 0,3 ms); aynı noktada 1,5 m ve 0,1 sn içinde önbellekten.
+const ZEMIN_ADLARI = ['asfalt', 'kilit', 'arnavut', 'cim', 'tas', 'beton'];
+function zeminTuru(x, y, kat) {
+  if ((kat | 0) > 0 || typeof TILES === 'undefined' || !window.ZEMIN || typeof LAYERS === 'undefined') return 'asfalt';
+  const Z = zeminTuru, t = AC ? AC.currentTime : 0;
+  if (Z.son && Math.abs(Z.son.x - x) < 1.5 && Math.abs(Z.son.y - y) < 1.5 && t - Z.son.t < 0.1) return Z.son.z;
+  if (!Z.cx || Z.katman !== LAYERS.length) {
+    Z.cx = Z.cx || document.createElement('canvas').getContext('2d'); Z.cx.lineCap = Z.cx.lineJoin = 'round';
+    Z.malzeme = LAYERS.map(L => ZEMIN.malzeme(L)); Z.katman = LAYERS.length;
+  }
+  let z = null;
+  const i = Math.floor(x / TS), j = Math.floor(y / TS), d = i >= 0 && j >= 0 && i < TW ? TILES[j * TW + i] : null;
+  if (d) for (let k = LAYERS.length - 1; k >= 0 && !z; k--) {
+    const m = Z.malzeme[k], L = LAYERS[k], p = m >= 0 && d[L.key]; if (!p) continue;
+    let tut; if (L.kind === 'fill') tut = Z.cx.isPointInPath(p, x, y); else { Z.cx.lineWidth = L.w; tut = Z.cx.isPointInStroke(p, x, y); }
+    if (tut) z = ZEMIN_ADLARI[m];
+  }
+  if (!z) z = d && (mb(x, y) & 1) ? 'beton' : 'asfalt';
+  if (z === 'beton' && typeof KOPRUH === 'function' && typeof hAt0 === 'function') { const h0 = hAt0(x, y); if (KOPRUH(x, y, h0) - h0 > 2) z = 'asfalt'; }   // köprü güvertesi (seki değil)
+  Z.son = { x, y, t, z };
+  return z;
+}
+
 function sesKaresi() {
   if (!AC) return;
   try {
