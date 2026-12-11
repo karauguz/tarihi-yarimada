@@ -88,7 +88,9 @@ function isin(x0,y0,a,R,haric,insansiz){const fx=Math.cos(a),fy=Math.sin(a);let 
 function aracHasar(c,v){if(!c||c.wreck||!(v>0))return;const once=c.hp;c.hp=Math.max(0,c.hp-v);if(once<=0)c.burn=(c.burn||0)+v*0.05;
  if(c===player.car){shake=Math.max(shake,0.08);if(once>=40&&c.hp<40)toast('⚠ Araç ağır hasarlı!','bad');if(once>0&&c.hp<=0)toast('🔥 Araç yanıyor, patlamadan in!','bad');}
  else if(c.hp<=0&&c.ai)c.ai.v=0;}
-function ses(D,d){const k=Math.max(0.05,1-d/140);noise(D.ses[0],D.ses[1]*k);tone([D.ses[2]],0.08,'sawtooth',0.05*k);}
+// x, y verilirse ses atışın yerinden gelir (konumlu, ses/baglanti.js); verilmezse (oyuncunun kendi silahı) dinleyicide çalar
+function ses(D,d,x,y){if(x!=null&&typeof konumluSes==='function'){konumluSes(x,y,1.4,h=>{noise(D.ses[0],D.ses[1],h);tone([D.ses[2]],0.08,'sawtooth',0.05,h);},{ref:8,sure:0.5});return;}
+ const k=Math.max(0.05,1-d/140);noise(D.ses[0],D.ses[1]*k);tone([D.ses[2]],0.08,'sawtooth',0.05*k);}
 function namlu(x,y,a,uzun){const g=hAt(x,y)+(x===player.x&&y===player.y&&player.jz>0?player.jz:0),u=uzun===2?1.42:uzun?0.95:0.6;return[x+Math.cos(a)*u-Math.sin(a)*0.18,g+1.38,y+Math.sin(a)*u+Math.cos(a)*0.18];}
 function atesEt(){const D=TUR[S.elde],w=state.silah&&state.silah[S.elde];
  if(!D||!w||S.cool>0||S.dol>0)return;
@@ -156,7 +158,9 @@ const PR=7.5;
 function patla(x,y,z,sahip){const g=hAt(x,y);PATLA.push({x,y,z:Math.max(z,g+0.4),t:0});olay(x,y,40);
  emit(x,y,1,'boom',36);for(let i=0;i<10;i++)emit(x+R(-1.5,1.5),y+R(-1.5,1.5),1.5,'smokeD');
  for(let i=0;i<14;i++)DUMAN.push({x:x+R(-1.4,1.4),y:y+R(-1.4,1.4),z:g+R(0.5,2.2),t:-R(0,0.25),max:R(2.2,3.6),r:R(1.4,2.4),koyu:1});
- const dp=Math.hypot(player.x-x,player.y-y);noise(1.1,0.75*Math.max(0.08,1-dp/160));tone([55,40],0.5,'sawtooth',0.08*Math.max(0.1,1-dp/120));shake=Math.max(shake,1.3*Math.max(0,1-dp/70));
+ const dp=Math.hypot(player.x-x,player.y-y);
+ if(!(typeof konumluSes==='function'&&konumluSes(x,y,1,h=>{noise(1.1,0.75,h);tone([55,40],0.5,'sawtooth',0.08,h);},{ref:25,rolloff:0.6,sure:1.2}))){noise(1.1,0.75*Math.max(0.08,1-dp/160));tone([55,40],0.5,'sawtooth',0.08*Math.max(0.1,1-dp/120));}
+ shake=Math.max(shake,1.3*Math.max(0,1-dp/70));
  for(const p of peds){if(p.olu)continue;const d=Math.hypot(p.x-x,p.y-y);if(d>PR){if(d<60&&!p.cop&&!(p.kaba&&p.silah)&&!(p.down>0)){if(p.cocuk)cocukKac(p,1);else panik(p,x,y);}continue;}
   const a=Math.atan2(p.y-y,p.x-x);if(p.cocuk){p.down=4;p.a=a;continue;}
   vur(p,230*Math.pow(1-d/PR,0.7),sahip,a);if(!p.olu){p.down=Math.max(p.down||0,3);p.a=a;}else kan(p.x,p.y,g+0.6,a,10);}
@@ -215,7 +219,7 @@ function dusmanAtes(p,dt,d){if(!p.silah||p.down>0||p.olu)return false;const H=he
   const mv=player.car?Math.hypot(player.car.vx,player.car.vy)>3:Math.hypot(player.x-(S.lpx??player.x),player.y-(S.lpy??player.y))>0.03;
   const sans=clamp(0.6-d*0.014-(mv?0.2:0),0.07,0.62),vurdu=rnd()<sans;
   const[mx,mh,my]=namlu(p.x,p.y,p.a,m16);let hx=tx,hy=ty,hz=H.z+R(-0.3,0.3);if(!vurdu){const k=R(0.8,2.2)*(rnd()<0.5?-1:1);hx+=Math.cos(p.a+Math.PI/2)*k;hy+=Math.sin(p.a+Math.PI/2)*k;hz+=R(-0.5,0.8);}
-  IZ.push({x0:mx,z0:mh,y0:my,x1:hx,z1:hz,y1:hy,t:0.07,dus:1});p.flas=0.05;ses(TUR[p.silah],d);
+  IZ.push({x0:mx,z0:mh,y0:my,x1:hx,z1:hz,y1:hy,t:0.07,dus:1});p.flas=0.05;ses(TUR[p.silah],d,p.x,p.y);
   if(vurdu){const ar=H.ar;
    if(ar&&ar.tur==='heli'){kivilcim(hx,hy,hz);if(window.ASKER)ASKER.heliHasar(ar,m16?1.3:1.6,'dusman');if(rnd()<0.12)yarala(m16?5:7,'kursun');}   // helikopter gövdesi kurşunu çoğunlukla tutar
    else if(player.car){aracHasar(player.car,m16?2.6:3.2);if(rnd()<0.3)yarala(m16?5:7,'kursun');else{kivilcim(hx,hy,hAt(hx,hy)+1);shake=Math.max(shake,0.1);}}
