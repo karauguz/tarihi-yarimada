@@ -1,0 +1,293 @@
+{
+ "surum": 1,
+ "dt": 0.016667,
+ "araclar": {
+  "egea": {
+   "ad": "Fiyat Egeya",
+   "sifirYuz": 4.13,
+   "galeriSifirYuz": 4.13,
+   "azamiKms": 180,
+   "frenBaslangicKms": 100,
+   "frenMesafesi": 23.03,
+   "donus50Yaricap": 7.37,
+   "donus50YanalG": 2.667,
+   "elFreniAci": 161.2
+  },
+  "dogan": {
+   "ad": "Tufaş Şahinci",
+   "sifirYuz": 6.47,
+   "galeriSifirYuz": 6.47,
+   "azamiKms": 147.6,
+   "frenBaslangicKms": 100,
+   "frenMesafesi": 23.03,
+   "donus50Yaricap": 7.37,
+   "donus50YanalG": 2.667,
+   "elFreniAci": 161.2
+  },
+  "korola": {
+   "ad": "Tufaş Kartalcık",
+   "sifirYuz": 6.18,
+   "galeriSifirYuz": 6.18,
+   "azamiKms": 151.2,
+   "frenBaslangicKms": 100,
+   "frenMesafesi": 23.03,
+   "donus50Yaricap": 7.37,
+   "donus50YanalG": 2.667,
+   "elFreniAci": 161.2
+  },
+  "klio": {
+   "ad": "Murad 124",
+   "sifirYuz": 6.78,
+   "galeriSifirYuz": 6.78,
+   "azamiKms": 144,
+   "frenBaslangicKms": 100,
+   "frenMesafesi": 23.03,
+   "donus50Yaricap": 7.37,
+   "donus50YanalG": 2.667,
+   "elFreniAci": 161.2
+  },
+  "megan": {
+   "ad": "Renol 12 Torus",
+   "sifirYuz": 5.28,
+   "galeriSifirYuz": 5.29,
+   "azamiKms": 162,
+   "frenBaslangicKms": 100,
+   "frenMesafesi": 23.03,
+   "donus50Yaricap": 7.37,
+   "donus50YanalG": 2.667,
+   "elFreniAci": 161.2
+  },
+  "anatol": {
+   "ad": "Anatol A1",
+   "sifirYuz": 7.53,
+   "galeriSifirYuz": 7.53,
+   "azamiKms": 136.8,
+   "frenBaslangicKms": 100,
+   "frenMesafesi": 23.03,
+   "donus50Yaricap": 7.37,
+   "donus50YanalG": 2.667,
+   "elFreniAci": 161.2
+  },
+  "pasat": {
+   "ad": "Tokk T-10",
+   "sifirYuz": 2.65,
+   "galeriSifirYuz": 2.65,
+   "azamiKms": 187.2,
+   "frenBaslangicKms": 100,
+   "frenMesafesi": 23.03,
+   "donus50Yaricap": 7.37,
+   "donus50YanalG": 2.667,
+   "elFreniAci": 161.2
+  },
+  "doblu": {
+   "ad": "Fiyat Doblu",
+   "sifirYuz": 5.17,
+   "galeriSifirYuz": 5.17,
+   "azamiKms": 158.4,
+   "frenBaslangicKms": 100,
+   "frenMesafesi": 23.03,
+   "donus50Yaricap": 7.37,
+   "donus50YanalG": 2.667,
+   "elFreniAci": 161.2
+  },
+  "m3": {
+   "ad": "Anatol STC-61",
+   "sifirYuz": 2.43,
+   "galeriSifirYuz": 2.43,
+   "azamiKms": 223.2,
+   "frenBaslangicKms": 100,
+   "frenMesafesi": 20.64,
+   "donus50Yaricap": 7.37,
+   "donus50YanalG": 2.667,
+   "elFreniAci": 161.2
+  },
+  "merso": {
+   "ad": "Mersedes 124 Kasa",
+   "sifirYuz": 4.55,
+   "galeriSifirYuz": 4.56,
+   "azamiKms": 187.2,
+   "frenBaslangicKms": 100,
+   "frenMesafesi": 23.03,
+   "donus50Yaricap": 7.37,
+   "donus50YanalG": 2.667,
+   "elFreniAci": 161.2
+  },
+  "bemve": {
+   "ad": "Bemve M-Beş",
+   "sifirYuz": 1.87,
+   "galeriSifirYuz": 1.87,
+   "azamiKms": 302.4,
+   "frenBaslangicKms": 100,
+   "frenMesafesi": 23.03,
+   "donus50Yaricap": 7.37,
+   "donus50YanalG": 2.667,
+   "elFreniAci": 161.2
+  },
+  "avdi": {
+   "ad": "Avdi A-Altı",
+   "sifirYuz": 2.48,
+   "galeriSifirYuz": 2.48,
+   "azamiKms": 252,
+   "frenBaslangicKms": 100,
+   "frenMesafesi": 23.03,
+   "donus50Yaricap": 7.37,
+   "donus50YanalG": 2.667,
+   "elFreniAci": 161.2
+  },
+  "porsa": {
+   "ad": "Porşa 9-Bir-Bir Turbo",
+   "sifirYuz": 1.72,
+   "galeriSifirYuz": 1.71,
+   "azamiKms": 320.4,
+   "frenBaslangicKms": 100,
+   "frenMesafesi": 18.71,
+   "donus50Yaricap": 7.37,
+   "donus50YanalG": 2.667,
+   "elFreniAci": 161.2
+  },
+  "ferro": {
+   "ad": "Ferrara Rosso F8",
+   "sifirYuz": 1.62,
+   "galeriSifirYuz": 1.62,
+   "azamiKms": 316.8,
+   "frenBaslangicKms": 100,
+   "frenMesafesi": 18.71,
+   "donus50Yaricap": 7.37,
+   "donus50YanalG": 2.667,
+   "elFreniAci": 161.2
+  },
+  "lambo": {
+   "ad": "Lambordana Toro",
+   "sifirYuz": 1.48,
+   "galeriSifirYuz": 1.48,
+   "azamiKms": 327.6,
+   "frenBaslangicKms": 100,
+   "frenMesafesi": 18.71,
+   "donus50Yaricap": 7.37,
+   "donus50YanalG": 2.667,
+   "elFreniAci": 161.2
+  },
+  "bugi": {
+   "ad": "Bugatta Şiron",
+   "sifirYuz": 1.25,
+   "galeriSifirYuz": 1.25,
+   "azamiKms": 417.6,
+   "frenBaslangicKms": 100,
+   "frenMesafesi": 18.71,
+   "donus50Yaricap": 7.37,
+   "donus50YanalG": 2.667,
+   "elFreniAci": 161.2
+  },
+  "taxi": {
+   "ad": "Taksi (Egeya)",
+   "sifirYuz": 4.13,
+   "galeriSifirYuz": 4.13,
+   "azamiKms": 180,
+   "frenBaslangicKms": 100,
+   "frenMesafesi": 23.03,
+   "donus50Yaricap": 7.37,
+   "donus50YanalG": 2.667,
+   "elFreniAci": 161.2
+  },
+  "dolmus": {
+   "ad": "Dolmuş (Fort Tranzit)",
+   "sifirYuz": 6.92,
+   "galeriSifirYuz": 6.92,
+   "azamiKms": 129.6,
+   "frenBaslangicKms": 100,
+   "frenMesafesi": 23.03,
+   "donus50Yaricap": 7.37,
+   "donus50YanalG": 2.667,
+   "elFreniAci": 161.2
+  },
+  "bus": {
+   "ad": "İETT Otobüsü",
+   "sifirYuz": null,
+   "galeriSifirYuz": 13.45,
+   "azamiKms": 72,
+   "frenBaslangicKms": 64.8,
+   "frenMesafesi": 14.95,
+   "donus50Yaricap": 7.37,
+   "donus50YanalG": 2.667,
+   "elFreniAci": 161.2
+  },
+  "police": {
+   "ad": "Polis (Egeya)",
+   "sifirYuz": 2.9,
+   "galeriSifirYuz": 2.9,
+   "azamiKms": 201.6,
+   "frenBaslangicKms": 100,
+   "frenMesafesi": 23.03,
+   "donus50Yaricap": 7.37,
+   "donus50YanalG": 2.667,
+   "elFreniAci": 161.2
+  },
+  "spor": {
+   "ad": "Kırmızı Spor Motor",
+   "sifirYuz": 2.18,
+   "galeriSifirYuz": 2.19,
+   "azamiKms": 187.2,
+   "frenBaslangicKms": 100,
+   "frenMesafesi": 26.06,
+   "donus50Yaricap": 5.67,
+   "donus50YanalG": 3.469,
+   "elFreniAci": 160.4
+  },
+  "skuter": {
+   "ad": "Sarı Skuter",
+   "sifirYuz": null,
+   "galeriSifirYuz": 6.91,
+   "azamiKms": 97.2,
+   "frenBaslangicKms": 87.5,
+   "frenMesafesi": 19.98,
+   "donus50Yaricap": 5.67,
+   "donus50YanalG": 3.469,
+   "elFreniAci": 160.4
+  },
+  "kruvazor": {
+   "ad": "Siyah Kruvazör",
+   "sifirYuz": 2.92,
+   "galeriSifirYuz": 2.92,
+   "azamiKms": 162,
+   "frenBaslangicKms": 100,
+   "frenMesafesi": 26.06,
+   "donus50Yaricap": 5.67,
+   "donus50YanalG": 3.469,
+   "elFreniAci": 160.4
+  },
+  "kurye": {
+   "ad": "Kurye Motoru",
+   "sifirYuz": 4.07,
+   "galeriSifirYuz": 4.07,
+   "azamiKms": 122.4,
+   "frenBaslangicKms": 100,
+   "frenMesafesi": 26.06,
+   "donus50Yaricap": 5.67,
+   "donus50YanalG": 3.469,
+   "elFreniAci": 160.4
+  }
+ },
+ "kareHizi": {
+  "arac": "egea",
+  "fps": {
+   "30": {
+    "sifirYuz": 4.133,
+    "frenMesafesi": 22.691,
+    "donus50Yaricap": 7.37,
+    "elFreniAci": 160.02
+   },
+   "60": {
+    "sifirYuz": 4.133,
+    "frenMesafesi": 23.035,
+    "donus50Yaricap": 7.373,
+    "elFreniAci": 161.19
+   },
+   "144": {
+    "sifirYuz": 4.125,
+    "frenMesafesi": 23.236,
+    "donus50Yaricap": 7.375,
+    "elFreniAci": 159.86
+   }
+  }
+ }
+}
