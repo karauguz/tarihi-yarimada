@@ -111,7 +111,7 @@ let yeniOzet = '';
   for (const [mk, o] of Object.entries(Y.araclar)) {
     const m = kit.MODELS[mk], buyuk = m.body === 'bus' || m.body === 'minibus';
     for (const [k, v] of Object.entries(o)) if (k !== 'ad') dogru(v === null ? (k === 'sifirYuz' && m.vmax < 100 / 3.6) : Number.isFinite(v), `yeni model ${mk}.${k} sonlu değil: ${v}`);
-    dogru(o.donus50YanalG > 0.7 && o.donus50YanalG < 2.3, `yeni model ${mk}: 50 km/s tam direksiyonda yanal ivme 0,7–2,3 g olmalı (${o.donus50YanalG})`);
+    dogru(o.donus50YanalG > 0.7 && o.donus50YanalG < 2.6, `yeni model ${mk}: 50 km/s tam direksiyonda yanal ivme 0,7–2,6 g olmalı (${o.donus50YanalG})`);
     dogru(buyuk || o.elFreniAci >= 85, `yeni model ${mk}: el freni ve direksiyonla en az 85° dönmeli (${o.elFreniAci}°)`);
     dogru(o.frenMesafesi > 20 && o.frenMesafesi < 45, `yeni model ${mk}: fren mesafesi 20–45 m olmalı (${o.frenMesafesi})`);
   }
@@ -141,6 +141,19 @@ let yeniOzet = '';
       if (kms === 80 && gaz === 0) donus1[mk] = a1;
     }
     dogru(donus1.ferro > donus1.egea + 5, `yeni model: Ferrara 80 km/s'te Egeya'dan çevik dönmeli (${donus1.ferro.toFixed(0)}° / ${donus1.egea.toFixed(0)}°)`);
+    // yüksek hızda kısa direksiyon basışı küçük düzeltmedir: tam gazla 120 km/s'te (yetişemeyen azami hızında) 0,15 sn basış
+    // burnu en çok 18° çevirir (Porşa 160'ta 10°); sağa sola art arda düzeltmeler aracı kaydırmaz ve yolundan çıkarmaz.
+    const dokun = (mk, kms, sure) => { const c = yap(mk); for (let t = 0; t < 60 && Math.hypot(c.vx, c.vy) * 3.6 < kms; t += 1 / 60) kit.carPhys(c, 1 / 60, 1, 0, false);
+      const a0 = c.fs.a; let enCok = 0; for (let i = 0; i < Math.round(sure * 60) + 150; i++) { kit.carPhys(c, 1 / 60, 1, i < sure * 60 ? 1 : 0, false); enCok = Math.max(enCok, Math.abs(c.fs.a - a0) * D); } return enCok; };
+    for (const mk of Object.keys(A)) if (!['bus', 'minibus'].includes(kit.MODELS[mk].body)) { const d = dokun(mk, 120, 0.15); dogru(d < 18, `yeni model ${mk}: yüksek hızda kısa direksiyon basışı burnu ${d.toFixed(0)}° çevirdi (en çok 18°)`); }
+    { const d = dokun('porsa', 160, 0.15); dogru(d < 10, `yeni model: Porşa 160 km/s'te kısa basışla ${d.toFixed(0)}° döndü (en çok 10°)`); }
+    for (const mk of ['porsa', 'ferro', 'egea', 'dogan']) {
+      const c = yap(mk); for (let t = 0; t < 60 && Math.hypot(c.vx, c.vy) * 3.6 < 200; t += 1 / 60) kit.carPhys(c, 1 / 60, 1, 0, false);
+      const a0 = c.fs.a; let ar = 0; const sira = []; for (let k = 0; k < 4; k++) sira.push([7, 1], [15, 0], [7, -1], [15, 0]); sira.push([120, 0]);
+      for (const [n, st] of sira) for (let i = 0; i < n; i++) { kit.carPhys(c, 1 / 60, 1, st, false); ar = Math.max(ar, Math.abs(c.kayma.arka) * D); }
+      const son = Math.abs(c.fs.a - a0) * D;
+      dogru(ar < 10 && son < 8, `yeni model ${mk}: yüksek hızda sağa sola düzeltmeler aracı kaydırmamalı (arka kayma ${ar.toFixed(0)}°, son yön sapması ${son.toFixed(0)}°)`);
+    }
     // park hızı: 2 m/s'te tam direksiyonla dar döner (kinematik), kaymaz
     { const c = yap('egea', 2); for (let t = 0; t < 2; t += 1 / 60) { kit.carPhys(c, 1 / 60, 0, 1, false); const s = Math.hypot(c.vx, c.vy) || 1; c.vx *= 2 / s; c.vy *= 2 / s; }
       const R = 2 / Math.abs(c.yr); dogru(R > 2 && R < 6, `yeni model: park hızında dönüş yarıçapı 2–6 m olmalı (${R.toFixed(2)})`); }

@@ -52,13 +52,15 @@ const SURUS={
  yeni:{
   ivme:1.1,                                   // MODELS.acc çarpanı (eski modelde 1,8): Egeya 0–100 ≈ 7 sn
   lastik:{tepeAci:8,egri:1.2,yukDuyar:0.12},   // tepe kayma açısı (°); eğri biçimi (1,2: tepeden sonra tutuş %5 düşer, kayma tutulabilir); yük arttıkça tutuş katsayısının düşüşü
-  direksiyon:{aci:45,hiz:12},                  // en büyük teker açısı (°; arcade: gerçeğinden geniş, park hızında dar döner); kırılma ve ortalanma hızı (1/sn)
+  direksiyon:{aci:45,hiz:12,hizOlcek:16,ortala:18}, // en büyük teker açısı (°; arcade: gerçeğinden geniş); kırılma hızı (1/sn), hız arttıkça hiz/(1+v/hizOlcek) ile yavaşlar (yüksek hızda kısa basış küçük düzeltme olur); ortalanma hızı
   yardim:{                                     // arcade yardımları (0 kapalı)
    direksiyonSinir:1,                         // ön teker kayma açısı tepeyi geçmez (klavye: tuş ya tam ya hiç; 1 tam yardım)
    karsiDireksiyon:0.4,                       // savrulmada tekerleri kayma yönüne çevirme oranı
    cekisKontrol:0.6,                          // patinajı önleme (1: çekiş tutuşun %65'inde kesilir)
    abs:1,                                     // frende tekerlek kilitlenmez, direksiyon tutar
    denge:0.6,                                 // arka kayarken savrulmayı büyüten dönüşü frenler (ESP benzeri; el freninde kapalı)
+   yonTutma:3,                                // burnun dönüşü direksiyonun istediğine (v·tan(teker)/aks) bu hızla (1/sn) yaklaşır: bırakınca araç düzelir, kısa basış aracı savurmaz
+   donusSinir:1.15,                           // burnun dönüş hızı, tutuşun o hızda verebileceğinin (tutus·g/v) bu katını geçemez (el freninde kapalı)
    savrulmaSinir:38,savrulmaGuc:5,            // gövde kayma açısı bu dereceyi geçince araç toparlanmaya zorlanır
   },
   elFreni:{kilit:0.55,yanal:0.18},             // el freni: arka aksın boyuna frenlemesi ve kalan yanal tutuşu (aks tutuşunun oranı)
@@ -104,7 +106,7 @@ function surusFark(){return surusYapraklar(SURUS_RESMI).map(([yol,resmi])=>({yol
 // yollara sonlu sayı yazılır; resmîde pozitif olan değer sıfır ya da negatif olamaz (bölme, adım sayısı). Döner: {uygulanan, reddedilen}.
 // Elle verilmiş aralıklar: oranlar ve yardımlar sıfır olabilir (yardım kapalı, arkadan itiş). Diğerleri değerin kendisinden (panel).
 const SURUS_ARALIK=[
- [/^yeni\.yardim\.savrulmaSinir$/,5,90,1],[/^yeni\.yardim\.savrulmaGuc$/,0,20,0.5],[/^yeni\.yardim\./,0,1.5,0.05],
+ [/^yeni\.yardim\.savrulmaSinir$/,5,90,1],[/^yeni\.yardim\.savrulmaGuc$/,0,20,0.5],[/^yeni\.yardim\.yonTutma$/,0,12,0.25],[/^yeni\.yardim\./,0,1.5,0.05],
  [/\.(cekisOn|frenOn|onAgirlik)$/,0,1,0.01],[/^katalog\..*\.denge$/,0.5,1.5,0.01],[/^yeni\.yuk\.oran$/,0,1.5,0.05],[/^yeni\.elFreni\./,0,1,0.01],
 ];
 function surusAralik(yol){for(const[re,min,max,step]of SURUS_ARALIK)if(re.test(yol))return{min,max,step};return null;}
@@ -175,7 +177,8 @@ function carAdimYeni(c,dt,acc,steer,hb){
  // geometri: aks mesafesi, ağırlık merkezinin akslara uzaklığı (a öne, b arkaya), dönme ataleti
  const wb=m.L*K.aks,b=wb*K.onAgirlik,a=wb-b,M=K.kutle,Iz=M*a*b*K.atalet,h=K.agirlikMerkezi,au=Math.abs(u);
  // direksiyon: tuş tam ya da hiç; yardım tam direksiyonu hızdaki tutuş sınırına (artı tepe kayma açısına) indirir
- c.steer=lerp(c.steer||0,steer,Math.min(1,dt*Y.direksiyon.hiz));
+ {const Dr=Y.direksiyon,s0=c.steer||0,kir=Math.abs(steer)>Math.abs(s0)&&steer*s0>=0;   // kırarken hıza göre yavaş, bırakırken çabuk
+  c.steer=lerp(s0,steer,Math.min(1,dt*(kir?Dr.hiz/(1+au/Dr.hizOlcek):Dr.ortala)));}
  // direksiyon sınırı yardımı: ön teker, ön aksın gittiği yönden en çok tepe kayma açısı kadar ayrılır. Tam direksiyon önü
  // tutuşun tepesinde tutar, ötesine geçip aracı sürüklemez; araç kayarken teker kendiliğinden kayma yönüne bakar.
  const dmax=Y.direksiyon.aci*DER;let delta=c.steer*dmax;
@@ -236,6 +239,10 @@ function carAdimYeni(c,dt,acc,steer,hb){
  // park hızı: kinematik bisiklet (arka aks kaymaz) ile karışım. Toplam hıza bakar: yan kayan araç kinematiğe düşmez.
  const DH=Y.dusukHiz,w=clamp((sp-DH.alt)/(DH.ust-DH.alt),0,1);
  if(w<1){const rk=u*Math.tan(delta)/wb;r=w*r+(1-w)*rk;v=w*v+(1-w)*rk*b;const s2=Math.hypot(u,v);if(s2>1e-6){u*=sp/s2;v*=sp/s2;}}   // karışım hızı büyütmez
+ // yön tutma ve dönüş hızı sınırı (arcade): araç direksiyonun istediği kadar ve tutuşun izin verdiğinden hızlı dönmez;
+ // kısa direksiyon basışı ve gazla kayma aracı fırlatmaz, direksiyon bırakılınca araç düzelir
+ if(Ya.yonTutma>0&&!hb&&u>3){const rh=u*Math.tan(delta)/wb,rm=K.tutus*g/u;r+=(clamp(rh,-rm,rm)-r)*Math.min(1,dt*Ya.yonTutma);}
+ if(Ya.donusSinir>0&&!hb&&Math.abs(u)>5){const rm=K.tutus*g/Math.abs(u)*Ya.donusSinir,fz=Math.abs(r)-rm;if(fz>0)r-=Math.sign(r)*fz*Math.min(1,dt*15);}
  // durum: ağırlık aktarımı için boyuna ivme (yaylanma gecikmeli), telemetri ve ses için kayma ve yük
  c.ax=ax+(Fx/M-ax)*Math.min(1,dt*Y.yuk.yumusak);c.ay=Fy/M;
  c.kayma={on:af,arka:ar,govde:beta,patinajOn:on.patinaj,patinajArka:ark.patinaj};c.yuk={on:Fzf,arka:Fzr};
