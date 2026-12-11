@@ -1,16 +1,16 @@
-"""Overpass sorgularını (osm_raw/q_main.txt, q_signals.txt, q_coast.txt) haritadaki bölgelerden üretir.
+"""Overpass sorgularını (osm_raw/q_main.txt, q_signals.txt, q_coast.txt, q_parts.txt) haritadaki bölgelerden üretir.
 Kullanım:  python -I tools/bolgeler/sorgu.py
 Harita, bolgeler.json'daki AKTIF bölgelerin birleşimidir. 'kutu' bölgeleri dikdörtgen [S, W, N, E],
 'alan' bölgeleri çokgen, 'serit' bölgeleri çizginin iki yanına genislik/2 metre.
-Haritanın dış sınırı (SINIR) tools/build_map.py ve tools/isiklar.py ile aynı olmalı.
+Haritanın dış sınırı (SINIR) ve kökeni tools/sehir/istanbul.json'dadır (tek kaynak).
 Harita verisi © OpenStreetMap katkıcıları (ODbL)."""
 import json, os
 
 KOK = os.path.normpath(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..'))
 # Mevcut harita (Tarihi Yarımada + Beyoğlu) dikdörtgen olarak kalır; üstüne şu bölgeler eklenir.
 KUTU = (40.990, 28.915, 41.049, 28.997)
-AKTIF = ['besiktas', 'kopru', 'uskudar', 'kadikoy']
-SINIR = (40.975, 28.915, 41.069, 29.066)   # S, W, N, E: build_map.py ile aynı
+AKTIF = ['besiktas', 'kopru', 'uskudar', 'kadikoy', 'sisli', 'levent']
+SINIR = tuple(json.load(open(os.path.join(KOK, 'tools', 'sehir', 'istanbul.json'), encoding='utf-8'))['sinir'])   # S, W, N, E: tek kaynak
 
 D = json.load(open(os.path.join(KOK, 'tools', 'bolgeler', 'bolgeler.json'), encoding='utf-8'))
 B = {b['id']: b for b in D['bolgeler']}
@@ -48,4 +48,8 @@ yaz('q_signals.txt', '[out:json][timeout:120];', ISIK, 'out qt;')
 S, W, N, E = SINIR
 open(os.path.join(KOK, 'osm_raw', 'q_coast.txt'), 'w', encoding='utf-8', newline='\n').write(
     '[out:json][timeout:120];\nway["natural"="coastline"](%.3f,%.3f,%.3f,%.3f);\nout geom qt;\n' % (S - 0.02, W - 0.03, N + 0.015, E + 0.03))
+# yüksek binaların kat parçaları (gökdelenlerin çoğu OSM'de böyle kayıtlı: dış çizgi alçak, kule ayrı parça)
+open(os.path.join(KOK, 'osm_raw', 'q_parts.txt'), 'w', encoding='utf-8', newline='\n').write(
+    '[out:json][timeout:120];\n(way["building:part"]["height"](%.3f,%.3f,%.3f,%.3f);\n way["building:part"]["building:levels"](%.3f,%.3f,%.3f,%.3f););\nout geom qt;\n'
+    % ((S, W, N, E) * 2))
 print('sorgular yazıldı:', ', '.join(['kutu'] + AKTIF))

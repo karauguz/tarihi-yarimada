@@ -186,7 +186,7 @@ body.touch #ytchase{bottom:auto;top:150px;left:12px;width:204px}body.touch .yt-f
 </div>
 <div id="cine" aria-hidden="true"><i></i><i></i></div><div id="chap" role="status" aria-live="polite"></div><div id="dlg" role="dialog" aria-label="Konuşma"><div class="dl-chap"></div><canvas class="dl-face" width="168" height="168" aria-hidden="true"></canvas><div class="dl-main"><div class="dl-name"></div><p class="dl-text" aria-live="polite"></p><div class="dl-act"><span class="dl-pips" aria-hidden="true"></span><span class="dl-btns"></span></div></div></div>
 <div id="fade"></div><div id="screen"></div>
-<div id="loading">İSTANBUL YÜKLENİYOR…<small>48 bin gerçek bina, 12 bin sokak işleniyor</small></div>
+<div id="loading">İSTANBUL YÜKLENİYOR…<small>79 bin gerçek bina, 24 bin sokak işleniyor</small></div>
 <script src="https://cdn.jsdelivr.net/npm/three@0.149.0/build/three.min.js"></script>
 <script src="data.js" charset="utf-8"></script>
 <script src="assets/topo/yukseklik.js" charset="utf-8"></script>
@@ -367,6 +367,7 @@ function binaTipi(cx,cy,f,area,id){
 function isRect(c){if(c.length!==4)return false;for(let i=0;i<4;i++){const a=c[i],b=c[(i+1)%4],d=c[(i+2)%4];const e1x=b[0]-a[0],e1y=b[1]-a[1],e2x=d[0]-b[0],e2y=d[1]-b[1];const cs=(e1x*e2x+e1y*e2y)/(Math.hypot(e1x,e1y)*Math.hypot(e2x,e2y)+1e-9);if(Math.abs(cs)>0.17)return false;}return true;}
 function makeBuilding(pts,k,h,id){
  if(k===3)return makeTower(pts,h);
+ if(h>=45&&KDK)return makeGokdelen(pts,h,id);
  const[cx,cy]=centroid(pts),r1=hf(id,1),r3=hf(id,3),r4=hf(id,4),r5=hf(id,5),r6=hf(id,6),r7=hf(id,7);
  h=Math.min(h,42);
  const b=bbox(pts),area=(b[2]-b[0])*(b[3]-b[1]);
@@ -407,6 +408,17 @@ function makeBuilding(pts,k,h,id){
   else{ // kiremit çatıda baca
    const x=cx+(r5-0.5)*(b[2]-b[0])*0.35,y=cy+(r6-0.5)*(b[3]-b[1])*0.35;if(inR(x,y))ps.push(Box(x,y,0.55,0.55,h+p0.pitch+0.7,[150,90,70],[110,70,56],0,{z0:h}));}}
  for(const q of ps)if(q!==p0)q.nc=1;
+ addR(ps);}
+// Gökdelen (45 m üstü; çoğu OSM'de ayrı "building:part" kule, tools/build_map.py): gerçek boyunda, cam cephe.
+// Cephe hücreleri Kadıköy atlasının boş 11-12. hücreleri (hc 27-28, tools/binalar/gokdelen_hucre.py); renk tonu GCAM'dan.
+const GCAM=[[150,186,214],[168,196,200],[196,200,206],[126,146,178],[176,190,170],[204,196,180]];
+function makeGokdelen(pts,h,id){
+ const C=GCAM[(hf(id,1)*GCAM.length)|0],izgara=hf(id,2)<0.35,p=mkBox(pts,h,C,[118,122,128],{win:1});
+ Object.assign(p,{hc:[izgara?28:27],kat:izgara?4.0:3.8,bay:izgara?3.2:2.8,tohum:(hf(id,8)*997)|0,par:1.4});
+ const ps=[p],[cx,cy]=centroid(pts),b=bbox(pts),kisa=Math.min(b[2]-b[0],b[3]-b[1]);
+ // çatıda makine dairesi ve uzun kulelerde anten
+ if(kisa>14){const s=Math.min(kisa*0.45,22);const q=Box(cx,cy,s,s*0.8,h+4.5,[150,154,160],[110,114,120],Math.atan2(pts[1][1]-pts[0][1],pts[1][0]-pts[0][0]),{z0:h});q.nc=1;ps.push(q);}
+ if(h>=150){const q=Cyl(cx,cy,0.35,h+4.5,h+22,[200,200,204]);q.nc=1;ps.push(q);}
  addR(ps);}
 function makeTower(pts,h){const[cx,cy]=centroid(pts);let r=0;for(const p of pts)r+=Math.hypot(p[0]-cx,p[1]-cy);r/=pts.length;h=Math.min(h||30,46);
  addR([Cyl(cx,cy,r,0,h-5,[184,168,144],[160,150,136]),Cyl(cx,cy,r+1.1,h-6,h-5,[90,80,70]),Cyl(cx,cy,r*0.97,h-5,h,[206,196,176],[160,150,136]),Cone(cx,cy,r*1.05,h,h+r*1.7,[84,96,108])]);
@@ -760,7 +772,7 @@ function moveCar(c,dt){
   if(vn<0){if(-vn>3.5){const lx=-(nx*fx+ny*fy)*c.L/2,ly=-(-nx*fy+ny*fx)*c.Wd/2;damage(c,(-vn-3.5)*2.4,lx,ly);}c.vx-=1.4*vn*nx;c.vy-=1.4*vn*ny;c.vx*=0.85;c.vy*=0.85;}}}
 function carCar(){for(let i=0;i<cars.length;i++){const a=cars[i];for(let j=i+1;j<cars.length;j++){const b=cars[j],dx=b.x-a.x,dy=b.y-a.y;
  const m=(a.L+b.L)*0.27+0.6;if(Math.abs(dx)>m||Math.abs(dy)>m)continue;const d=Math.hypot(dx,dy);if(d>=m||d<1e-3)continue;
- if(a.ai&&b.ai||a.ghost||b.ghost)continue;
+ if(a.ai&&b.ai||a.ghost||b.ghost||(a.kat|0)!==(b.kat|0))continue;
  const nx=dx/d,ny=dy/d,pen=m-d,am=a.ai||a.type==='bus'?0.15:1,bm=b.ai||b.type==='bus'?0.15:1,tot=am+bm;
  a.x-=nx*pen*am/tot;a.y-=ny*pen*am/tot;b.x+=nx*pen*bm/tot;b.y+=ny*pen*bm/tot;
  const rv=(b.vx-a.vx)*nx+(b.vy-a.vy)*ny;
@@ -773,9 +785,10 @@ function updateAI(c,dt){
  const ai=c.ai,fx=Math.cos(c.a),fy=Math.sin(c.a);let tv=Math.min(ai.max,c.m.vmax*0.8);
  if(ai.ghost>0||c.suspect){if(ai.ghost>0)ai.ghost-=dt;}else{
  const chk=(ox,oy,rad)=>{const dx=ox-c.x,dy=oy-c.y,ah=dx*fx+dy*fy;if(ah<=0||ah>c.L/2+10)return;if(Math.abs(-dx*fy+dy*fx)<c.Wd/2+rad)tv=Math.min(tv,Math.max(0,(ah-c.L/2-rad-1.6)*1.5));};
- for(const o of cars)if(o!==c&&Math.abs(o.x-c.x)<16&&Math.abs(o.y-c.y)<16)chk(o.x,o.y,o.Wd/2-0.1);
- for(const p of peds)if(Math.abs(p.x-c.x)<12&&Math.abs(p.y-c.y)<12&&!p.down)chk(p.x,p.y,0.6);
- if(!player.car&&!player.hidden)chk(player.x,player.y,0.6);
+ const ck=c.kat|0;
+ for(const o of cars)if(o!==c&&(o.kat|0)===ck&&Math.abs(o.x-c.x)<16&&Math.abs(o.y-c.y)<16)chk(o.x,o.y,o.Wd/2-0.1);
+ if(!ck)for(const p of peds)if(Math.abs(p.x-c.x)<12&&Math.abs(p.y-c.y)<12&&!p.down)chk(p.x,p.y,0.6);
+ if(!player.car&&!player.hidden&&(player.kat|0)===ck)chk(player.x,player.y,0.6);
  if(tram&&Math.abs(tram.x-c.x)<30&&Math.abs(tram.y-c.y)<30){for(const k of[-1,0,1])chk(tram.x+Math.cos(tram.a)*k*12,tram.y+Math.sin(tram.a)*k*12,1.6);}}
  // siren: arkadan ya da karşıdan gelen sirenli polis aracına sağa çekip yavaşlayarak yol ver
  // önce 2,5 m/s ile sağa çekilir, kenara varınca durur; yana kayma hızı araç hızıyla orantılı (duran araç yana kaymasın)
@@ -1318,7 +1331,7 @@ function update(dt){
   if(jOn){if(V3()||camB>0.5){acc=joy.y>0.45?-Math.min(1,joy.y*1.3):Math.min(1,jm*1.3);steer=clamp(joy.x*1.5,-1,1);}
    else{const ta=Math.atan2(joy.y,joy.x)+VROT+Math.PI/2,fd=Math.hypot(c.vx,c.vy)*(c.vx*Math.cos(c.a)+c.vy*Math.sin(c.a)>=0?1:-1);const d=angDiff(ta,c.a);
    if(Math.abs(d)<2.2||fd>6){acc=Math.min(1,jm*1.3);steer=clamp(d*2.2,-1,1);}else{const d2=angDiff(ta,c.a+Math.PI);acc=-1;steer=clamp(-d2*2.2,-1,1);}}}
-  carPhys(c,dt,acc,steer,!!keys.Space||hbTouch);skidTick(c,dt);player.x=c.x;player.y=c.y;player.a=c.a;}
+  KAT=c.kat|0;carPhys(c,dt,acc,steer,!!keys.Space||hbTouch);skidTick(c,dt);player.x=c.x;player.y=c.y;player.a=c.a;}
  else if(player.car){const c=player.car;c.vx*=0.9;c.vy*=0.9;player.x=c.x;player.y=c.y;}
  else if(window.ULASIM&&ULASIM.aktif())ULASIM.surus(dt,up,dn,lf,rt,jOn); // helikopter / tekne (ulasim.js)
  else if(!player.anim&&!(player.knock>0)){let mx=(rt?1:0)-(lf?1:0),my=(dn?1:0)-(up?1:0);let l=Math.hypot(mx,my),run=keys.ShiftLeft||keys.ShiftRight;
@@ -1327,16 +1340,17 @@ function update(dt){
    const yur=window.ULASIM&&ULASIM.yurur||walk;   // çatıda ve araba üstünde yürümek (ulasim.js)
    const nx=player.x+mx*sp*dt,ny=player.y+my*sp*dt;if(yur(nx,player.y))player.x=nx;if(yur(player.x,ny))player.y=ny;}
   if(!(player.jz>1)){const q=pushCircle(player.x,player.y,0.4);player.x+=q[0];player.y+=q[1];}
-  for(const c of cars){if(window.ULASIM&&ULASIM.ustte&&ULASIM.ustte(c))continue;const dx=player.x-c.x,dy=player.y-c.y;if(Math.abs(dx)>c.L||Math.abs(dy)>c.L)continue;const fx=Math.cos(c.a),fy=Math.sin(c.a),lx=dx*fx+dy*fy,ly=-dx*fy+dy*fx,hl=c.L/2+0.4,hw=c.Wd/2+0.4;
+  for(const c of cars){if(window.ULASIM&&ULASIM.ustte&&ULASIM.ustte(c)||(c.kat|0)!==(player.kat|0))continue;const dx=player.x-c.x,dy=player.y-c.y;if(Math.abs(dx)>c.L||Math.abs(dy)>c.L)continue;const fx=Math.cos(c.a),fy=Math.sin(c.a),lx=dx*fx+dy*fy,ly=-dx*fy+dy*fx,hl=c.L/2+0.4,hw=c.Wd/2+0.4;
    if(Math.abs(lx)<hl&&Math.abs(ly)<hw){if(hl-Math.abs(lx)<hw-Math.abs(ly)){const d=Math.sign(lx)*(hl-Math.abs(lx));player.x+=fx*d;player.y+=fy*d;}else{const d=Math.sign(ly)*(hw-Math.abs(ly));player.x+=-fy*d;player.y+=fx*d;}}}}
  player.x=clamp(player.x,5,WX-5);player.y=clamp(player.y,5,WY-5);
  const animCar=player.anim?player.anim.c:null;
- for(let i=cars.length-1;i>=0;i--){const c=cars[i];
+ for(let i=cars.length-1;i>=0;i--){const c=cars[i];KAT=c.kat|0;
   const cr=c.cop?1.8:1;if(c!==player.car&&!c.keep&&c!==animCar&&(Math.abs(c.x-player.x)>420*cr||Math.abs(c.y-player.y)>340*cr)){cars.splice(i,1);continue;}
   if(c.ai){if(c!==animCar)updateAI(c,dt);}
   else if(c.cop&&c!==player.car&&c!==animCar)updateCop(c,dt);
   else if(c!==player.car&&(c.vx||c.vy)){c.vx*=Math.max(0,1-2.5*dt);c.vy*=Math.max(0,1-2.5*dt);if(Math.hypot(c.vx,c.vy)<0.1)c.vx=c.vy=0;moveCar(c,dt);}
   if(c.door>0&&c!==animCar)c.door=Math.max(0,c.door-dt*1.6);}
+ KAT=player.kat|0;
  carCar();
  let nai=0;for(const c of cars)if(c.ai)nai++;
  for(let k=0;nai<44&&k<3;k++){if(spawnAI(player,T<1?30:200,360))nai++;}
@@ -2644,7 +2658,10 @@ function buildHG(){const S=HG.S,w=Math.ceil(WX/S)+2,h=Math.ceil(WY/S)+2;HG.w=w;H
  HG.a=B;}
 // hAt0: yalnız arazi (zemin döşemesi bununla kurulur). hAt: arazi + köprü güvertesi (kopruler.js KOPRUH'u kurar)
 let KOPRUH=null;
-function hAt(x,y){const h=hAt0(x,y);return KOPRUH?KOPRUH(x,y,h):h;}
+// Katman (viyadukler.js): KAT 1 iken hAt viyadük güvertesini de verir (VIYAH); araç döngüleri KAT'ı o aracın katına (c.kat), yayalarda 0'a çevirir,
+// döngü dışında oyuncunun katıdır (player.kat).
+let KAT=0,VIYAH=null;
+function hAt(x,y){const h=hAt0(x,y),k=KOPRUH?KOPRUH(x,y,h):h;return KAT&&VIYAH?VIYAH(x,y,k):k;}
 function hAt0(x,y){if(!R3||!TOPO3)return 0;if(!HG.a)buildHG();const S=HG.S,fx=clamp(x/S,0,HG.w-1.001),fy=clamp(y/S,0,HG.h-1.001),i=fx|0,j=fy|0,u=fx-i,v=fy-j,w=HG.w,a=HG.a,k=j*w+i;
  return (a[k]*(1-u)+a[k+1]*u)*(1-v)+(a[k+w]*(1-u)+a[k+w+1]*u)*v;}
 let TOPO3=true;
@@ -2932,7 +2949,7 @@ function sync3(){const sc=R3.scene,used=S3.used,G=R3.G,pc=player.car,px=pc?pc.x:
  const KS=S3.ks||(S3.ks=new THREE.Sphere(new THREE.Vector3(),2.6)),ZK=Math.tan(cam.fov*Math.PI/360)/0.6,CX=cam.position.x,CZ=cam.position.z;
  // çizim uzaklıkları (kalite.js). Dürbünde (keskin.js) uzaktaki insan da görünmeli; görev ve hikâye kişileri her profilde 150 m'den görünür.
  const KP=window.KALITE&&KALITE.p,AR=KP?KP.arac:320,IR=KP&&!(window.KESKIN&&KESKIN.durbunde())?KP.insan:150;
- for(const c of cars){if(c!==pc&&(Math.abs(c.x-px)>AR||Math.abs(c.y-py)>AR))continue;let o=R3.dyn.get(c);const cc=c.col;
+ for(const c of cars){if(c!==pc&&(Math.abs(c.x-px)>AR||Math.abs(c.y-py)>AR))continue;KAT=c.kat|0;let o=R3.dyn.get(c);const cc=c.col;
   if(!o||o.userData.c0!==cc[0]||o.userData.c1!==cc[1]||o.userData.c2!==cc[2]){if(o)sc.remove(o);o=carMesh(c);o.userData.c0=cc[0];o.userData.c1=cc[1];o.userData.c2=cc[2];sc.add(o);R3.dyn.set(c,o);}
   used.add(c);slopeSet(o,c.x,c.y,c.a,Math.max(1.4,c.L*0.8),c.Wd/2);const ud=o.userData;
   if(ud.lod){const cdx=c.x-CX,cdy=c.y-CZ;ARAC.duzey(o,Math.sqrt(cdx*cdx+cdy*cdy)*ZK);}
@@ -2946,8 +2963,8 @@ function sync3(){const sc=R3.scene,used=S3.used,G=R3.G,pc=player.car,px=pc?pc.x:
   if(ud.door){ud.door.visible=c.door>0.01;ud.door.rotation.y=c.door*1.15;}
   if(ud.rider)ud.rider.visible=c===player.car;}
  for(const[c,o]of R3.dyn)if(!used.has(c)&&c!=='ferry'){if(!o.userData.keepObj){sc.remove(o);R3.dyn.delete(c);}}
- // insanlar
- const usedP=S3.usedP;usedP.clear();
+ // insanlar (hep zeminde)
+ KAT=0;const usedP=S3.usedP;usedP.clear();
  for(const p of peds){const pdx=Math.abs(p.x-px),pdy=Math.abs(p.y-py);if(pdx>150||pdy>150||((pdx>IR||pdy>IR)&&!p.quest&&!p.story))continue;let o=R3.peds.get(p);if(!o){o=pedMesh(p);sc.add(o);R3.peds.set(p,o);}usedP.add(p);
   // iskeletli insan: görüş dışındaysa uyur (çizilmez, kemikleri hesaplanmaz), uzaktaysa sade örgüyle çizilir ve pozu 2-3 karede bir yenilenir
   {const kr=o.userData.kr,cdx=p.x-CX,cdy=p.y-CZ,d=Math.sqrt(cdx*cdx+cdy*cdy)*ZK;let atla=false;
@@ -2961,6 +2978,7 @@ function sync3(){const sc=R3.scene,used=S3.used,G=R3.G,pc=player.car,px=pc?pc.x:
   if(o.userData.bw!==want){if(o.userData.bub){o.remove(o.userData.bub);o.userData.bub=null;}if(want){const b=want==='!r'?bubbleSprite('!','#e64a3c'):bubbleSprite(want,want==='★'?STORY_COL:want==='!'?'#ffd84a':'#4fd06a');b.position.y=2.45;o.add(b);o.userData.bub=b;}o.userData.bw=want;}
   if(o.userData.bub)o.userData.bub.position.y=2.45+Math.sin(T*3+p.x)*0.12;}
  for(const[p,o]of R3.peds)if(!usedP.has(p)){sc.remove(o);R3.peds.delete(p);}
+ KAT=player.kat|0;
  lekeler(!!KP&&!KP.insanGolge,!!KP&&!!KP.golgeDuragan);
  hook('sync3',sc);
  // oyuncu
@@ -3032,7 +3050,7 @@ function camera3(dt){const pc=player.car,cam=R3.camera,U3=!pc&&!fightIntro&&!!(w
  cam.position.set(px_+shx,pz_,py_+shz);cam.lookAt(lx_,lz_,ly_);
  const fov=62-cam3.aK*7+(pc?Math.min(14,Math.hypot(pc.vx,pc.vy)*0.22):0);if(Math.abs(cam.fov-fov)>0.1){cam.fov+=(fov-cam.fov)*Math.min(1,dt*3);cam.updateProjectionMatrix();}
  return[tx,ty];}
-function render3d(dt){if(!R3)return;
+function render3d(dt){if(!R3)return;KAT=player.kat|0;
  if(window.KALITE&&dt)KALITE.kare(performance.now());   // dinamik çözünürlük: kare süresini izler
  const[tx,ty]=camera3(dt||0.016);
  // gündüz / gece
@@ -3347,6 +3365,7 @@ setTimeout(()=>{try{init();}catch(e){document.getElementById('loading').innerHTM
 <script src="ulasim.js" charset="utf-8"></script>
 <script src="isiklar.js" charset="utf-8"></script>
 <script src="kopruler.js" charset="utf-8"></script>
+<script src="viyadukler.js" charset="utf-8"></script>
 <script src="sinema.js" charset="utf-8"></script>
 <script src="asker.js" charset="utf-8"></script>
 <script src="barikat.js" charset="utf-8"></script>

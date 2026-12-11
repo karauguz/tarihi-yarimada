@@ -1,0 +1,341 @@
+{
+ "aciklama": "Ekonomi eşyaları. tur: hammadde | parca | urun. deger: başlangıç referans fiyatı (₺); gerçek fiyatı oyuncular belirler. kaynak: hammaddenin nereden geldiği (toptanci, hurda, ithalat, pazar, kapalicarsi).",
+ "surum": 1,
+ "kayitlar": [
+  {
+   "id": "celik_sac",
+   "ad": "Çelik sac",
+   "tur": "hammadde",
+   "dal": "otomotiv",
+   "deger": 40,
+   "yigin": 50,
+   "kaynak": "toptanci"
+  },
+  {
+   "id": "kaucuk",
+   "ad": "Kauçuk",
+   "tur": "hammadde",
+   "dal": "otomotiv",
+   "deger": 25,
+   "yigin": 50,
+   "kaynak": "toptanci"
+  },
+  {
+   "id": "bakir_tel",
+   "ad": "Bakır tel",
+   "tur": "hammadde",
+   "dal": "elektronik",
+   "deger": 30,
+   "yigin": 50,
+   "kaynak": "hurda"
+  },
+  {
+   "id": "plastik",
+   "ad": "Plastik granül",
+   "tur": "hammadde",
+   "dal": "elektronik",
+   "deger": 12,
+   "yigin": 50,
+   "kaynak": "toptanci"
+  },
+  {
+   "id": "silikon_yonga",
+   "ad": "Silikon yonga",
+   "tur": "hammadde",
+   "dal": "elektronik",
+   "deger": 90,
+   "yigin": 50,
+   "kaynak": "ithalat"
+  },
+  {
+   "id": "pamuk_iplik",
+   "ad": "Pamuk iplik",
+   "tur": "hammadde",
+   "dal": "terzilik",
+   "deger": 15,
+   "yigin": 50,
+   "kaynak": "toptanci"
+  },
+  {
+   "id": "deri",
+   "ad": "Deri",
+   "tur": "hammadde",
+   "dal": "terzilik",
+   "deger": 60,
+   "yigin": 50,
+   "kaynak": "toptanci"
+  },
+  {
+   "id": "kevlar_lif",
+   "ad": "Aramid lif",
+   "tur": "hammadde",
+   "dal": "ekipman",
+   "deger": 120,
+   "yigin": 50,
+   "kaynak": "ithalat"
+  },
+  {
+   "id": "un",
+   "ad": "Un",
+   "tur": "hammadde",
+   "dal": "gida",
+   "deger": 8,
+   "yigin": 50,
+   "kaynak": "toptanci"
+  },
+  {
+   "id": "et",
+   "ad": "Et",
+   "tur": "hammadde",
+   "dal": "gida",
+   "deger": 45,
+   "yigin": 50,
+   "kaynak": "toptanci"
+  },
+  {
+   "id": "sebze",
+   "ad": "Sebze",
+   "tur": "hammadde",
+   "dal": "gida",
+   "deger": 10,
+   "yigin": 50,
+   "kaynak": "pazar"
+  },
+  {
+   "id": "kimyasal_baz",
+   "ad": "Kimyasal baz",
+   "tur": "hammadde",
+   "dal": "kimya",
+   "deger": 35,
+   "yigin": 50,
+   "kaynak": "toptanci"
+  },
+  {
+   "id": "kereste",
+   "ad": "Kereste",
+   "tur": "hammadde",
+   "dal": "marangozluk",
+   "deger": 30,
+   "yigin": 50,
+   "kaynak": "toptanci"
+  },
+  {
+   "id": "altin_kulce",
+   "ad": "Altın külçe (gram)",
+   "tur": "hammadde",
+   "dal": "mucevherat",
+   "deger": 2500,
+   "yigin": 100,
+   "kaynak": "kapalicarsi"
+  },
+  {
+   "id": "degerli_tas",
+   "ad": "Değerli taş",
+   "tur": "hammadde",
+   "dal": "mucevherat",
+   "deger": 1800,
+   "yigin": 20,
+   "kaynak": "kapalicarsi"
+  },
+  {
+   "id": "fren_balatasi",
+   "ad": "Fren balatası",
+   "tur": "parca",
+   "dal": "otomotiv",
+   "deger": 160,
+   "yigin": 50
+  },
+  {
+   "id": "lastik",
+   "ad": "Lastik",
+   "tur": "parca",
+   "dal": "otomotiv",
+   "deger": 220,
+   "yigin": 8
+  },
+  {
+   "id": "motor_parcasi",
+   "ad": "Motor parçası",
+   "tur": "parca",
+   "dal": "otomotiv",
+   "deger": 420,
+   "yigin": 10
+  },
+  {
+   "id": "devre_karti",
+   "ad": "Devre kartı",
+   "tur": "parca",
+   "dal": "elektronik",
+   "deger": 260,
+   "yigin": 50
+  },
+  {
+   "id": "kablo_demeti",
+   "ad": "Kablo demeti",
+   "tur": "parca",
+   "dal": "elektronik",
+   "deger": 110,
+   "yigin": 50
+  },
+  {
+   "id": "sensor",
+   "ad": "Sensör",
+   "tur": "parca",
+   "dal": "elektronik",
+   "deger": 460,
+   "yigin": 50
+  },
+  {
+   "id": "kumas",
+   "ad": "Kumaş topu",
+   "tur": "parca",
+   "dal": "terzilik",
+   "deger": 90,
+   "yigin": 20
+  },
+  {
+   "id": "hamur",
+   "ad": "Hamur",
+   "tur": "parca",
+   "dal": "gida",
+   "deger": 20,
+   "yigin": 20
+  },
+  {
+   "id": "cozucu",
+   "ad": "Çözücü",
+   "tur": "parca",
+   "dal": "kimya",
+   "deger": 80,
+   "yigin": 20
+  },
+  {
+   "id": "tamir_kiti",
+   "ad": "Araç tamir kiti",
+   "tur": "urun",
+   "dal": "otomotiv",
+   "deger": 650,
+   "yigin": 5
+  },
+  {
+   "id": "performans_kiti",
+   "ad": "Performans modifiye kiti",
+   "tur": "urun",
+   "dal": "otomotiv",
+   "deger": 3200,
+   "yigin": 1
+  },
+  {
+   "id": "telefon",
+   "ad": "Akıllı telefon",
+   "tur": "urun",
+   "dal": "elektronik",
+   "deger": 2400,
+   "yigin": 5
+  },
+  {
+   "id": "guvenlik_kamerasi",
+   "ad": "Güvenlik kamerası",
+   "tur": "urun",
+   "dal": "elektronik",
+   "deger": 1500,
+   "yigin": 5
+  },
+  {
+   "id": "alarm_sistemi",
+   "ad": "Alarm sistemi",
+   "tur": "urun",
+   "dal": "elektronik",
+   "deger": 2600,
+   "yigin": 3
+  },
+  {
+   "id": "takim_elbise",
+   "ad": "Takım elbise",
+   "tur": "urun",
+   "dal": "terzilik",
+   "deger": 1400,
+   "yigin": 3
+  },
+  {
+   "id": "deri_ceket",
+   "ad": "Deri ceket",
+   "tur": "urun",
+   "dal": "terzilik",
+   "deger": 900,
+   "yigin": 3
+  },
+  {
+   "id": "koruyucu_yelek",
+   "ad": "Koruyucu yelek",
+   "tur": "urun",
+   "dal": "ekipman",
+   "deger": 2800,
+   "yigin": 2
+  },
+  {
+   "id": "lahmacun",
+   "ad": "Lahmacun",
+   "tur": "urun",
+   "dal": "gida",
+   "deger": 70,
+   "yigin": 20
+  },
+  {
+   "id": "kebap_porsiyon",
+   "ad": "Kebap porsiyonu",
+   "tur": "urun",
+   "dal": "gida",
+   "deger": 180,
+   "yigin": 10
+  },
+  {
+   "id": "ilk_yardim",
+   "ad": "İlk yardım çantası",
+   "tur": "urun",
+   "dal": "kimya",
+   "deger": 300,
+   "yigin": 10
+  },
+  {
+   "id": "oto_boya",
+   "ad": "Oto boyası",
+   "tur": "urun",
+   "dal": "kimya",
+   "deger": 450,
+   "yigin": 10
+  },
+  {
+   "id": "sandalye",
+   "ad": "Sandalye",
+   "tur": "urun",
+   "dal": "marangozluk",
+   "deger": 380,
+   "yigin": 4
+  },
+  {
+   "id": "masa",
+   "ad": "Masa",
+   "tur": "urun",
+   "dal": "marangozluk",
+   "deger": 900,
+   "yigin": 2
+  },
+  {
+   "id": "altin_yuzuk",
+   "ad": "Altın yüzük",
+   "tur": "urun",
+   "dal": "mucevherat",
+   "deger": 6200,
+   "yigin": 5
+  },
+  {
+   "id": "tasli_kolye",
+   "ad": "Taşlı kolye",
+   "tur": "urun",
+   "dal": "mucevherat",
+   "deger": 9800,
+   "yigin": 3
+  }
+ ]
+}

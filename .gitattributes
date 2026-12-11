@@ -1,0 +1,2 @@
+# yapı kimliği kayıt defteri: her makinede LF (okuyucular \r görmesin, farklar küçük kalsın)
+tools/sehir/*.tsv text eol=lf

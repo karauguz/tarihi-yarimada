@@ -228,6 +228,42 @@ test('Avrasya Tüneli: araçla Avrupa ağzına girilir, ücret düşer, araç As
   await ilerlet(1, true);
 });
 
+test('Viyadük: araç rampadan üst kata çıkar, güvertede yükselir, korkuluk düşürmez, öteki uçtan iner', async () => {
+  await ilerlet(1, true);                                    // viyadukler.js ilk adımda kurulur
+  const r = await page.evaluate(() => {
+    const V = VIYADUK.V, c = window.__testAraci;
+    const v = V.yol.reduce((a, b) => (b.L > a.L ? b : a));   // en uzun viyadük (haritaya özgü değil)
+    const yuk = () => { KAT = c.kat | 0; const h = hAt(c.x, c.y) - hAt0(c.x, c.y); KAT = player.kat | 0; return h; };
+    const e0 = v.ek[0];
+    c.x = e0.x - e0.tx * 15; c.y = e0.y - e0.ty * 15; c.a = Math.atan2(e0.ty, e0.tx); c.kat = 0;
+    let enYuksek = 0, ortada = null;
+    for (let i = 0; i < 4000; i++) {
+      let ia = 0, bd = 1e9; v.ek.forEach((q, j) => { const d = Math.hypot(q.x - c.x, q.y - c.y); if (d < bd) { bd = d; ia = j; } });
+      const t = v.ek[Math.min(v.ek.length - 1, ia + 5)]; if (ia < v.ek.length - 3) c.a = Math.atan2(t.y - c.y, t.x - c.x);
+      c.vx = Math.cos(c.a) * 14; c.vy = Math.sin(c.a) * 14; update(0.05);
+      enYuksek = Math.max(enYuksek, yuk());
+      if (!ortada && ia > v.ek.length / 2) ortada = { kat: c.kat | 0, ia };
+      if (ia >= v.ek.length - 1 && bd > 25) break;
+    }
+    const indi = { kat: c.kat | 0, h: yuk() };
+    // ortadan yana sür: korkuluk tutmalı
+    const e = v.ek[(v.ek.length / 2) | 0], yana = Math.atan2(e.tx, -e.ty);
+    c.x = e.x; c.y = e.y; c.kat = 1; c._vk = [e.x, e.y]; c.a = yana;
+    for (let i = 0; i < 60; i++) { c.vx = Math.cos(yana) * 10; c.vy = Math.sin(yana) * 10; update(0.05); }
+    const kenar = { kat: c.kat | 0, h: yuk() };
+    c.kat = 0; c.x = e0.x - e0.tx * 15; c.y = e0.y - e0.ty * 15; c.vx = c.vy = 0; player.kat = 0;
+    return { n: V.yol.length, kenarSay: V.kenar.size, enYuksek, ortada, indi, kenar, H: e.h - hAt0(e.x, e.y) };
+  });
+  expect(r.n, 'haritada viyadük olmalı').toBeGreaterThan(0);
+  expect(r.kenarSay, 'trafik grafiğinde viyadük kenarı olmalı').toBeGreaterThan(0);
+  expect(r.ortada && r.ortada.kat, 'araç güvertenin ortasında üst katta olmalı').toBe(1);
+  expect(r.enYuksek, 'araç güvertede zeminden yükselmeli').toBeGreaterThan(4);
+  expect(r.indi.kat, 'öteki uçtan inince zemine dönmeli').toBe(0);
+  expect(r.kenar.kat, 'korkuluğa sürülen araç güvertede kalmalı').toBe(1);
+  expect(r.kenar.h, 'korkulukta araç düşmemeli').toBeGreaterThan(r.H - 1.5);
+  await ilerlet(1, true);
+});
+
 test('Ayasofya ve Kız Kulesi hazır modelleri yüklenir', async () => {
   await ilerlet(1, true);                                    // ilk sync3 modelleri istemeye başlar
   await page.waitForFunction(() => { render3d(0.033); return window.SIMGE && SIMGE.S.aya.o && SIMGE.S.kiz.o; }, null, { timeout: 200000, polling: 1000 });

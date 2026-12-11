@@ -1,0 +1,89 @@
+# Her PR'da hızlı denetimler (≈1 dk, tarayıcısız): söz dizimi, kahvehane kuralları, harita veri tutarlılığı, içerik paketleri.
+# Tarayıcı testleri (Playwright, ≈9 dk) her PR'da değil: PR'a "tarayici-testi" etiketi konunca bu iş akışında da çalışır;
+# ayrıca test.yml iki günde bir main üzerinde çalıştırır.
+#
+# Güvenlik: yalnız okuma yetkisi; hiçbir gizli anahtar kullanılmaz. Olay "pull_request" olduğu için çatallardan (fork)
+# gelen PR'lar da çalışır ama GitHub onlara salt okunur bir jeton verir ve gizli anahtarları hiç açmaz.
+# "pull_request_target" bilerek kullanılmadı (PR koduna yazma yetkili jeton verirdi).
+name: PR denetimi
+
+on:
+  pull_request:
+    types: [opened, synchronize, reopened, ready_for_review, labeled]
+  workflow_dispatch:
+
+concurrency:
+  group: pr-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  hizli:
+    name: Söz dizimi, kahvehane kuralları, veri ve içerik denetimi
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      # Bu üç denetim yalnız Node'un kendi modüllerini kullanır: npm kurulumu gerekmez.
+      - name: Söz dizimi denetimi
+        run: node tools/test/sozdizimi.js
+
+      - name: Kahvehane kural testi
+        run: node tools/test/kahve.js
+
+      - name: Veri tutarlılığı denetimi
+        run: node tools/denetim/veri.js
+
+      - name: İçerik paketi denetimi
+        run: node tools/denetim/icerik.js
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Yapı kimliği eşleştirme testleri
+        run: |
+          python -m pip install --quiet shapely==2.1.2
+          python -I tools/kimlik/test_eslestir.py
+
+  tarayici:
+    name: Tarayıcı testleri (etiketle)
+    if: github.event_name == 'workflow_dispatch' || contains(github.event.pull_request.labels.*.name, 'tarayici-testi')
+    needs: hizli
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Bağımlılıkları kur
+        run: npm ci
+
+      - name: Chromium'u kur
+        run: npx playwright install --with-deps chromium
+
+      - name: Tarayıcı testleri
+        run: npx playwright test
+
+      - name: Hata izleri
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: playwright-izleri
+          path: test-results/
+          retention-days: 7
