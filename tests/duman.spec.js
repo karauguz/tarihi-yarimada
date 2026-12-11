@@ -27,12 +27,14 @@ test.beforeAll(async ({ browser }) => {
   // her düğüme kaç bağlantı geldi. WeakMap düğümleri tutmaz, bellek büyümez.
   await page.addInitScript(() => {
     const Kurucu = window.AudioContext; if (!Kurucu) return;
-    window.__sesBaglamSayisi = 0; window.__sesHoparlore = [];
+    window.__sesBaglamSayisi = 0; window.__sesHoparlore = []; window.__sesCevrimdisi = [];
     window.AudioContext = class extends Kurucu { constructor(...a) { super(...a); window.__sesBaglamSayisi++; } };
     const gelen = new WeakMap(), baglan = AudioNode.prototype.connect;
     window.__sesGelen = d => gelen.get(d) || 0;
     AudioNode.prototype.connect = function (d, ...r) {
-      if (d instanceof AudioNode) { gelen.set(d, (gelen.get(d) || 0) + 1); if (d instanceof AudioDestinationNode) window.__sesHoparlore.push(this); }
+      // çevrimdışı bağlamın (OfflineAudioContext: motor döngüsü pişirme) çıkışı hoparlör değildir, ayrı sayılır
+      if (d instanceof AudioNode) { gelen.set(d, (gelen.get(d) || 0) + 1);
+        if (d instanceof AudioDestinationNode) (window.OfflineAudioContext && d.context instanceof OfflineAudioContext ? window.__sesCevrimdisi : window.__sesHoparlore).push(this); }
       return baglan.call(this, d, ...r);
     };
   });
@@ -238,6 +240,7 @@ test('ses grafiği: tek bağlam, bus\'lar ve sınırlayıcı kurulur; sesler hop
       baglamSayisi: window.__sesBaglamSayisi, durum: d.baglam, ACayni: AC === SES.baglam(),
       buslar: d.buslar.map(b => b.ad + '>' + b.ust),
       hoparlore: window.__sesHoparlore.map(n => (n === SES.dugum('telafi') ? 'telafi' : n.constructor.name)),
+      cevrimdisi: [...new Set(window.__sesCevrimdisi.map(n => n.constructor.name))],
       sinirlayiciya: g(SES.dugum('sinirlayici')), telafiye: g(SES.dugum('telafi')),
       arac: g(SES.bus('arac')), dunya: g(SES.bus('dunya')), radyo: g(SES.bus('radyo')), efekt: g(SES.bus('efekt')),
       motor: Math.sqrt(e / v.length),
@@ -248,6 +251,7 @@ test('ses grafiği: tek bağlam, bus\'lar ve sınırlayıcı kurulur; sesler hop
   expect(s.ACayni, 'eski AC adı çekirdeğin bağlamını gösterir').toBe(true);
   expect(s.buslar).toEqual(['ana>sinirlayici', 'efekt>ana', 'arac>ana', 'dunya>ana', 'ortam>ana', 'radyo>ana', 'muzik>ana', 'konusma>ana', 'arayuz>ana']);
   expect(s.hoparlore, 'hoparlöre yalnız ana sınırlayıcının çıkışı bağlanır').toEqual(['telafi']);
+  expect(s.cevrimdisi.filter(n => n !== 'AudioWorkletNode'), 'çevrimdışı bağlamın çıkışına yalnız motor işlemcisi (pişirme) bağlanır').toEqual([]);
   expect(s.sinirlayiciya, 'sınırlayıcıya yalnız ana bus bağlanır').toBe(1);
   expect(s.telafiye).toBe(1);
   expect(s.arac, 'motor, lastik ve korna araç bus\'ında').toBeGreaterThanOrEqual(1);
@@ -351,6 +355,36 @@ test('konumsal ses: dinleyici kamerada, siren uzaklıkla kısılır, Doppler, pe
   expect(s.pervane, 'yakındaki helikopterin pervanesi duyulur').toBeGreaterThan(0.002);
   expect(s.calan, 'tek seferlik konumlu sesler tavanda durur').toBeLessThanOrEqual(s.tavan);
   expect(s.tekSefer).toBe(s.calan);
+});
+
+// Trafik sesleri (S4): yakındaki hareketli araçlar, motor tariflerinden pişirilmiş döngüyle konumlu çalar; duran araç ses almaz.
+test('trafik sesleri: yakındaki hareketli araçlar pişirilmiş motor döngüsüyle çalar, tavan aşılmaz', async () => {
+  const s = await page.evaluate(async () => {
+    const bekle = ms => new Promise(r => setTimeout(r, ms));
+    const asil = window.sesKaresi; window.sesKaresi = () => {};
+    const eklenen = [];
+    try {
+      const cp = R3.camera.position, tv = SES.konum.tavan();
+      for (let i = 0; i < tv.trafik + 3; i++) {
+        const c = mkCar(cp.x + 12 + i * 6, cp.z + 5, 0, i % 2 ? 'egea' : 'bus'); c.vx = 9; c.vy = 0; c.thr = 0.6; c.keep = true; cars.push(c); eklenen.push(c);
+      }
+      const duran = mkCar(cp.x + 8, cp.z - 4, 0, 'merso'); duran.keep = true; cars.push(duran); eklenen.push(duran);
+      const olcer = AC.createAnalyser(); olcer.fftSize = 8192; SES.bus('dunya').connect(olcer);
+      const rms = () => { const d = new Float32Array(olcer.fftSize); olcer.getFloatTimeDomainData(d); let e = 0; for (const x of d) e += x * x; return Math.sqrt(e / d.length); };
+      for (let i = 0; i < 60 && !(SES.trafik.pismis('binek') && SES.trafik.pismis('dizel')); i++) { trafikSesi(); await bekle(100); }
+      for (let i = 0; i < 10; i++) { for (const c of eklenen) if (c !== duran) { c.vx = 9; c.x = c.x; } trafikSesi(); await bekle(50); }
+      const d = SES.trafik.durum(), sonuc = { calan: d.calan, tavan: tv.trafik, pismis: d.pismis, rms: rms() };
+      olcer.disconnect();
+      return sonuc;
+    } finally {
+      for (const c of eklenen) { const i = cars.indexOf(c); if (i >= 0) cars.splice(i, 1); }
+      trafikSesi(); window.sesKaresi = asil;
+    }
+  });
+  expect(s.pismis, 'binek ve otobüs motorları pişirilir').toEqual(expect.arrayContaining(['binek', 'dizel']));
+  expect(s.calan, 'yakındaki hareketli araçlar ses alır').toBeGreaterThanOrEqual(1);
+  expect(s.calan, 'kalite tavanı aşılmaz').toBeLessThanOrEqual(s.tavan);
+  expect(s.rms, 'trafik duyulur').toBeGreaterThan(0.001);
 });
 
 test('Avrasya Tüneli: araçla Avrupa ağzına girilir, ücret düşer, araç Asya çıkışında belirir', async () => {

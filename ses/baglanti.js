@@ -122,12 +122,31 @@ function vapurSesi() {
   }
 }
 
+// Trafik (S4): oyuncunun çevresindeki hareketli araçlar, kendi motor tarifinin pişirilmiş döngüsüyle (ses/trafik.js).
+// Devir sürüş fiziğinden gelmediği için hızdan kestirilir; AI araçları gaz değeri tutmuyorsa orta gaz sayılır.
+const TRAFIK_MENZIL = 90;
+function trafikSesi() {
+  if (!AC || !SES.trafik) return;
+  const aday = [];
+  if (MODE === 'world' && typeof cars !== 'undefined') for (const c of cars) {
+    if (c === player.car || c.wreck || !c.m) continue;
+    const dx = c.x - player.x, dy = c.y - player.y; if (Math.abs(dx) > TRAFIK_MENZIL || Math.abs(dy) > TRAFIK_MENZIL) continue;
+    const hiz = Math.hypot(c.vx, c.vy); if (hiz < 0.8) continue;
+    const mesafe = Math.hypot(dx, dy); if (mesafe > TRAFIK_MENZIL) continue;
+    aday.push({
+      sahip: c, x: c.x, y: yer(c.x, c.y) + 0.6, z: c.y, mesafe,
+      tarif: SES_MOTOR.tarifAdi(c.mk, c.m), oran: Math.min(0.9, 0.1 + 0.75 * hiz / (c.m.vmax || 20)), gaz: c.thr > 0 ? c.thr : 0.35,
+    });
+  }
+  SES.trafik.guncelle(aday);
+}
+
 // Her karede bir kez (index.html döngüsü): kalite kademesi, dinleyici ve sürekli konumlu sesler.
 function sesKaresi() {
   if (!AC) return;
   try {
     if (window.KALITE && KALITE.etkin) SES.konum.kalite(KALITE.etkin());
-    sesDinleyici(); sirenSound(); heliSesi(); vapurSesi();
+    sesDinleyici(); sirenSound(); heliSesi(); vapurSesi(); trafikSesi();
   } catch (e) { console.error(e); }
 }
 
