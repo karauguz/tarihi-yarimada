@@ -288,6 +288,31 @@ test('fiziksel motor modeli: araçta yüklenir, aracın tarifiyle çalar, kapat�
   expect(s.kapali.sentez, 'ayarda kapatılınca bugünkü sentez çalar').toBeGreaterThan(0.01);
 });
 
+// Ses ayarları (docs/tasarim/ses-plani.md, S2): menüde SES sekmesi; kaydırıcı bus kazancını değiştirir, ayar cihaza kaydedilir.
+test('ses ayarları: SES sekmesi açılır, kaydırıcı kanalı kısar, seçenekler uygulanır ve cihaza kaydedilir', async () => {
+  const s = await page.evaluate(async () => {
+    const yazilan = [], eski = Storage.prototype.setItem;
+    Storage.prototype.setItem = function (k, v) { yazilan.push([k, v]); };   // kayıt yine yazılmaz, yalnız istek görülür
+    openMenu('ses');
+    const kay = scrEl.querySelectorAll('[data-ses-seviye]'), radyo = scrEl.querySelector('[data-ses-seviye="radyo"]');
+    radyo.value = 50; radyo.dispatchEvent(new Event('input', { bubbles: true }));
+    scrEl.querySelector('[data-act="sesKova"][data-v="0"]').click();
+    await new Promise(r => setTimeout(r, 300));
+    const a = SES.ayar(), son = yazilan.filter(([k]) => k === 'istanbulmaca_ses').pop();
+    const sonuc = { kaydirici: kay.length, radyo: a.seviye.radyo, kazanc: SES.bus('radyo').gain.value, kova: SES.secenek('kovalamacaMuzigi'),
+      kayit: son ? JSON.parse(son[1]) : null, motorDugmesi: !!scrEl.querySelector('[data-act="sesMotor"]') };
+    SES.ayarla(SES_HESAP.VARSAYILAN_AYAR()); Storage.prototype.setItem = eski; closeScreen();
+    return sonuc;
+  });
+  expect(s.kaydirici, 'her kanalın kaydırıcısı var').toBe(9);
+  expect(s.radyo).toBe(0.5);
+  expect(s.kazanc, 'radyo bus\'ı kısılır (kare eğri: 0,5 → 0,25)').toBeCloseTo(0.25, 1);
+  expect(s.kova, 'kovalamaca müziği kalıcı olarak kapatılabilir').toBe(false);
+  expect(s.kayit && s.kayit.seviye.radyo, 'ayar cihaza yazılır').toBe(0.5);
+  expect(s.kayit && s.kayit.kovalamacaMuzigi).toBe(false);
+  expect(s.motorDugmesi, 'motor sesi seçimi menüde').toBe(true);
+});
+
 test('Avrasya Tüneli: araçla Avrupa ağzına girilir, ücret düşer, araç Asya çıkışında belirir', async () => {
   const r = await page.evaluate(() => {
     const c = window.__testAraci, A = TUNEL.AGIZ[0];
