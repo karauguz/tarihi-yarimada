@@ -83,7 +83,9 @@ const SURUS={
   // yatar. Yan yatan araç durunca kendiHiz'den yavaş devrildiyse kendi tekerine düşer (doğrulmaya meyilli); tavanındaki araç
   // oyuncu inip itince (itmeYan / itmeTavan sn) doğrulur. Devrik araç sürtünme·g ile yavaşlar, sürülemez.
   devrilme:{esik:2,iz:0.85,yanHiz:8,tavanHiz:13,kendiHiz:10,surtunme:0.7,donme:5,itmeYan:1.5,itmeTavan:3,hasar:12},
-  hasar:{carpma:1},                            // yeni modelde çarpma hasarı çarpanı (eski oyunda hasar kapalı: yalnız sarsıntı)                      // araç bu hızların (m/s) altında kinematik döner, arasında karışır: şehir hızında direksiyon çabuk ve kaymasız
+  // Hasar (arcade): esik altındaki çarpma cana işlemez (sürtünme, park çarpması), üstü carpma katıyla işler. Binaya çarpma 50 km/s'te
+  // ~%7, 100 km/s'te ~%19 can; yangına (can 20) kadar 100 km/s'te ~5, 50 km/s'te ~11 sert çarpma. Can 0'da pert, yanma sn sonra patlar.
+  hasar:{carpma:0.35,esik:4,yanma:8},                      // araç bu hızların (m/s) altında kinematik döner, arasında karışır: şehir hızında direksiyon çabuk ve kaymasız
  },
  // Araç kataloğu: gövdeye göre varsayılan (yeni eklenen araç için), araca göre özel değerler (her araç kendi kaydıyla). kutle kg; onAgirlik ön aksa düşen ağırlık oranı;
  // aks aks mesafesi / boy; agirlikMerkezi yerden m; cekisOn çekişin öne düşen payı (1 önden, 0 arkadan); tutus lastik
@@ -142,7 +144,7 @@ function surusFark(){return surusYapraklar(SURUS_RESMI).map(([yol,resmi])=>({yol
 // Elle verilmiş aralıklar: oranlar ve yardımlar sıfır olabilir (yardım kapalı, arkadan itiş). Diğerleri değerin kendisinden (panel).
 const SURUS_ARALIK=[
  [/^yeni\.yardim\.savrulmaSinir$/,5,90,1],[/^yeni\.yardim\.savrulmaGuc$/,0,20,0.5],[/^yeni\.yardim\.yonTutma$/,0,12,0.25],[/^yeni\.yardim\.yanalTutus$/,1,2,0.05],[/^yeni\.kamera\.(kayma|ivme)$/,0,1,0.01],[/^yeni\.yardim\./,0,1.5,0.05],
- [/\.(cekisOn|frenOn|onAgirlik)$/,0,1,0.01],[/^katalog\..*\.denge$/,0.5,1.5,0.01],[/^yeni\.yuk\.oran$/,0,1.5,0.05],[/^yeni\.hasar\.carpma$/,0,3,0.05],[/^yeni\.vitesKesinti$/,0,1,0.05],[/^yeni\.elFreni\./,0,1,0.01],
+ [/\.(cekisOn|frenOn|onAgirlik)$/,0,1,0.01],[/^katalog\..*\.denge$/,0.5,1.5,0.01],[/^yeni\.yuk\.oran$/,0,1.5,0.05],[/^yeni\.hasar\.carpma$/,0,3,0.05],[/^yeni\.hasar\.esik$/,0,30,0.5],[/^yeni\.vitesKesinti$/,0,1,0.05],[/^yeni\.elFreni\./,0,1,0.01],
 ];
 function surusAralik(yol){for(const[re,min,max,step]of SURUS_ARALIK)if(re.test(yol))return{min,max,step};return null;}
 function surusUygula(girdi){
@@ -308,7 +310,8 @@ function devrilmeDenetle(c,yanCarpma){
  else if(Math.abs(yanCarpma)>D.yanHiz){neden='carpma';hiz=Math.abs(yanCarpma);yon=Math.sign(yanCarpma);}  // kayma yönüne devrilir
  if(!neden)return false;
  c.devrik={aci:0,hedef:hiz>D.tavanHiz?Math.PI:Math.PI/2,yon:yon||1,t:0,neden,kendi:hiz<D.kendiHiz,donus:false};
- if(typeof damage==='function')damage(c,D.hasar+hiz,0,0);
+ if(typeof damage==='function')damage(c,D.hasar+hiz,0,(yon||1)*c.Wd/2);   // devrildiği yan ezilir
+ if(c.devrik.hedef>=Math.PI&&c.dents&&c.model==='yeni'&&c.dents.length<14)c.dents.push([0,0,Math.min(1,0.4+hiz/25),1]);   // tavanına dönen aracın tavanı çöker
  return true;}
 // Devrik aracın adımı: sürülemez, sürtünerek yavaşlar, döner; gövde hedef açıya devrilir. Yan yatan ve yavaş devrilmiş araç
 // durunca kendi tekerine düşer; itilen araç da (devrikDogrult) aynı yoldan döner.

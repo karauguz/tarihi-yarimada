@@ -732,15 +732,17 @@ function onEnter(c){
 let shake=0;
 // Sürüş fiziği (SURUS ayarları, carPhys, carAdim, moveCar) ve araç durumu (aracDurum): surus.js
 function damage(c,amt,lx,ly){if(c.wreck||amt<=0)return;amt*=100/c.m.hp;if(c===player.car&&amt>4){shake=Math.min(0.6,amt/30);noise(0.18,Math.min(0.4,amt/60));}
- if(c.model==='yeni'){hasarIsle(c,amt*SURUS.yeni.hasar.carpma,lx,ly);return;}   // yeni sürüş modelinde (?surus=yeni) hasar açık: can, göçük, sonu pert
+ if(c.model==='yeni'){const H=SURUS.yeni.hasar;hasarIsle(c,Math.max(0,amt-H.esik)*H.carpma,lx,ly);return;}   // yeni sürüş modelinde (?surus=yeni) hasar açık: can, göçük, sonu pert
  return; // hasar kapalı: sadece sarsıntı ve ses
 
  if(c===player.car&&amt>4){shake=Math.min(1,amt/25);noise(0.18,Math.min(0.4,amt/60));}}
 // Yeni sürüş modelinin hasarı: can düşer, çarpılan yerde göçük. Can 45'in altında duman, 20'nin altında yangın, 0'da araç pert
 // (sürülemez, 5 sn sonra patlar: updateParticles, explode). Eşiklerde bir kez uyarı. Tamirhane onarır.
-function hasarIsle(c,amt,lx,ly){const h0=c.hp;c.hp=Math.max(0,c.hp-amt);
- if(amt>3&&c.dents.length<14)c.dents.push([lx||0,ly||0,Math.min(1,amt/25)]);
- if(c===player.car){if(h0>=40&&c.hp<40&&c.hp>0)toast('Araç hasarlı! Turuncu ⚙ tamirhaneye götür.','bad');if(h0>0&&c.hp<=0)toast('Araç pert! Hemen in, yanmak üzere.','bad');}}
+function hasarIsle(c,amt,lx,ly){if(amt<=0)return;const h0=c.hp;c.hp=Math.max(0,c.hp-amt);
+ if(amt>1&&c.dents.length<14){c.dents.push([lx||0,ly||0,Math.min(1,amt/12)]);
+  // önden ya da arkadan alınan göçükler birikince farlar / stoplar kırılır (sync3 yakmaz)
+  const uc=k=>c.dents.reduce((t,d)=>t+(d[0]*k>c.L*0.3?d[2]:0),0);c.kirikFar=uc(1)>0.8;c.kirikStop=uc(-1)>0.8;}
+ if(c===player.car){if(h0>=40&&c.hp<40&&c.hp>0)toast('Araç hasarlı! Turuncu ⚙ tamirhaneye götür.','bad');if(h0>0&&c.hp<=0)toast('Araç pert! Hemen in, '+Math.round(SURUS.yeni.hasar.yanma)+' sn içinde patlayacak.','bad');}}
 function carCar(){for(let i=0;i<cars.length;i++){const a=cars[i];for(let j=i+1;j<cars.length;j++){const b=cars[j],dx=b.x-a.x,dy=b.y-a.y;
  const m=(a.L+b.L)*0.27+0.6;if(Math.abs(dx)>m||Math.abs(dy)>m)continue;const d=Math.hypot(dx,dy);if(d>=m||d<1e-3)continue;
  if(a.ai&&b.ai||a.ghost||b.ghost||(a.kat|0)!==(b.kat|0))continue;
@@ -954,7 +956,7 @@ function updateRules(dt){
  for(const s of SHOPPOS){if(Math.hypot(c.x-s[0],c.y-s[1])<7&&sp<1.2&&!c.wreck&&c.hp<100&&!s.cool){
   const need=Math.ceil((100-c.hp)*2.5),pay=Math.min(need,state.money),fix=pay/need*(100-c.hp);
   if(pay<=0){toast('Tamir için paran yok! Taksi görevleri ve keşiflerle para kazan.','bad');s.cool=6;continue;}
-  c.hp=Math.min(100,c.hp+fix);if(c.hp>=99.5){c.hp=100;c.dents=[];c.burn=0;}else c.dents=c.dents.slice(0,Math.ceil(c.dents.length*(1-pay/need)));
+  c.hp=Math.min(100,c.hp+fix);if(c.hp>=99.5){c.hp=100;c.dents=[];c.burn=0;c.kirikFar=c.kirikStop=false;}else c.dents=c.dents.slice(0,Math.ceil(c.dents.length*(1-pay/need)));
   if(c.m.fix==null&&!c.owned&&c.owned!==0)c.col=pick(c.m.cols||COMMON).slice();
   money(-pay,'Tamirhane: araç onarıldı');tone([1046,1318],0.25,'triangle',0.06);s.cool=8;}}}
 let objFlash=0,objFlashMsg='';function showObjFlash(m){objFlash=2.2;objFlashMsg=m;}
@@ -966,7 +968,7 @@ function updateParticles(dt){
   if(c.wreck){if(rnd()<dt*6)emit(c.x,c.y,1.5,'smokeD');continue;}
   if(c.hp<45&&rnd()<dt*(c.hp<20?14:5))emit(hx,hy,1.2,c.hp<20?'smokeD':'smoke');
   if(c.hp<20&&rnd()<dt*18)emit(hx+R(-0.4,0.4),hy+R(-0.4,0.4),1.2,'fire');
-  if(c.hp<=0){c.burn+=dt;if(c.burn>5)explode(c);}}
+  if(c.hp<=0){c.burn+=dt;if(c.burn>(c.model==='yeni'?SURUS.yeni.hasar.yanma:5))explode(c);}}
  for(let i=parts_.length-1;i>=0;i--){const p=parts_[i];p.life+=dt;if(p.life>p.max){parts_.splice(i,1);continue;}p.x+=p.vx*dt;p.y+=p.vy*dt;p.z+=p.vz*dt;if(p.type==='boom'){p.vx*=0.94;p.vy*=0.94;p.vz-=6*dt;}}
  if(parts_.length>600)parts_.splice(0,parts_.length-600);}
 function explode(c){olay(c.x,c.y,30);c.wreck=true;c.hp=0;c.burn=0;c.col=[44,40,38];c.vx=c.vy=0;c.door=0;emit(c.x,c.y,1,'boom',40);for(let i=0;i<14;i++)emit(c.x+R(-1,1),c.y+R(-1,1),1.5,'smokeD');
@@ -2863,7 +2865,8 @@ function sync3(){const sc=R3.scene,used=S3.used,G=R3.G,pc=player.car,px=pc?pc.x:
    ud.yat=(ud.yat||0)+(clamp((c.fw||0)*(c.yr||0)*0.0035,-0.06,0.06)-(ud.yat||0))*k*0.5; // virajda dışa yatış
    o.rotation.z=ud.pit+(c.dive||0);o.rotation.x=ud.rol-ud.yat;}
   if(ud.tick)ud.tick(c);
-  for(const w of ud.wheels)w.rotation.y=-(c.steer||0)*0.45;ud.tail.emissiveIntensity=c.brk?1.4:(DARK>0.35?0.6:0.15);ud.head.emissiveIntensity=DARK>0.35?1.2:0.25;
+  for(const w of ud.wheels)w.rotation.y=-(c.steer||0)*0.45;ud.tail.emissiveIntensity=c.kirikStop?0:c.brk?1.4:(DARK>0.35?0.6:0.15);ud.head.emissiveIntensity=c.kirikFar?0:DARK>0.35?1.2:0.25;
+  if(c.dents.length&&window.ARAC&&ARAC.hasarGoster)ARAC.hasarGoster(o,c);   // görünen hasar: gövde göçükleri (araclar.js)
   if(ud.lb){const on=((T*7)|0)%2;ud.lb[0].material.emissiveIntensity=c.siren&&on?2:0;ud.lb[1].material.emissiveIntensity=c.siren&&!on?2:0;}
   if(ud.door){ud.door.visible=c.door>0.01;ud.door.rotation.y=c.door*1.15;}
   if(ud.rider)ud.rider.visible=c===player.car;}
