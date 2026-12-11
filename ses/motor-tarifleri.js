@@ -69,7 +69,7 @@
       darbe: 0.12, turbulans: 0.45, rolantiYuk: 0.3, duzensiz: 0.12, patlama: 0.15, susturucu: 1500, oda: 0.25, acikEgzoz: 0.15, emme: 0.5, mekanik: 0.4, govde: 0.25, blokHz: 140, kazanc: 0.55 }),
     elektrik: t({ ad: 'Elektrikli (Tokk)', sinif: 'binek', elektrik: true, kutup: 4, silindir: 4, atesleme: esit(4), bank: tekBank(4),
       rolanti: 0, kesme: 15000, manifold: 0.45, manifoldYansima: 0, toplayici: 0.3, toplayiciYansima: 0, ana: 2, anaYansima: 0, borusonum: 0.5,
-      darbe: 0.12, rolantiYuk: 0, duzensiz: 0, patlama: 0, susturucu: 900, oda: 0, acikEgzoz: 0, emme: 0, mekanik: 0.5, kazanc: 1 }),
+      darbe: 0.12, rolantiYuk: 0, duzensiz: 0, patlama: 0, susturucu: 900, oda: 0, acikEgzoz: 0, emme: 0, mekanik: 0.5, kazanc: 0.4 })   // elektrikli araç sessizdir: yanmalı motorların yarısından az,
   };
 
   // Oyundaki araç modelleri (index.html MODELS anahtarları) → motor tarifi. Yeni model eklenince buraya da eklenir;
