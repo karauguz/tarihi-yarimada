@@ -350,6 +350,7 @@ test('konumsal ses: dinleyici kamerada, siren uzaklıkla kısılır, Doppler, pe
     const bekle = ms => new Promise(r => setTimeout(r, ms));
     const asil = window.sesKaresi; window.sesKaresi = () => {};
     SES.konum.engel(null);   // yalnız mesafe ölçülsün: aradaki binaların engellemesi ayrı testte
+    SES.trafik.guncelle([]);  // trafik de dunya bus'ında; ses karesi dururken son seviyesinde kalıp ölçüme taban eklemesin
     try {
       sesDinleyici(); await bekle(200);
       const cp = R3.camera.position, L = AC.listener;
@@ -548,8 +549,8 @@ test('yankı: suda köprü güvertesinin altında köprü altı yankısı, karad
   expect(s.acikta[0], 'köprüden uzakta köprü altı değil').not.toBe('koprualti');
 });
 
-// Engelleme: dinleyici ile kaynak arasında bina varsa kaynak boğuklaşır ve kısılır; doğru binanın üstünden geçiyorsa
-// (helikopter) ya da arada bina yoksa engel yok. Bina, oyuncunun çevresinde çarpışma ızgarası taranarak bulunur.
+// Engelleme: dinleyici ile kaynak arasında bina varsa kaynak boğuklaşır ve kısılır; doğru binaların üstünden geçiyorsa
+// (ikisi de yüksekte) ya da arada bina yoksa engel yok. Bina, oyuncunun çevresinde çarpışma ızgarası taranarak bulunur.
 test('engelleme: bina arkasındaki kaynak boğuk ve kısık, açıkta ve havadan engel yok', async () => {
   const s = await page.evaluate(async () => {
     const bekle = ms => new Promise(r => setTimeout(r, ms));
@@ -574,7 +575,7 @@ test('engelleme: bina arkasındaki kaynak boğuk ve kısık, açıkta ve havadan
     if (ornek) {
       const { A, B } = ornek, hA = hAt(A[0], A[1]) + 1.6, hB = hAt(B[0], B[1]) + 1.6;
       r.arka = engelPayi([A[0], hA, A[1]], [B[0], hB, B[1]]);
-      r.havadan = engelPayi([A[0], hA, A[1]], [B[0], hB + 80, B[1]]);
+      r.havadan = engelPayi([A[0], hA + 30, A[1]], [B[0], hB + 30, B[1]]);   // doğru baştan sona yerden 30 m yukarıda
     }
     // Kaynak: sorgu 1 dönerken kazanç ve kesim düşer, 0 dönünce geri açılır
     const asil = window.sesKaresi; window.sesKaresi = () => {};
