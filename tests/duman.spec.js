@@ -292,6 +292,32 @@ test('fiziksel motor modeli: araçta yüklenir, aracın tarifiyle çalar, kapat�
   expect(s.kapali.sentez, 'ayarda kapatılınca bugünkü sentez çalar').toBeGreaterThan(0.01);
 });
 
+// DÜŞÜK kalite kademesi (zayıf telefon): oyuncu motoru gerçek zamanlı model yerine pişirilmiş döngüyle çalar.
+test('DÜŞÜK kademede oyuncu motoru pişirilmiş döngüyle çalar, model susar; kademe dönünce model geri gelir', async () => {
+  const s = await page.evaluate(async () => {
+    const bekle = ms => new Promise(r => setTimeout(r, ms));
+    const asil = window.sesKaresi; window.sesKaresi = () => {};
+    const olcer = AC.createAnalyser(); olcer.fftSize = 4096; SES.bus('arac').connect(olcer);
+    const rms = () => { const v = new Float32Array(olcer.fftSize); olcer.getFloatTimeDomainData(v); let e = 0; for (const x of v) e += x * x; return Math.sqrt(e / v.length); };
+    try {
+      SES.konum.kalite(0);
+      for (let i = 0; i < 80 && !SES.arac.durum().pismisCaliyor; i++) { engineSound2(); await bekle(100); }
+      for (let i = 0; i < 6; i++) { engineSound2(); await bekle(60); }
+      const dusuk = { durum: SES.arac.durum(), rms: rms(), sentez: ENG2.out.gain.value };
+      SES.konum.kalite(KALITE.etkin());
+      for (let i = 0; i < 6; i++) { engineSound2(); await bekle(60); }
+      return { dusuk, sonra: SES.arac.durum() };
+    } finally { SES.konum.kalite(KALITE.etkin()); olcer.disconnect(); window.sesKaresi = asil; }
+  });
+  expect(s.dusuk.durum.kip).toBe('pismis');
+  expect(s.dusuk.durum.pismisCaliyor, 'pişirilmiş döngü çalar').toBe(true);
+  expect(s.dusuk.durum.acik, 'gerçek zamanlı model susar').toBe(false);
+  expect(s.dusuk.rms, 'motor duyulur').toBeGreaterThan(0.003);
+  expect(s.dusuk.sentez, 'sentezin motor kısmı susar').toBeLessThan(0.01);
+  expect(s.sonra.kip, 'kademe dönünce model').toBe('model');
+  expect(s.sonra.pismisCaliyor, 'döngü durur').toBe(false);
+});
+
 // Ses ayarları (docs/tasarim/ses-plani.md, S2): menüde SES sekmesi; kaydırıcı bus kazancını değiştirir, ayar cihaza kaydedilir.
 test('ses ayarları: SES sekmesi açılır, kaydırıcı kanalı kısar, seçenekler uygulanır ve cihaza kaydedilir', async () => {
   const s = await page.evaluate(async () => {

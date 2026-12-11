@@ -105,6 +105,7 @@
       siren: [1, 2, 3][k], heli: [1, 2, 2][k], vapur: [1, 2, 2][k], trafik: [2, 4, 6][k],
       panlama: k >= 2 ? 'HRTF' : 'equalpower',
       yanki: k >= 1,
+      motor: k >= 1 ? 'model' : 'pismis',   // oyuncu motoru: gerçek zamanlı fiziksel model ya da pişirilmiş döngü
     };
   }
 

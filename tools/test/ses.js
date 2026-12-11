@@ -101,6 +101,7 @@ const yakin = (a, b, e = 1e-9) => Math.abs(a - b) <= e;
   dogru(d0.tekSefer < d2.tekSefer && d0.siren <= d2.siren && d0.trafik < d2.trafik, 'yüksek kalitede daha çok ses');
   dogru(d0.panlama === 'equalpower' && d2.panlama === 'HRTF' && H.sesTavani(1).panlama === 'equalpower', 'HRTF yalnız YÜKSEK');
   dogru(d0.yanki === false && d2.yanki === true, 'yankı DÜŞÜK kademede kapalı');
+  dogru(d0.motor === 'pismis' && H.sesTavani(1).motor === 'model' && d2.motor === 'model', 'DÜŞÜK kademede oyuncu motoru pişirilmiş döngü, ötekilerde fiziksel model');
   dogru(JSON.stringify(H.sesTavani(9)) === JSON.stringify(d2) && JSON.stringify(H.sesTavani(-3)) === JSON.stringify(d0), 'kademe sınır dışıysa sıkışır');
 }
 
