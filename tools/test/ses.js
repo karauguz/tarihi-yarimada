@@ -81,6 +81,29 @@ const yakin = (a, b, e = 1e-9) => Math.abs(a - b) <= e;
   dogru(H.gurultuBaslangic(2, 0.5, 9) === 1.5, 'rastgele sayı sınır dışıysa sıkışır');
 }
 
+// ---------------------------------------------------------------- konumsal ses (S3)
+{
+  dogru(H.dopplerOrani(0) === 1, 'duran kaynakta Doppler yok');
+  dogru(H.dopplerOrani(-20) > 1 && H.dopplerOrani(20) < 1, 'yaklaşan tiz, uzaklaşan pes');
+  dogru(yakin(H.dopplerOrani(-10), 343 / 333, 1e-9), 'Doppler formülü c / (c + v)');
+  dogru(H.dopplerOrani(-500) <= 1.15 && H.dopplerOrani(500) >= 0.85, 'Doppler ±%15 ile sınırlı');
+  dogru(H.dopplerOrani(NaN) === 1 && H.dopplerOrani(Infinity) === 1, 'geçersiz hızda oran 1');
+  dogru(yakin(H.cent(2), 1200) && H.cent(1) === 0, 'oran → cent');
+  let azalan = true, onceki = Infinity;
+  for (let d = 0; d <= 2000; d += 10) { const k = H.havaKesimi(d); if (k > onceki) azalan = false; onceki = k; }
+  dogru(azalan, 'uzaklaştıkça hava süzgeci kapanır');
+  dogru(H.havaKesimi(0) >= 19000 && H.havaKesimi(1000) < 3000 && H.havaKesimi(1e9) >= 1200, 'yakında açık, uzakta boğuk, hiç sıfırlanmaz');
+  const ad = [{ d: 50 }, { d: 5 }, { d: 500 }, { d: 5 }, { d: NaN }];
+  const sec = H.enOnemliler(ad, 2, a => -a.d);
+  dogru(sec.length === 2 && sec[0] === ad[1] && sec[1] === ad[3], 'en yakın iki kaynak seçilir, eşitlikte sıra korunur');
+  dogru(H.enOnemliler(ad, 0, a => -a.d).length === 0 && H.enOnemliler(ad, 99, a => -a.d).length === 4, 'n sınırı; puanı geçersiz aday atılır');
+  const d0 = H.sesTavani(0), d2 = H.sesTavani(2);
+  dogru(d0.tekSefer < d2.tekSefer && d0.siren <= d2.siren && d0.trafik < d2.trafik, 'yüksek kalitede daha çok ses');
+  dogru(d0.panlama === 'equalpower' && d2.panlama === 'HRTF' && H.sesTavani(1).panlama === 'equalpower', 'HRTF yalnız YÜKSEK');
+  dogru(d0.yanki === false && d2.yanki === true, 'yankı DÜŞÜK kademede kapalı');
+  dogru(JSON.stringify(H.sesTavani(9)) === JSON.stringify(d2) && JSON.stringify(H.sesTavani(-3)) === JSON.stringify(d0), 'kademe sınır dışıysa sıkışır');
+}
+
 // ---------------------------------------------------------------- motor tarifleri (S5)
 {
   const fs = require('fs');

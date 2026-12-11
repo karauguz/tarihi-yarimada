@@ -74,7 +74,42 @@
     return bos > 0 ? sinirla(r, 0, 1) * bos : 0;
   }
 
-  const H = { BUSLAR, BUS_ADLARI, seviyeKazanc, VARSAYILAN_AYAR, ayarTemizle, etkinKazanc, gurultuZarfi, gurultuBaslangic };
+  // ---------------------------------------------------------------- konumsal ses (S3)
+  const SES_HIZI = 343;   // m/sn
+
+  // Doppler oranı: yaklaşan kaynak (radyal hız eksi) tiz, uzaklaşan pes duyulur. Kare aralığı oynayınca titremesin diye sınırlı.
+  function dopplerOrani(vRadyal, sinir = 0.15) {
+    const v = +vRadyal; if (!isFinite(v)) return 1;
+    return sinirla(SES_HIZI / Math.max(1, SES_HIZI + v), 1 - sinir, 1 + sinir);
+  }
+  // Oran → cent (detune için).
+  const cent = oran => 1200 * Math.log2(oran);
+
+  // Hava emilimi: uzaktaki ses boğuk gelir. Mesafeye göre alçak geçiren kesim frekansı (Hz).
+  function havaKesimi(d) {
+    d = Math.max(0, +d || 0);
+    return 1200 + 18800 / (1 + d / 60);
+  }
+
+  // Adaylar arasından puanı en yüksek n tanesi (eşitlikte sıra korunur). puan: aday → sayı (yüksek = önemli).
+  function enOnemliler(adaylar, n, puan) {
+    return adaylar.map((a, i) => [a, puan(a), i]).filter(x => isFinite(x[1]))
+      .sort((p, q) => q[1] - p[1] || p[2] - q[2]).slice(0, Math.max(0, n | 0)).map(x => x[0]);
+  }
+
+  // Kalite kademesine (kalite.js: 0 DÜŞÜK, 1 ORTA, 2 YÜKSEK) göre ses sayısı tavanları ve panlama.
+  function sesTavani(kalite) {
+    const k = sinirla(kalite | 0, 0, 2);
+    return {
+      tekSefer: [8, 12, 16][k],      // aynı anda çalan konumlu tek seferlik ses (silah, patlama, zil)
+      siren: [1, 2, 3][k], heli: [1, 2, 2][k], vapur: [1, 2, 2][k], trafik: [2, 4, 6][k],
+      panlama: k >= 2 ? 'HRTF' : 'equalpower',
+      yanki: k >= 1,
+    };
+  }
+
+  const H = { BUSLAR, BUS_ADLARI, seviyeKazanc, VARSAYILAN_AYAR, ayarTemizle, etkinKazanc, gurultuZarfi, gurultuBaslangic,
+    SES_HIZI, dopplerOrani, cent, havaKesimi, enOnemliler, sesTavani };
   if (typeof module !== 'undefined' && module.exports) module.exports = H;
   else kok.SES_HESAP = H;
 })(typeof window !== 'undefined' ? window : globalThis);
