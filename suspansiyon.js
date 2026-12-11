@@ -83,7 +83,7 @@ function adim(c,k,n,h){const t=govde.translation(),r=govde.rotation(),v=govde.li
  arac.updateVehicle(h);dunya.step();sinir(x,y,a);}
 
 HOOK.sync3.push(()=>{const c=player.car;
- if(!c||!TOPO3||c.m.type==='moto'||c.wreck){if(aktif)birak();sonT=null;return;}
+ if(!c||!TOPO3||c.m.type==='moto'||c.wreck||c.devrik){if(aktif)birak();sonT=null;return;}   // devrik araç: gövdeyi sync3 çevirir (surus.js devrilme)
  if(S.durum==='bekliyor'){yukle();return;}if(S.durum!=='hazir')return;
  const o=R3.dyn.get(c);if(!o||!o.userData.tekerler||o.userData.tekerler.length<4){if(aktif)birak();return;}
  if(aktif!==c||o.userData.tekerler!==tek)kur(c,o);

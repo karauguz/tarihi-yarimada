@@ -696,12 +696,18 @@ function toggleCar(){
  if(storyTalkTry())return;
  {const qn=nearQuestNpc();if(qn){const nc=nearestCar();if(!nc||Math.hypot(qn.x-player.x,qn.y-player.y)<Math.hypot(nc.x-player.x,nc.y-player.y)+0.8){talkTo(qn);return;}}}
  const c=nearestCar();if(!c)return;
+ if(c.devrik&&typeof devrikItmeSuresi==='function'){player.anim={k:'it',c,t:0,sure:devrikItmeSuresi(c)};return;}   // devrik araç: binilmez, itilerek doğrultulur
  const occupied=!!(c.ai||c.cop);
  player.anim={k:'enter',c,t:0,sx:player.x,sy:player.y,moto:c.type==='moto',jack:occupied};
  if(c.type==='police'&&occupied)crime(2,'Polis aracı çaldın!');else if(c.ai)crime(1,'Araç gasbettin!',true);
  if(c.ai)c.ai.v=0;c.vx=c.vy=0;}
 function updateAnim(dt){const A=player.anim;if(!A)return;A.t+=dt;const c=A.c;
  if(c.wreck){player.anim=null;if(player.car===c){player.car=null;player.hidden=false;}return;}
+ if(A.k==='it'){   // devrik aracı itme: araca yaslanır, süre dolunca araç doğrulur; uzaklaşırsa bırakır
+  if(!c.devrik||Math.hypot(c.x-player.x,c.y-player.y)>c.L/2+3.5){player.anim=null;return;}
+  player.a=Math.atan2(c.y-player.y,c.x-player.x);player.step+=dt*3;
+  if(A.t>=A.sure){devrikDogrult(c);if(!walk(c.x,c.y)){const[x,y]=freeSpot(c.x,c.y,1.2,true);c.x=x;c.y=y;c.fs=null;}player.anim=null;toast('Araç doğrultuldu.','good');}
+  return;}
  if(A.k==='enter'){
   if(A.jack){ // önce sürücü kapıyı açıp kaçar
    if(A.t<0.35){c.door=A.t/0.35;return;}
@@ -725,9 +731,16 @@ function onEnter(c){
 // =============================================================== fizik
 let shake=0;
 // Sürüş fiziği (SURUS ayarları, carPhys, carAdim, moveCar) ve araç durumu (aracDurum): surus.js
-function damage(c,amt,lx,ly){if(c.wreck||amt<=0)return;amt*=100/c.m.hp;if(c===player.car&&amt>4){shake=Math.min(0.6,amt/30);noise(0.18,Math.min(0.4,amt/60));}return; // hasar kapalı: sadece sarsıntı ve ses
+function damage(c,amt,lx,ly){if(c.wreck||amt<=0)return;amt*=100/c.m.hp;if(c===player.car&&amt>4){shake=Math.min(0.6,amt/30);noise(0.18,Math.min(0.4,amt/60));}
+ if(c.model==='yeni'){hasarIsle(c,amt*SURUS.yeni.hasar.carpma,lx,ly);return;}   // yeni sürüş modelinde (?surus=yeni) hasar açık: can, göçük, sonu pert
+ return; // hasar kapalı: sadece sarsıntı ve ses
 
  if(c===player.car&&amt>4){shake=Math.min(1,amt/25);noise(0.18,Math.min(0.4,amt/60));}}
+// Yeni sürüş modelinin hasarı: can düşer, çarpılan yerde göçük. Can 45'in altında duman, 20'nin altında yangın, 0'da araç pert
+// (sürülemez, 5 sn sonra patlar: updateParticles, explode). Eşiklerde bir kez uyarı. Tamirhane onarır.
+function hasarIsle(c,amt,lx,ly){const h0=c.hp;c.hp=Math.max(0,c.hp-amt);
+ if(amt>3&&c.dents.length<14)c.dents.push([lx||0,ly||0,Math.min(1,amt/25)]);
+ if(c===player.car){if(h0>=40&&c.hp<40&&c.hp>0)toast('Araç hasarlı! Turuncu ⚙ tamirhaneye götür.','bad');if(h0>0&&c.hp<=0)toast('Araç pert! Hemen in, yanmak üzere.','bad');}}
 function carCar(){for(let i=0;i<cars.length;i++){const a=cars[i];for(let j=i+1;j<cars.length;j++){const b=cars[j],dx=b.x-a.x,dy=b.y-a.y;
  const m=(a.L+b.L)*0.27+0.6;if(Math.abs(dx)>m||Math.abs(dy)>m)continue;const d=Math.hypot(dx,dy);if(d>=m||d<1e-3)continue;
  if(a.ai&&b.ai||a.ghost||b.ghost||(a.kat|0)!==(b.kat|0))continue;
@@ -1281,6 +1294,7 @@ function update(dt){
  T+=dt;shake=Math.max(0,shake-dt*2.5);hornT=Math.max(0,hornT-dt);state.min+=dt;crimeCool=Math.max(0,crimeCool-dt);player.knock=Math.max(0,(player.knock||0)-dt);if(player.hp<PERK.hp)player.hp=Math.min(PERK.hp,player.hp+dt*1.5);
  const day=((state.min%1440)+1440)%1440,hr=day/60;DARK=hr<5||hr>=20.5?1:hr<7?1-(hr-5)/2:hr>18.5?(hr-18.5)/2:0;
  updateAnim(dt);
+ for(const c of cars)if(c.devrik&&c!==player.car)carPhys(c,dt,0,0,false);   // boştaki devrik araç: kayar, durur, itilince doğrulur (surus.js devrikAdim)
  const up=keys.KeyW||keys.ArrowUp,dn=keys.KeyS||keys.ArrowDown,lf=keys.KeyA||keys.ArrowLeft,rt=keys.KeyD||keys.ArrowRight;
  const jm=Math.hypot(joy.x,joy.y),jOn=joy.id!==null&&jm>0.18;
  if(player.car&&!player.anim){const c=player.car;let acc=(up?1:0)-(dn?1:0),steer=(rt?1:0)-(lf?1:0);
@@ -1354,8 +1368,8 @@ function update(dt){
   let st='';
   if(c){const nm=c.m.n.toLocaleUpperCase('tr-TR');const hp=Math.round(c.hp);
    st=`${nm} <span style="color:#ffd84a">${Math.round(sp*3.6)} km/s</span>`;}
-  else{st='YAYA';if(nearQuestNpc()||stTalkable())st+=' · <span style="color:#ffd84a">'+(isTouch?'KONUŞ':'[E] konuş')+'</span>';const n=nearestCar();if(n)st+=' · <span style="color:#ffd84a">'+(isTouch?'BİN':'[E] bin')+'</span>';if(peds.some(p=>!p.down&&!p.quest&&Math.hypot(p.x-player.x,p.y-player.y)<2.6))st+=' · <span style="color:#e64a3c">'+(window.YUMRUK&&YUMRUK.Y.hiz>0.8?(isTouch?'YUMRUK':'[F] yumruk'):(isTouch?'KAVGA':'[F] kavga'))+'</span>';if(Math.hypot(PLACES.kurye.x-player.x,PLACES.kurye.y-player.y)<12&&!mission.stage)st+=' · <span style="color:#4fd06a">'+(isTouch?'GÖREV':'[T]')+' kurye işi</span>';}
-  statEl.innerHTML=st;tbE.textContent=player.car?'İN':(nearQuestNpc()||stTalkable())?'KONUŞ':'BİN';
+  else{st='YAYA';if(nearQuestNpc()||stTalkable())st+=' · <span style="color:#ffd84a">'+(isTouch?'KONUŞ':'[E] konuş')+'</span>';const n=nearestCar();if(n)st+=' · <span style="color:#ffd84a">'+(n.devrik?(isTouch?'İT':'[E] it'):(isTouch?'BİN':'[E] bin'))+'</span>';if(peds.some(p=>!p.down&&!p.quest&&Math.hypot(p.x-player.x,p.y-player.y)<2.6))st+=' · <span style="color:#e64a3c">'+(window.YUMRUK&&YUMRUK.Y.hiz>0.8?(isTouch?'YUMRUK':'[F] yumruk'):(isTouch?'KAVGA':'[F] kavga'))+'</span>';if(Math.hypot(PLACES.kurye.x-player.x,PLACES.kurye.y-player.y)<12&&!mission.stage)st+=' · <span style="color:#4fd06a">'+(isTouch?'GÖREV':'[T]')+' kurye işi</span>';}
+  statEl.innerHTML=st;tbE.textContent=player.car?'İN':(nearQuestNpc()||stTalkable())?'KONUŞ':(nearestCar()||{}).devrik?'İT':'BİN';
   let ob='';
   if(objFlash>0)ob=objFlashMsg;
   else if(wpOnde())ob='📍 Hedef · '+fmtDist(gps.len||0)+' · '+(state.wpName||streetAt(state.wp[0],state.wp[1],40)||'işaretli nokta');
@@ -2872,6 +2886,10 @@ function sync3(){const sc=R3.scene,used=S3.used,G=R3.G,pc=player.car,px=pc?pc.x:
  KAT=player.kat|0;
  lekeler(!!KP&&!KP.insanGolge,!!KP&&!!KP.golgeDuragan);
  hook('sync3',sc);
+ // devrik araç (surus.js devrilme): gövde, uzun ekseni çevresinde devrilme açısı kadar döner ve kenarının üstünde yükselir.
+ // Kancalardan sonra: süspansiyon ve diğer kancalar gövdeyi yazdıktan sonra uygulanır.
+ for(const c of cars){if(!c.devrik)continue;const o=R3.dyn.get(c);if(!o)continue;const d=c.devrik,f=d.aci,H=1.45;
+  o.rotateX(d.yon*f);o.position.y+=c.Wd/2*Math.sin(Math.min(f,Math.PI/2))+(f>Math.PI/2?H*(1-Math.cos(f-Math.PI/2))-c.Wd/2*(1-Math.sin(f)):0);}
  // oyuncu
  if(!R3.player){R3.player=pedMesh(PLAYERLOOK,true);sc.add(R3.player);}
  R3.player.visible=!player.hidden;if(!player.hidden){poseHuman(R3.player,player);}

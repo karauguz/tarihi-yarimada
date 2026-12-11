@@ -203,6 +203,25 @@ let yeniOzet = '';
       for (let i = 0; i < 20 * 60 && kit.aracDurum(c).vites !== -1; i++) kit.carPhys(c, 1 / 60, -1, 0, false);
       for (let i = 0; i < 60; i++) kit.carPhys(c, 1 / 60, -1, 0, false);
       dogru(kit.aracDurum(c).vites === -1 && c.fw < -0.5, 'yeni model: frene basılı tutunca durup geri gitmeli'); }
+    // devrilme: sedan ve süper arabalar virajda devrilmez; Doblu 80 km/s'te tam direksiyonla devrilir. Yan kayarken çarpma devirir.
+    // Devrik araç sürülemez ve sürtünerek durur; yavaş devrilip yan yatan durunca kendi tekerine düşer, tavanındaki itilmeden düzelmez.
+    for (const mk of ['egea', 'dogan', 'bemve', 'porsa', 'ferro', 'bugi']) { const c = yap(mk, 80 / 3.6); for (let i = 0; i < 180; i++) kit.carPhys(c, 1 / 60, 0, 1, false);
+      dogru(!c.devrik, `devrilme: ${mk} 80 km/s'te tam direksiyonla devrilmemeli`); }
+    { const c = yap('doblu', 80 / 3.6); let d = null; for (let i = 0; i < 180 && !d; i++) { kit.carPhys(c, 1 / 60, 0, 1, false); d = c.devrik; }
+      dogru(d && d.neden === 'viraj', 'devrilme: Doblu 80 km/s\'te tam direksiyonla virajda devrilmeli');
+      for (let i = 0; i < 60; i++) kit.carPhys(c, 1 / 60, 1, 1, false);
+      dogru(!c.devrik || kit.aracDurum(c).devrik, 'devrilme: aracDurum devrik alanı'); }
+    { const c = yap('egea', 15); kit.carPhys(c, 1 / 60, 0, 0, false); const once = c.hp;
+      dogru(!kit.devrilmeDenetle(c, 5) && kit.devrilmeDenetle(c, 9), 'devrilme: yan hız 8 m/s\'i geçen çarpma devirmeli, geçmeyen devirmemeli');
+      dogru(c.devrik.hedef < 3 && c.devrik.kendi, 'devrilme: 9 m/s\'lik yan çarpmada araç yan yatmalı ve doğrulmaya meyilli olmalı');
+      let t = 0; for (; t < 15 && c.devrik; t += 1 / 60) kit.carPhys(c, 1 / 60, 1, 1, false);
+      dogru(!c.devrik && t > 1, `devrilme: yan yatan araç durunca kendi tekerine düşmeli (${t.toFixed(1)} sn)`); }
+    { const c = yap('egea', 15); kit.carPhys(c, 1 / 60, 0, 0, false); kit.devrilmeDenetle(c, 15);
+      dogru(c.devrik && c.devrik.hedef > 3, 'devrilme: 15 m/s\'lik yan çarpmada araç tavanına dönmeli');
+      const x0 = c.fs ? c.fs.x : c.x; for (let i = 0; i < 10 * 60; i++) kit.carPhys(c, 1 / 60, 1, 1, false);
+      dogru(c.devrik && Math.hypot(c.vx, c.vy) < 0.01, 'devrilme: tavanındaki araç gazla gitmemeli, durmalı ve kendiliğinden düzelmemeli');
+      kit.devrikDogrult(c); for (let i = 0; i < 120; i++) kit.carPhys(c, 1 / 60, 0, 0, false);
+      dogru(!c.devrik, 'devrilme: itilen araç doğrulmalı'); }
     // yardımlar sıfıra çekilebilir (kapalı), aralık dışı reddedilir
     const r = kit.surusUygula({ yeni: { yardim: { karsiDireksiyon: 0, abs: 2 } }, katalog: { arac: { egea: { cekisOn: 0 } } } });
     dogru(r.uygulanan.sort().join() === 'katalog.arac.egea.cekisOn,yeni.yardim.karsiDireksiyon' && r.reddedilen.map(x => x.yol).join() === 'yeni.yardim.abs',

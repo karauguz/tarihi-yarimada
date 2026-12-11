@@ -77,7 +77,13 @@ const SURUS={
   yuk:{oran:0.7,yumusak:9},                    // ağırlık aktarımı (1 gerçek; arcade için az) ve gecikmesi (yaylanma, 1/sn)
   kamera:{kayma:0.45,ivme:0.12,enCok:1.5,yumusak:3}, // kamera (yalnız yeni modelde): kayarken bakış, burunla gidiş yönü arasına bu oranla döner; boyuna ivmenin m/(m/s²) katı kadar uzaklaşır (gaz) ya da yaklaşır (fren), en çok enCok m, yumuşatma 1/sn
   iz:{arka:1.15,on:1.3,aralik:2},              // lastik izi (yeni modelde gerçek kaymadan): kayma açısı tepe açısının bu katını geçince iz başlar, aralik kat daha fazlasında tam koyu
-  dusukHiz:{alt:3,ust:7},                      // araç bu hızların (m/s) altında kinematik döner, arasında karışır: şehir hızında direksiyon çabuk ve kaymasız
+  dusukHiz:{alt:3,ust:7},
+  // Devrilme: yanal ivme statik devrilme eşiğinin (iz/(2·ağırlık merkezi) g) esik katını geçince (yüksek gövdeli araçta aşırı sert
+  // viraj) ya da araç yan kayarken yanHiz m/s'ten hızlı çarpınca devrilir. tavanHiz'den hızlıysa tavanının üstüne döner, değilse yan
+  // yatar. Yan yatan araç durunca kendiHiz'den yavaş devrildiyse kendi tekerine düşer (doğrulmaya meyilli); tavanındaki araç
+  // oyuncu inip itince (itmeYan / itmeTavan sn) doğrulur. Devrik araç sürtünme·g ile yavaşlar, sürülemez.
+  devrilme:{esik:2,iz:0.85,yanHiz:8,tavanHiz:13,kendiHiz:10,surtunme:0.7,donme:5,itmeYan:1.5,itmeTavan:3,hasar:12},
+  hasar:{carpma:1},                            // yeni modelde çarpma hasarı çarpanı (eski oyunda hasar kapalı: yalnız sarsıntı)                      // araç bu hızların (m/s) altında kinematik döner, arasında karışır: şehir hızında direksiyon çabuk ve kaymasız
  },
  // Araç kataloğu: gövdeye göre varsayılan (yeni eklenen araç için), araca göre özel değerler (her araç kendi kaydıyla). kutle kg; onAgirlik ön aksa düşen ağırlık oranı;
  // aks aks mesafesi / boy; agirlikMerkezi yerden m; cekisOn çekişin öne düşen payı (1 önden, 0 arkadan); tutus lastik
@@ -136,7 +142,7 @@ function surusFark(){return surusYapraklar(SURUS_RESMI).map(([yol,resmi])=>({yol
 // Elle verilmiş aralıklar: oranlar ve yardımlar sıfır olabilir (yardım kapalı, arkadan itiş). Diğerleri değerin kendisinden (panel).
 const SURUS_ARALIK=[
  [/^yeni\.yardim\.savrulmaSinir$/,5,90,1],[/^yeni\.yardim\.savrulmaGuc$/,0,20,0.5],[/^yeni\.yardim\.yonTutma$/,0,12,0.25],[/^yeni\.yardim\.yanalTutus$/,1,2,0.05],[/^yeni\.kamera\.(kayma|ivme)$/,0,1,0.01],[/^yeni\.yardim\./,0,1.5,0.05],
- [/\.(cekisOn|frenOn|onAgirlik)$/,0,1,0.01],[/^katalog\..*\.denge$/,0.5,1.5,0.01],[/^yeni\.yuk\.oran$/,0,1.5,0.05],[/^yeni\.vitesKesinti$/,0,1,0.05],[/^yeni\.elFreni\./,0,1,0.01],
+ [/\.(cekisOn|frenOn|onAgirlik)$/,0,1,0.01],[/^katalog\..*\.denge$/,0.5,1.5,0.01],[/^yeni\.yuk\.oran$/,0,1.5,0.05],[/^yeni\.hasar\.carpma$/,0,3,0.05],[/^yeni\.vitesKesinti$/,0,1,0.05],[/^yeni\.elFreni\./,0,1,0.01],
 ];
 function surusAralik(yol){for(const[re,min,max,step]of SURUS_ARALIK)if(re.test(yol))return{min,max,step};return null;}
 function surusUygula(girdi){
@@ -290,7 +296,36 @@ function carAdimYeni(c,dt,acc,steer,hb){
  c.brk=(acc<0&&u>F.lamba)||hb||(acc<0&&c.revT<G.bekle&&Math.abs(u)<S.durHiz)?1:0;
  const nx=Math.cos(c.a),ny=Math.sin(c.a);c.vx=nx*u-ny*v;c.vy=ny*u+nx*v;
  const sp0=Math.hypot(c.vx,c.vy),ns=Math.min(S.altAdim.enCok,Math.ceil(sp0*dt/S.altAdim.boy));for(let k=0;k<ns;k++)moveCar(c,dt/ns);
- if(sp0>2&&Math.hypot(c.vx,c.vy)<sp0*0.7)c.r*=0.3;}   // çarpınca dönme de söner
+ const carpti=sp0>2&&Math.hypot(c.vx,c.vy)<sp0*0.7;if(carpti)c.r*=0.3;   // çarpınca dönme de söner
+ devrilmeDenetle(c,carpti?v:0);}   // v: çarpmadan önceki yan hız
+// ------------------------------------------------------------------ devrilme (yalnız yeni model)
+// Statik devrilme eşiği (g): iz genişliğinin yarısı / ağırlık merkezi yüksekliği. Sedan ~1,4, Doblu ~1,1, otobüs ~0,9.
+function devrilmeEsigi(c){const D=SURUS.yeni.devrilme,K=aracKatalog(c);return c.Wd*D.iz/(2*K.agirlikMerkezi);}
+// Devrilme denetimi, her adımın sonunda. yanCarpma: bu adımda çarpmadan önceki yan hız (m/s), çarpma yoksa 0.
+function devrilmeDenetle(c,yanCarpma){
+ const D=SURUS.yeni.devrilme,ay=(c.ay||0)/9.81;let neden=null,hiz=0,yon=0;
+ if(Math.abs(ay)>devrilmeEsigi(c)*D.esik){neden='viraj';hiz=Math.abs(c.lt||0);yon=-Math.sign(ay);}          // virajın dışına devrilir
+ else if(Math.abs(yanCarpma)>D.yanHiz){neden='carpma';hiz=Math.abs(yanCarpma);yon=Math.sign(yanCarpma);}  // kayma yönüne devrilir
+ if(!neden)return false;
+ c.devrik={aci:0,hedef:hiz>D.tavanHiz?Math.PI:Math.PI/2,yon:yon||1,t:0,neden,kendi:hiz<D.kendiHiz,donus:false};
+ if(typeof damage==='function')damage(c,D.hasar+hiz,0,0);
+ return true;}
+// Devrik aracın adımı: sürülemez, sürtünerek yavaşlar, döner; gövde hedef açıya devrilir. Yan yatan ve yavaş devrilmiş araç
+// durunca kendi tekerine düşer; itilen araç da (devrikDogrult) aynı yoldan döner.
+function devrikAdim(c,dt){
+ const d=c.devrik,D=SURUS.yeni.devrilme;d.t+=dt;
+ c.thr=0;c.bp=0;c.hb=false;c.brk=0;c.steer=lerp(c.steer||0,0,Math.min(1,dt*6));
+ const sp=Math.hypot(c.vx,c.vy),dec=D.surtunme*SURUS.yokus.g*dt,k=sp>dec?(sp-dec)/sp:0;c.vx*=k;c.vy*=k;
+ c.r=(c.r||0)*Math.exp(-3*dt);c.a+=c.r*dt;c.yr=c.r;
+ const fx=Math.cos(c.a),fy=Math.sin(c.a);c.fw=c.vx*fx+c.vy*fy;c.lt=-c.vx*fy+c.vy*fx;c.ay=0;c.ax=0;
+ if(!d.donus&&d.kendi&&d.hedef<Math.PI&&d.aci>=d.hedef&&sp<0.3)d.donus=true;
+ if(d.donus){d.aci-=D.donme*dt;if(d.aci<=0){c.devrik=null;c.r=0;}}
+ else d.aci=Math.min(d.hedef,d.aci+D.donme*dt);
+ const ns=Math.min(SURUS.altAdim.enCok,Math.ceil(Math.hypot(c.vx,c.vy)*dt/SURUS.altAdim.boy));for(let i=0;i<ns;i++)moveCar(c,dt/ns);}
+// Oyuncu iterek doğrultur (index.html: devrik araca E). Süre yan yatmışta itmeYan, tavanında itmeTavan sn.
+function devrikItmeSuresi(c){const D=SURUS.yeni.devrilme;return c.devrik&&c.devrik.hedef>=Math.PI?D.itmeTavan:D.itmeYan;}
+function devrikDogrult(c){if(c.devrik){c.devrik.donus=true;c.devrik.kendi=true;}}
+
 // Sabit adım: araç fiziği kare hızından bağımsız, hep 1/SURUS.adim.hz sn'lik adımlarla ilerler. Kareden artan süre
 // biriktirilir (c.fs.t) ve sonraki karede adıma tamamlanır. Böylece 30, 60 ve 144 fps aynı yolu çizer, lastik modeli kararlı kalır.
 // Çizim: c.x, c.y, c.a son iki adım arasındaki ara değerdir (en çok bir adım, 8 ms geride); 144 Hz ekranda adımsız
@@ -302,7 +337,7 @@ function carPhys(c,dt,acc,steer,hb){
  const ex=c.x-f.gx,ey=c.y-f.gy,ea=c.a-f.ga;f.x+=ex;f.y+=ey;f.a+=ea;f.px+=ex;f.py+=ey;f.pa+=ea;
  c.x=f.x;c.y=f.y;c.a=f.a;f.t+=dt;let n=0;
  while(f.t>=H-1e-9&&n<A.enCok){f.px=c.x;f.py=c.y;f.pa=c.a;const f0=c.vx*Math.cos(c.a)+c.vy*Math.sin(c.a);
-  const yeni=surusYeniMi(c);c.model=yeni?'yeni':'eski';(yeni?carAdimYeni:carAdim)(c,H,acc,steer,hb);c.ivme=(c.fw-f0)/H;sanziman(c,H);f.t-=H;n++;}
+  const yeni=surusYeniMi(c);c.model=yeni?'yeni':'eski';(c.devrik?devrikAdim:yeni?carAdimYeni:carAdim)(c,H,acc,steer,hb);c.ivme=(c.fw-f0)/H;sanziman(c,H);f.t-=H;n++;}
  if(n>=A.enCok)f.t=Math.min(f.t,H);
  f.x=c.x;f.y=c.y;f.a=c.a;const k=clamp(f.t/H,0,1);
  c.x=f.gx=f.px+(f.x-f.px)*k;c.y=f.gy=f.py+(f.y-f.py)*k;c.a=f.ga=f.pa+(f.a-f.pa)*k;}
@@ -362,6 +397,7 @@ function sanziman(c,dt){
 //   can, pert       dayanıklılık (0–100), araç bitti mi
 //   model           'yeni' ya da 'eski' (?surus=yeni)   kaymaOn, kaymaArka  lastik kayma açısı (°; yalnız yeni modelde, eskide 0)
 //   patinaj         tekerlek dönüyor ya da kilitli      onYuk          ön aksa düşen yük oranı (yalnız yeni modelde)
+//   devrik          araç devrik mi                      devrikAci      gövdenin yana dönme açısı (°; 90 yan, 180 tavan)
 function aracDurum(c){
  if(!c||!c.m)return null;
  const yeni=c.model==='yeni'&&!!c.kayma,k=c.kayma||{},m=c.m,s=aracSinifi(m),Z=SURUS.sanziman,D=Z.devir[s],fw=c.fw||0,lt=c.lt||0,v=Math.hypot(c.vx||0,c.vy||0),o=c.devirO||0;
@@ -370,6 +406,7 @@ function aracDurum(c){
   gaz:c.thr||0,fren:c.bp||0,elFreni:!!c.hb,stop:!!c.brk,direksiyon:c.steer||0,
   vites:c.vites||1,vitesSayisi:c.vitesSayisi||vitesDizisi(m,c.model==='yeni'?SURUS.yeni.ivme:SURUS.ivme).length,vitesGecisi:(c.vitesT||0)>0,devir:D.rolanti+(D.kesme-D.rolanti)*o,devirOrani:o,rolanti:D.rolanti,kesme:D.kesme,
   sinif:s,can:c.hp,pert:!!c.wreck||c.hp<=0,
+  devrik:!!c.devrik,devrikAci:c.devrik?c.devrik.aci/DER:0,
   model:yeni?'yeni':'eski',kaymaOn:yeni?k.on/DER:0,kaymaArka:yeni?k.arka/DER:0,patinaj:yeni&&!!(k.patinajOn||k.patinajArka),
   onYuk:yeni?c.yuk.on/(c.yuk.on+c.yuk.arka):0};}
 // ?surus=yeni: yeni model açık başlar; F9 eski ve yeni model arasında geçer (karşılaştırmak için). Ekranın üstünde hangi modelin
