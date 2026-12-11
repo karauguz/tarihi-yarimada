@@ -460,6 +460,31 @@ test('ortam sesleri: deniz kıyısında deniz, gece cırcır, araçta kabin süz
   if (s.aracta) expect(s.karada.kabin, 'araçta kabin süzgeci').toBeGreaterThan(0.5);
 });
 
+// Yankı, köprü altı: teknedeyken ya da yüzerken köprü güvertesinin (Galata Köprüsü) altında viyadük altı yankısı;
+// karada hAt güverteyi zemin saydığı için köprü altı yoktur.
+test('yankı: suda köprü güvertesinin altında köprü altı yankısı, karada değil', async () => {
+  const s = await page.evaluate(() => {
+    const asil = window.sesKaresi; window.sesKaresi = () => {};
+    const [gx, gy] = P(41.020028, 28.973179);          // Galata Köprüsü açılır açıklığın ortası (galatakoprusu.js MERKEZ)
+    const eski = { x: player.x, y: player.y, arac: ULASIM.U.arac };
+    try {
+      player.x = gx; player.y = gy; ULASIM.U.arac = null;
+      const karada = yankiBolgesi();
+      ULASIM.U.arac = { tur: 'tekne' }; const teknede = yankiBolgesi();
+      ULASIM.U.arac = { tur: 'yuzme' }; const yuzerken = yankiBolgesi();
+      ULASIM.U.arac = { tur: 'heli' }; const helide = yankiBolgesi();
+      player.x = gx + 400; player.y = gy + 400; ULASIM.U.arac = { tur: 'tekne' }; const acikta = yankiBolgesi();
+      return { karada, teknede, yuzerken, helide, acikta, guverte: KOPRUH(gx, gy, hAt0(gx, gy)) - hAt0(gx, gy) };
+    } finally { Object.assign(player, { x: eski.x, y: eski.y }); ULASIM.U.arac = eski.arac; window.sesKaresi = asil; }
+  });
+  expect(s.guverte, 'Galata güvertesi suyun ≈8,6 m üstünde').toBeGreaterThan(3);
+  expect(s.teknede[0], 'teknede güverte altı').toBe('koprualti');
+  expect(s.yuzerken[0], 'yüzerken güverte altı').toBe('koprualti');
+  expect(s.karada[0], 'karada (güvertenin üstü) köprü altı değil').not.toBe('koprualti');
+  expect(s.helide[0], 'helikopterde köprü altı değil').not.toBe('koprualti');
+  expect(s.acikta[0], 'köprüden uzakta köprü altı değil').not.toBe('koprualti');
+});
+
 test('Avrasya Tüneli: araçla Avrupa ağzına girilir, ücret düşer, araç Asya çıkışında belirir', async () => {
   const r = await page.evaluate(() => {
     const c = window.__testAraci, A = TUNEL.AGIZ[0];

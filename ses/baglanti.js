@@ -141,14 +141,20 @@ function trafikSesi() {
   SES.trafik.guncelle(aday);
 }
 
-// Yankı bölgesi (S6): [bölge, şiddet]. Tünel geçişi > viyadük altı > bina arası (dar sokak) > açık alan.
+// Yankı bölgesi (S6): [bölge, şiddet]. Tünel geçişi > viyadük ya da köprü altı > bina arası (dar sokak) > açık alan.
 // Dar sokak: 8 yönde 18 m'ye kadar çarpışma ızgarasına (binalar) yoklama atılır; karşılıklı iki yönün ikisi de kapalıysa
 // o eksen "duvarlı" sayılır. En az iki duvarlı eksen sokak demektir, şiddet duvarlı eksen sayısıyla artar.
 function yankiBolgesi() {
   const x = player.x, y = player.y;
   if (window.TUNEL && TUNEL.gecis && TUNEL.gecis()) return ['tunel', 1];
-  if (typeof VIYAH === 'function' && !(player.kat | 0) && typeof hAt0 === 'function') {
-    const h0 = hAt0(x, y), ust = VIYAH(x, y, h0) - h0;
+  // Üstte güverte: viyadük (oyuncu viyadük katında değilken) ya da köprü (oyuncu suda: tekne, jet ski, yüzme;
+  // karada hAt köprü güvertesini zaten zemin sayar, köprü altında yürünmez). Galata Köprüsü'nün alt katının
+  // önü de bu yoldan sayılır.
+  if (typeof hAt0 === 'function') {
+    const h0 = hAt0(x, y), o = window.ULASIM && ULASIM.U && ULASIM.U.arac, suda = !!o && (o.tur === 'tekne' || o.tur === 'yuzme');
+    let ust = 0;
+    if (typeof VIYAH === 'function' && !(player.kat | 0)) ust = VIYAH(x, y, h0) - h0;
+    if (suda && typeof KOPRUH === 'function' && KOPRUH) ust = Math.max(ust, KOPRUH(x, y, h0) - h0);
     if (ust > 3 && ust < 30) return ['koprualti', 1];
   }
   if (typeof pushCircle !== 'function') return ['acik', 0];
