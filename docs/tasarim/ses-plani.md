@@ -123,7 +123,7 @@ Lastik (kayma: süzülmüş gürültü + kayma hızına bağlı perde; asfalt/pa
 - **Panlama:** `equalpower` varsayılan. `HRTF` yalnız YÜKSEK kademede ve en yakın 4 kaynakta (HRTF kaynak başına belirgin işlem yükü getirir; kulaklıksız farkı az).
 - **Mesafe:** `distanceModel='inverse'`, kaynağa göre `refDistance` (siren 15 m, trafik 6 m, helikopter 30 m), `maxDistance` sınırı; ayrıca mesafeyle kapanan bir lowpass (hava emilimi: uzaktaki siren boğuk gelir).
 - **Doppler:** Web Audio'nun yerleşik Doppler'i kaldırıldı. Göreli radyal hızdan elle hesaplanır (`ses/hesap.js`), `playbackRate`/`detune` ile uygulanır, ±%15 ile sınırlanır ve yumuşatılır (kare aralığı oynayınca titremesin). Siren ve geçen araçlarda en çok fark edilen etki budur.
-- **Engelleme (sonraki adım):** kaynak ile dinleyici arasında bina varsa lowpass + kısma. Maske ızgarasında (`maske`, bit 4: kapalı alan) birkaç noktalık örnekleme ile ucuz yapılabilir; ilk sürümde yok.
+- **Engelleme:** kaynak ile dinleyici arasında bina varsa lowpass + kısma. Uygulandı (aşağıda "Engelleme sonucu"); maske yerine çarpışma ızgarası örneklenir, çünkü binalar orada dolu çokgendir.
 
 ## Ses havuzu ve öncelik
 
@@ -199,6 +199,7 @@ Yüklenemeyen dosya oyunu durdurmaz, o ses çalmaz; konsola hata yazmaz (duman t
   | Panlama | equalpower | equalpower | en yakın 4'ü HRTF |
   | Yankı | kapalı | açık | açık |
   | Oyuncu motoru | pişirilmiş döngüler | fiziksel model (AudioWorklet) | fiziksel model (AudioWorklet) |
+  | Engelleme | kapalı | açık | açık |
 - **Ölçüm:** `docs/olcum/` tabanına ses açık/kapalı kare süresi karşılaştırması eklenir (masaüstü ve bir orta seviye telefon).
 
 ## Uygulama sırası
@@ -230,6 +231,8 @@ S7'nin üretilmiş ses kısmı ve ezan dışında hiçbir adım dosya gerektirme
 **S6 sonucu (2026-12-11):** `ses/yanki.js` üç bölgenin darbe yanıtını açılışta üretir (sokak 0,45 sn, viyadük altı 1,1 sn, tünel 2,6 sn) ve iki Convolver arasında geçer; `dunya`, `arac`, `efekt` yankıya gönderilir. Bölge 4 Hz'de seçilir (`yankiBolgesi()`): Avrasya Tüneli geçişi → tünel; viyadük güvertesi başın 3–30 m üstündeyse → viyadük altı; 8 yöne 18 m'ye kadar çarpışma ızgarasına yoklama, karşılıklı iki yön de kapalı en az iki eksen varsa → dar sokak (şiddet eksen sayısıyla). Yoklama 0,006 ms. DÜŞÜK kademede yankı kapalı. Köprüler (sonradan eklendi): oyuncu suda iken (tekne, jet ski, yüzme; `ULASIM.U.arac.tur`) köprü güvertesi (`KOPRUH`, Galata Köprüsü dahil) başın 3–30 m üstündeyse de viyadük altı yankısı çalar. Karada `hAt` güverteyi zemin saydığı için köprü altında yürünmez; Galata'nın alt kat lokantaları görseldir, oyuncu oraya çıkamaz, önündeki suda yankı duyulur.
 
 **S7 sonucu (2026-12-11, sentez kısmı):** `ses/ortam.js` dört katmanı koddan üretir: şehir uğultusu, rüzgâr, deniz (dalga zarfıyla), gece cırcır böceği; araçtayken (motosiklet dışında) kabin süzgecinden geçer. Şiddetler 2 Hz'de hesaplanır (`ortamSesi()`): deniz, oyuncunun çevresinde üç halkada 24 noktanın su payı; şehir karada ve gündüz daha güçlü; rüzgâr denizde ve yükseklikte; cırcır `DARK` ile ve kıyıdan uzakta. Martı, köpek, kalabalık (yapay zekâyla üretim, hizmet seçimi bekliyor) ve ezan (ekip kararı) yok.
+
+**Engelleme sonucu (2026-12-11):** her konumlu kaynakta (`SES.konum.Kaynak`: siren, pervane, vapur, trafik, tek seferlikler) hava süzgecinden sonra bir engel kazancı var. Kaynak başına 5 Hz'de dinleyici ile kaynak arasındaki doğru sorulur (`engelPayi()`, `ses/baglanti.js`): en çok 32 noktada çarpışma ızgarası (`pushCircle`, binalar dolu çokgen/kutu) yoklanır, bina içinde kalan uzunluğun 12 m'si tam engel sayılır; uçlardaki 3 m sayılmaz, doğru o noktada yerden 18 m'den yüksekse (helikopter, viyadük) bina aşılmış sayılır (ızgarada bina yüksekliği yok, kestirim). Etki (`engelEtkisi()`, `ses/hesap.js`): kesim 20 kHz'den 700 Hz'e logaritmik iner, kazanç en çok ≈ -7 dB düşer; hava emilimiyle birlikte düşük olan kesim uygulanır, geçişler 0,1 sn'de yumuşar. Sorgu 0,008 ms. DÜŞÜK kademede kapalı. Bilinen sınır: bina yüksekliği bilinmediği için alçak bir yapının üstünden gelen ses de boğuk gelir; kırınım (köşeden dolaşan ses) yok.
 
 ## Testler
 

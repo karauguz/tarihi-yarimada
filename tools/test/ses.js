@@ -103,6 +103,17 @@ const yakin = (a, b, e = 1e-9) => Math.abs(a - b) <= e;
   dogru(d0.yanki === false && d2.yanki === true, 'yankı DÜŞÜK kademede kapalı');
   dogru(d0.motor === 'pismis' && H.sesTavani(1).motor === 'model' && d2.motor === 'model', 'DÜŞÜK kademede oyuncu motoru pişirilmiş döngü, ötekilerde fiziksel model');
   dogru(JSON.stringify(H.sesTavani(9)) === JSON.stringify(d2) && JSON.stringify(H.sesTavani(-3)) === JSON.stringify(d0), 'kademe sınır dışıysa sıkışır');
+  dogru(d0.engel === false && H.sesTavani(1).engel === true && d2.engel === true, 'engelleme DÜŞÜK kademede kapalı');
+  {
+    const e0 = H.engelEtkisi(0), e1 = H.engelEtkisi(1);
+    dogru(e0.kesim >= 19999 && e0.kazanc === 1, 'engel yoksa süzgeç açık, kazanç değişmez');
+    dogru(e1.kesim > 500 && e1.kesim < 1000 && e1.kazanc > 0.4 && e1.kazanc < 0.5, 'tam engelde boğuk (≈700 Hz) ve ≈ -7 dB, ama sessiz değil');
+    let azalan = true, ok = H.engelEtkisi(0);
+    for (let o = 0.05; o <= 1.001; o += 0.05) { const e = H.engelEtkisi(o); if (e.kesim > ok.kesim || e.kazanc > ok.kazanc) azalan = false; ok = e; }
+    dogru(azalan, 'engel arttıkça kesim ve kazanç azalır');
+    const t = [H.engelEtkisi(-2), H.engelEtkisi(5), H.engelEtkisi(NaN)];
+    dogru(t[0].kesim === e0.kesim && t[1].kesim === e1.kesim && t[2].kazanc === 1, 'engel payı 0..1 dışına ve NaN\'a dayanır');
+  }
 }
 
 // ---------------------------------------------------------------- motor tarifleri (S5)

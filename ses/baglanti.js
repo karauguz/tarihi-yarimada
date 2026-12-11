@@ -204,9 +204,29 @@ function ortamSesi(zorla) {
 }
 
 // Her karede bir kez (index.html döngüsü): kalite kademesi, dinleyici ve sürekli konumlu sesler.
+// Engelleme: dinleyici ile kaynak arasındaki doğruda bina içinde kalan uzunluk, çarpışma ızgarasından (pushCircle; binalar
+// dolu çokgen/kutu) en çok 32 noktayla örneklenir. ENGEL_TAM metre bina tam engel sayılır. Uçlardaki 3 m sayılmaz (kaynak
+// duvara yaslı olabilir, kamera duvara girebilir). Doğru o noktada yerden ENGEL_UST metreden yüksekse bina aşılmış sayılır
+// (helikopter, viyadük); bina yükseklikleri ızgarada yok, bu ortalama kat yüksekliğine göre bir kestirim.
+// Koordinatlar Web Audio düzeninde: [x, yükseklik, oyunun y'si].
+const ENGEL_TAM = 12, ENGEL_UST = 18, ENGEL_NOKTA = 32;
+function engelPayi(a, b) {
+  if (typeof pushCircle !== 'function' || MODE !== 'world') return 0;
+  const dx = b[0] - a[0], dz = b[2] - a[2], L = Math.hypot(dx, dz); if (L < 8) return 0;
+  const n = Math.min(ENGEL_NOKTA, Math.ceil((L - 6) / 3)), adim = (L - 6) / n;
+  let ic = 0;
+  for (let i = 0; i <= n; i++) {
+    const u = (3 + i * adim) / L, x = a[0] + dx * u, y = a[2] + dz * u, h = a[1] + (b[1] - a[1]) * u;
+    if (h - yer(x, y) > ENGEL_UST) continue;
+    const q = pushCircle(x, y, 0.1); if (q[0] || q[1]) ic += adim;
+  }
+  return Math.min(1, ic / ENGEL_TAM);
+}
+
 function sesKaresi() {
   if (!AC) return;
   try {
+    if (!sesKaresi.engel && SES.konum) { SES.konum.engel(engelPayi); sesKaresi.engel = true; }
     if (window.KALITE && KALITE.etkin) SES.konum.kalite(KALITE.etkin());
     sesDinleyici(); sirenSound(); heliSesi(); vapurSesi(); trafikSesi(); yankiSesi(); ortamSesi();
   } catch (e) { console.error(e); }

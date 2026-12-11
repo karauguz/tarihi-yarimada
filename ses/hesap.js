@@ -91,6 +91,14 @@
     return 1200 + 18800 / (1 + d / 60);
   }
 
+  // Engelleme: dinleyici ile kaynak arasındaki bina payı (0 açık .. 1 tam arkada) → alçak geçiren kesimi ve kazanç.
+  // Kesim logaritmik iner (20 kHz → 700 Hz); kazanç en çok ≈ -7 dB düşer (bina arkasındaki siren boğuk ama duyulur).
+  const ENGEL_KESIM = 700, ENGEL_KISMA = 0.55;
+  function engelEtkisi(o) {
+    o = sinirla(+o || 0, 0, 1);
+    return { kesim: 20000 * Math.pow(ENGEL_KESIM / 20000, o), kazanc: 1 - ENGEL_KISMA * o };
+  }
+
   // Adaylar arasından puanı en yüksek n tanesi (eşitlikte sıra korunur). puan: aday → sayı (yüksek = önemli).
   function enOnemliler(adaylar, n, puan) {
     return adaylar.map((a, i) => [a, puan(a), i]).filter(x => isFinite(x[1]))
@@ -106,11 +114,12 @@
       panlama: k >= 2 ? 'HRTF' : 'equalpower',
       yanki: k >= 1,
       motor: k >= 1 ? 'model' : 'pismis',   // oyuncu motoru: gerçek zamanlı fiziksel model ya da pişirilmiş döngü
+      engel: k >= 1,                         // bina arkasındaki kaynak boğuklaşır (çarpışma ızgarasında örnekleme)
     };
   }
 
   const H = { BUSLAR, BUS_ADLARI, seviyeKazanc, VARSAYILAN_AYAR, ayarTemizle, etkinKazanc, gurultuZarfi, gurultuBaslangic,
-    SES_HIZI, dopplerOrani, cent, havaKesimi, enOnemliler, sesTavani };
+    SES_HIZI, dopplerOrani, cent, havaKesimi, engelEtkisi, enOnemliler, sesTavani };
   if (typeof module !== 'undefined' && module.exports) module.exports = H;
   else kok.SES_HESAP = H;
 })(typeof window !== 'undefined' ? window : globalThis);

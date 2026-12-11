@@ -349,6 +349,7 @@ test('konumsal ses: dinleyici kamerada, siren uzaklıkla kısılır, Doppler, pe
   const s = await page.evaluate(async () => {
     const bekle = ms => new Promise(r => setTimeout(r, ms));
     const asil = window.sesKaresi; window.sesKaresi = () => {};
+    SES.konum.engel(null);   // yalnız mesafe ölçülsün: aradaki binaların engellemesi ayrı testte
     try {
       sesDinleyici(); await bekle(200);
       const cp = R3.camera.position, L = AC.listener;
@@ -371,7 +372,7 @@ test('konumsal ses: dinleyici kamerada, siren uzaklıkla kısılır, Doppler, pe
       const tekSefer = SES.konum.durum().tekSefer - once;
       olcer.disconnect();
       return { dinleyici, yakin, uzak, yaklas, uzaklas, pervane, calan, tekSefer, tavan: tv.tekSefer };
-    } finally { window.sesKaresi = asil; }
+    } finally { SES.konum.engel(engelPayi); window.sesKaresi = asil; }
   });
   expect(s.dinleyici, 'dinleyici kameranın yerinde').toBeLessThan(1);
   expect(s.yakin, '10 m\'deki siren duyulur').toBeGreaterThan(0.001);
@@ -483,6 +484,59 @@ test('yankı: suda köprü güvertesinin altında köprü altı yankısı, karad
   expect(s.karada[0], 'karada (güvertenin üstü) köprü altı değil').not.toBe('koprualti');
   expect(s.helide[0], 'helikopterde köprü altı değil').not.toBe('koprualti');
   expect(s.acikta[0], 'köprüden uzakta köprü altı değil').not.toBe('koprualti');
+});
+
+// Engelleme: dinleyici ile kaynak arasında bina varsa kaynak boğuklaşır ve kısılır; doğru binanın üstünden geçiyorsa
+// (helikopter) ya da arada bina yoksa engel yok. Bina, oyuncunun çevresinde çarpışma ızgarası taranarak bulunur.
+test('engelleme: bina arkasındaki kaynak boğuk ve kısık, açıkta ve havadan engel yok', async () => {
+  const s = await page.evaluate(async () => {
+    const bekle = ms => new Promise(r => setTimeout(r, ms));
+    const dolu = (x, y, r) => { const q = pushCircle(x, y, r); return !!(q[0] || q[1]); };
+    let ornek = null, acik = null;
+    for (let i = -60; i <= 60 && !(ornek && acik !== null); i++) for (let j = -60; j <= 60 && !(ornek && acik !== null); j++) {
+      const x = player.x + i * 4, y = player.y + j * 4;
+      if (!ornek && dolu(x, y, 0.1)) for (const [c, n] of [[1, 0], [0, 1]]) {
+        let A = null, B = null;
+        for (let d = 4; d < 40 && !(A && B); d += 2) {
+          if (!A && !dolu(x + c * d, y + n * d, 0.5)) A = [x + c * d, y + n * d];
+          if (!B && !dolu(x - c * d, y - n * d, 0.5)) B = [x - c * d, y - n * d];
+        }
+        if (A && B && Math.hypot(A[0] - B[0], A[1] - B[1]) > 10) { ornek = { A, B }; break; }
+      }
+      if (acik === null && !dolu(x, y, 0.5)) {
+        let bos = true; for (let t = 0; t <= 30 && bos; t += 1) if (dolu(x + t, y, 0.5)) bos = false;
+        if (bos) acik = engelPayi([x, hAt(x, y) + 2, y], [x + 30, hAt(x + 30, y) + 2, y]);
+      }
+    }
+    const r = { bulundu: !!ornek, acik };
+    if (ornek) {
+      const { A, B } = ornek, hA = hAt(A[0], A[1]) + 1.6, hB = hAt(B[0], B[1]) + 1.6;
+      r.arka = engelPayi([A[0], hA, A[1]], [B[0], hB, B[1]]);
+      r.havadan = engelPayi([A[0], hA, A[1]], [B[0], hB + 80, B[1]]);
+    }
+    // Kaynak: sorgu 1 dönerken kazanç ve kesim düşer, 0 dönünce geri açılır
+    const asil = window.sesKaresi; window.sesKaresi = () => {};
+    const a = SES.baglam(), k = new SES.konum.Kaynak({ bus: 'dunya' }), [dx, dy, dz] = SES.konum.durum().dinleyici;
+    const yakin = () => k.konum(dx + 6, dy, dz + 6);   // dinleyicinin yanında: hava emilimi süzgeci açık kalsın
+    try {
+      SES.konum.engel(() => 1); yakin(); await bekle(150); yakin(); await bekle(700);
+      r.kapali = { kazanc: k.engelG.gain.value, kesim: k.hava.frequency.value };
+      SES.konum.engel(() => 0); await bekle(250); yakin(); await bekle(700);
+      r.acildi = { kazanc: k.engelG.gain.value, kesim: k.hava.frequency.value };
+    } finally { k.kapat(); SES.konum.engel(engelPayi); window.sesKaresi = asil; }
+    r.tavan = SES.konum.tavan().engel; r.st = a.state;
+    return r;
+  });
+  expect(s.bulundu, 'oyuncunun çevresinde bina bulunur').toBe(true);
+  expect(s.arka, 'binanın iki yanı arasında engel').toBeGreaterThan(0.3);
+  expect(s.havadan, 'doğru binanın üstünden geçiyorsa engel yok').toBe(0);
+  expect(s.acik, 'arada bina yoksa engel yok').toBe(0);
+  if (s.tavan && s.st === 'running') {
+    expect(s.kapali.kazanc, 'tam engelde ≈ -7 dB').toBeLessThan(0.6);
+    expect(s.kapali.kesim, 'tam engelde boğuk').toBeLessThan(1500);
+    expect(s.acildi.kazanc, 'engel kalkınca kazanç geri gelir').toBeGreaterThan(0.9);
+    expect(s.acildi.kesim, 'engel kalkınca süzgeç açılır').toBeGreaterThan(5000);
+  }
 });
 
 test('Avrasya Tüneli: araçla Avrupa ağzına girilir, ücret düşer, araç Asya çıkışında belirir', async () => {
