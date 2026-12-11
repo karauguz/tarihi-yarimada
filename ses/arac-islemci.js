@@ -1,6 +1,6 @@
-// Fiziksel modelli motor sesi, MODEL 2: AudioWorklet işlemcisi (prototip, docs/tasarim/ses-plani.md S5).
-// Oyundan bağımsızdır; tools/ses/motor-deneme.html yükler. Onaylanırsa ses/arac-islemci.js olur.
-// Model 1 (motor-islemci-1.js) karşılaştırma için durur.
+// Fiziksel modelli motor sesi, MODEL 2: AudioWorklet işlemcisi (docs/tasarim/ses-plani.md S5).
+// Oyunda ses/arac.js yükler (oyuncunun aracı); dinleme sayfası tools/ses/motor-deneme.html de bunu kullanır.
+// Model 1 (tools/ses/motor-islemci-1.js) yalnız karşılaştırma için durur.
 //
 // Model (4 zamanlı motor, kayıt yok, her şey hesaplanır):
 //   - Krank fazı devirle ilerler; bir çevrim 2 tur (720°). Her silindir çevrimin kendi açısında ateşlenir.
@@ -17,6 +17,8 @@
 //   - Gaz kesilip devir yüksekken yanma zayıflar: arada kısmi yanma çıtırtıları ve egzoz patlamaları.
 //   - Dinleme yeri: 0 = aracın dışında, arkada (egzoz baskın); 1 = kabin içi (egzoz boğuk, gövde ve emme öne çıkar).
 //   - Çıkış iki kanallıdır: yoldan yansıyan sesin sağ ve sola farklı gecikmesi sese genişlik verir.
+//   - Elektrikli araç (tarifte elektrik: true): yanma yok; motor ve dişli uğultusu, evirici (inverter) ıslığı.
+//   - Kapalıyken ({acik:false}) ses 50 ms'de kısılır, sonra işlemci hesap yapmadan sessizlik verir.
 //
 // Girdiler: AudioParam 'devir' (d/dk), 'gaz' (0..1), 'konum' (0..1). Motor tarifi kurulumda (processorOptions.ayar)
 // ve sonra port üzerinden gelir: {ayar:{...}}.
@@ -66,6 +68,7 @@ const VARSAYILAN = {
   susturucu: 900, oda: 0.25, acikEgzoz: 0.1,
   govde: 0.5, blokHz: 95,
   emme: 0.4, mekanik: 0.25, dizel: 0, turbo: 0, kazanc: 1,
+  elektrik: false, kutup: 4,
 };
 
 class MotorIslemci extends AudioWorkletProcessor {
@@ -93,7 +96,8 @@ class MotorIslemci extends AudioWorkletProcessor {
     this.aR = kat(25); this.aG = kat(18); this.aB = kat(1.2); this.aK = kat(4);
     this.kabin.ayar(650, 0.6); this.kabinBum.ayar(52, 2.5); this.duvar.ayar(1400, 0.7);
     this.ayarla((secenek && secenek.processorOptions && secenek.processorOptions.ayar) || VARSAYILAN);
-    this.port.onmessage = e => { if (e.data && e.data.ayar) this.ayarla(e.data.ayar); };
+    this.acik = 1; this.acG = 1; this.eFaz = [0, 0, 0];
+    this.port.onmessage = e => { const d = e.data || {}; if (d.ayar) this.ayarla(d.ayar); if ('acik' in d) this.acik = d.acik ? 1 : 0; };
   }
   ayarla(a) {
     const A = Object.assign({}, VARSAYILAN, a);
@@ -134,6 +138,9 @@ class MotorIslemci extends AudioWorkletProcessor {
     const L = cikis[0], R = cikis[1] || cikis[0], N = L.length;
     const A = this.A, n = A.silindir;
     const rpmH = params.devir[0], gazH = params.gaz[0], konumH = params.konum[0];
+    if (!this.acik && this.acG < 1e-4) { L.fill(0); if (R !== L) R.fill(0); this.rpm = rpmH; return true; }   // kapalı: hesap yok
+    const kAc = kat(20);
+    if (A.elektrik) return this.elektrik(L, R, N, rpmH, gazH, kAc);
     const kE1 = kat(220), kE2 = kat(2400), kM = kat(2500), kD = kat(3500);
     // yavaş dalgalanma: her ~0,4 sn'de yeni rastgele hedef, yumuşak geçiş
     this.dalgaT -= N / sampleRate; if (this.dalgaT <= 0) { this.dalgaH = gur(); this.dalgaT = 0.25 + rnd() * 0.3; }
@@ -212,13 +219,36 @@ class MotorIslemci extends AudioWorkletProcessor {
         const buf = this.yan[k]; let j = yi - this.yanN[k]; if (j < 0) j += 256;
         const v = x + buf[j] * yanK; buf[yi] = x;
         const y = v - this.dcxx[k] + 0.995 * this.dcy[k]; this.dcxx[k] = v; this.dcy[k] = y;
-        (k ? R : L)[s] = Math.tanh(y * 1.6) * 0.8;
+        (k ? R : L)[s] = Math.tanh(y * 1.6) * 0.8 * this.acG;
       }
       this.yi = (yi + 1) & 255;
+      this.acG += (this.acik - this.acG) * kAc;
     }
     for (let k = 2; k < cikis.length; k++) cikis[k].set(L);
     return true;
   }
+  // Elektrik motoru: devirle yükselen uğultu (kutup çifti sayısıyla), dişli kutusu ıslığı, evirici ıslığı ve yol/rüzgâr hışırtısı.
+  // Yükte (gaz) belirginleşir, boşta neredeyse sessizdir.
+  elektrik(L, R, N, rpmH, gazH, kAc) {
+    const A = this.A, kH = kat(1800);
+    for (let s = 0; s < N; s++) {
+      this.rpm += (rpmH - this.rpm) * this.aR; this.gaz += (gazH - this.gaz) * this.aG;
+      const rpm = Math.max(0, this.rpm), gaz = this.gaz, x = Math.min(1, rpm / A.kesme);
+      const f = rpm / 60 * A.kutup, fs = [f, f * 3.7, 900 + x * 5200];
+      let y = 0;
+      for (let k = 0; k < 3; k++) { this.eFaz[k] += fs[k] / sampleRate; if (this.eFaz[k] > 1) this.eFaz[k] -= 1; }
+      const yuk = 0.15 + 0.85 * gaz, var_ = Math.min(1, rpm / 300);
+      y += Math.sin(2 * Math.PI * this.eFaz[0]) * 0.5 * yuk * var_;
+      y += Math.sin(4 * Math.PI * this.eFaz[0]) * 0.15 * yuk * var_;
+      y += Math.sin(2 * Math.PI * this.eFaz[1]) * 0.12 * x * var_;
+      y += Math.sin(2 * Math.PI * this.eFaz[2]) * 0.05 * gaz * var_;
+      const g = gur() * (0.04 + 0.25 * x) * A.mekanik; this.m1 += (g - this.m1) * kH; y += this.m1;
+      const v = Math.tanh(y * this.olcek * 1.4) * 0.8 * this.acG;
+      L[s] = v; if (R !== L) R[s] = v;
+      this.acG += (this.acik - this.acG) * kAc;
+    }
+    return true;
+  }
 }
 
-registerProcessor('motor-islemci', MotorIslemci);
+registerProcessor('arac-motoru', MotorIslemci);

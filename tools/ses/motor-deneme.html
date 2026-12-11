@@ -86,42 +86,14 @@ textarea{width:100%;height:120px;background:#0e1217;color:#cfd6de;border:0;borde
  </section>
 </div>
 </main>
+<script src="../../ses/motor-tarifleri.js" charset="utf-8"></script>
 <script>
 'use strict';
 const $ = id => document.getElementById(id);
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 
-// ------------------------------------------------------------ motor tarifleri
-// sinif: oyundaki gövdeye yakınlık (bugünkü sentezin hangi kolunu çalacağı ve sürüş simülasyonu için)
-const TARIFLER = {
- binek: {ad: 'Binek · 4 silindir sıralı benzinli', sinif: 'binek', silindir: 4, atesleme: [0, .25, .5, .75], bank: [0, 0, 0, 0],
-  rolanti: 850, kesme: 6500, manifold: .45, manifoldYansima: -.45, toplayici: .3, toplayiciYansima: .3, ana: 2.2, anaYansima: -.55, borusonum: .55,
-  darbe: .12, rolantiYuk: .25, duzensiz: .08, patlama: .08, susturucu: 900, oda: .25, acikEgzoz: .08, emme: .4, mekanik: .25, dizel: 0, turbo: 0, kazanc: 1},
- spor: {ad: 'Spor · 4 silindir turbo', sinif: 'spor', silindir: 4, atesleme: [0, .25, .5, .75], bank: [0, 0, 0, 0],
-  rolanti: 950, kesme: 7400, manifold: .38, manifoldYansima: -.5, toplayici: .25, toplayiciYansima: .35, ana: 1.8, anaYansima: -.6, borusonum: .6,
-  darbe: .11, rolantiYuk: .22, duzensiz: .07, patlama: .5, susturucu: 1600, oda: .3, acikEgzoz: .3, emme: .55, mekanik: .25, dizel: 0, turbo: .8, kazanc: 1},
- boxer: {ad: 'Boxer · 4 silindir, eşit olmayan manifold', sinif: 'spor', silindir: 4, atesleme: [0, .25, .5, .75], bank: [0, 1, 0, 1], manifoldOran: [1, 1.7, 1.25, .8],
-  rolanti: 800, kesme: 7000, manifold: .5, manifoldYansima: -.5, toplayici: .3, toplayiciYansima: .35, ana: 2, anaYansima: -.55, borusonum: .55,
-  darbe: .13, rolantiYuk: .25, duzensiz: .1, patlama: .3, susturucu: 1100, oda: .3, acikEgzoz: .2, emme: .45, mekanik: .2, dizel: 0, turbo: .5, kazanc: 0.8},
- v8: {ad: 'Kas · V8 çapraz krank', sinif: 'super', silindir: 8, atesleme: [0, .125, .25, .375, .5, .625, .75, .875], bank: [0, 1, 1, 0, 1, 0, 1, 0],
-  rolanti: 700, kesme: 6800, manifold: .55, manifoldYansima: -.45, toplayici: .4, toplayiciYansima: .35, ana: 2.6, anaYansima: -.55, borusonum: .5,
-  darbe: .1, rolantiYuk: .3, duzensiz: .1, patlama: .45, susturucu: 750, oda: .3, acikEgzoz: .22, emme: .35, mekanik: .2, dizel: 0, turbo: 0, kazanc: 1.6},
- v12: {ad: 'Süper · V12 yüksek devir', sinif: 'super', silindir: 12, atesleme: Array.from({length: 12}, (_, i) => i / 12), bank: Array.from({length: 12}, (_, i) => i % 2),
-  rolanti: 1000, kesme: 9000, manifold: .32, manifoldYansima: -.5, toplayici: .22, toplayiciYansima: .4, ana: 1.6, anaYansima: -.6, borusonum: .6,
-  darbe: .09, rolantiYuk: .22, duzensiz: .05, patlama: .35, susturucu: 2200, oda: .2, acikEgzoz: .35, emme: .5, mekanik: .3, dizel: 0, turbo: 0, kazanc: 2.2},
- dizel: {ad: 'Otobüs · 6 silindir dizel turbo', sinif: 'otobus', silindir: 6, atesleme: [0, 1/6, 2/6, 3/6, 4/6, 5/6], bank: [0, 1, 0, 1, 0, 1],
-  rolanti: 600, kesme: 2600, manifold: .8, manifoldYansima: -.4, toplayici: .5, toplayiciYansima: .3, ana: 3.6, anaYansima: -.5, borusonum: .45,
-  darbe: .2, rolantiYuk: .35, duzensiz: .09, patlama: 0, susturucu: 420, oda: .4, acikEgzoz: .04, emme: .3, mekanik: .45, dizel: .8, turbo: .45, kazanc: 0.9},
- vtwin: {ad: 'Motosiklet · 45° V-twin', sinif: 'moto', silindir: 2, atesleme: [0, .4375], bank: [0, 0],
-  rolanti: 950, kesme: 6000, manifold: .5, manifoldYansima: -.5, toplayici: .25, toplayiciYansima: .3, ana: 1, anaYansima: -.6, borusonum: .55,
-  darbe: .1, rolantiYuk: .3, duzensiz: .16, patlama: .4, susturucu: 1300, oda: .2, acikEgzoz: .35, emme: .45, mekanik: .3, dizel: 0, turbo: 0, kazanc: 0.65},
- moto4: {ad: 'Motosiklet · 4 silindir spor', sinif: 'moto', silindir: 4, atesleme: [0, .25, .5, .75], bank: [0, 0, 0, 0],
-  rolanti: 1300, kesme: 13000, manifold: .3, manifoldYansima: -.5, toplayici: .2, toplayiciYansima: .35, ana: .7, anaYansima: -.6, borusonum: .6,
-  darbe: .1, rolantiYuk: .22, duzensiz: .06, patlama: .3, susturucu: 2600, oda: .2, acikEgzoz: .3, emme: .6, mekanik: .3, dizel: 0, turbo: 0, kazanc: 0.8},
- tek: {ad: 'Kurye motoru · tek silindir', sinif: 'moto', silindir: 1, atesleme: [0], bank: [0],
-  rolanti: 1500, kesme: 9000, manifold: .35, manifoldYansima: -.5, toplayici: .1, toplayiciYansima: .2, ana: .6, anaYansima: -.55, borusonum: .55,
-  darbe: .12, rolantiYuk: .3, duzensiz: .12, patlama: .15, susturucu: 1500, oda: .25, acikEgzoz: .15, emme: .5, mekanik: .4, dizel: 0, turbo: 0, kazanc: 0.55},
-};
+// ------------------------------------------------------------ motor tarifleri: oyunla ortak (ses/motor-tarifleri.js)
+const TARIFLER = SES_MOTOR.TARIFLER;
 
 // ayar kaydırıcıları: [anahtar, etiket, en az, en çok, adım]
 const AYARLAR = [
@@ -139,11 +111,8 @@ const AYARLAR = [
  ['turbo', 'Turbo', 0, 1, .01], ['kazanc', 'Seviye', .2, 3, .01],
 ];
 
-// Model 2'nin yeni alanları için varsayılanlar (tarif vermezse); motor-islemci.js VARSAYILAN ile aynı
+// kaydırıcı için varsayılan (tarifte alan yoksa)
 const VARS = {turbulans: .35, dalgalanma: .3, dagilim: .35, govde: .5, blokHz: 95, turbo: 0, dizel: 0};
-const EK = {v8: {govde: .65, blokHz: 75}, dizel: {govde: .85, blokHz: 60, turbulans: .5}, v12: {govde: .4, blokHz: 115},
- vtwin: {govde: .4, blokHz: 110, turbulans: .45}, moto4: {govde: .25, blokHz: 140}, tek: {govde: .25, blokHz: 140, turbulans: .45}, boxer: {govde: .55, blokHz: 85}};
-for (const [k, t] of Object.entries(TARIFLER)) Object.assign(t, VARS, {turbo: t.turbo, dizel: t.dizel}, EK[k] || {});
 let tarif = JSON.parse(JSON.stringify(TARIFLER.binek));
 const sel = $('tarif');
 for (const [k, t] of Object.entries(TARIFLER)) sel.add(new Option(t.ad, k));
@@ -161,9 +130,9 @@ async function baslat() {
  cikis.connect(sinir); sinir.connect(analiz); analiz.connect(AC.destination);
  if (AC.audioWorklet) {
   try {
-   await AC.audioWorklet.addModule('motor-islemci.js');
+   await AC.audioWorklet.addModule('../../ses/arac-islemci.js');
    await AC.audioWorklet.addModule('motor-islemci-1.js');
-   motor = new AudioWorkletNode(AC, 'motor-islemci', {outputChannelCount: [2], processorOptions: {ayar: tarif}});
+   motor = new AudioWorkletNode(AC, 'arac-motoru', {outputChannelCount: [2], processorOptions: {ayar: tarif}});
    motor.gain = AC.createGain(); motor.gain.gain.value = 0; motor.connect(motor.gain); motor.gain.connect(cikis);
    motor1 = new AudioWorkletNode(AC, 'motor-islemci-1', {outputChannelCount: [1], processorOptions: {ayar: tarif}});
    motor1.gain = AC.createGain(); motor1.gain.gain.value = 0; motor1.connect(motor1.gain); motor1.gain.connect(cikis);
