@@ -34,10 +34,20 @@ for (const [mk, t] of Object.entries(taban.araclar)) {
   }
 }
 for (const mk of Object.keys(simdi.araclar)) dogru(mk in taban.araclar, mk + ': tabanda yok (yeni araçsa tabanı yeniden yazın)');
+const duz = (o, on = '') => Object.entries(o || {}).flatMap(([k, v]) => v && typeof v === 'object' ? duz(v, on + k + '.') : [[on + k, v]]);
 for (const [fps, t] of Object.entries(taban.kareHizi.fps)) {
-  for (const [alan, beklenen] of Object.entries(t)) {
-    const s = simdi.kareHizi.fps[fps] && simdi.kareHizi.fps[fps][alan];
-    dogru(yakin(s, beklenen), `kare hızı ${fps} fps ${alan}: taban ${beklenen}, şimdi ${s}`);
+  const s = Object.fromEntries(duz(simdi.kareHizi.fps[fps]));
+  for (const [alan, beklenen] of duz(t)) dogru(yakin(s[alan], beklenen), `kare hızı ${fps} fps ${alan}: taban ${beklenen}, şimdi ${s[alan]}`);
+}
+
+// sabit adım: aynı girdi senaryosu her kare hızında aynı yerde, aynı yönde, aynı hızda bitmeli
+{
+  const fpsler = Object.keys(simdi.kareHizi.fps), ilk = simdi.kareHizi.fps[fpsler[0]].senaryo;
+  dogru(ilk && typeof ilk.x === 'number', 'kare hızı ölçümü senaryo sonucunu vermeli');
+  for (const fps of fpsler.slice(1)) {
+    const s = simdi.kareHizi.fps[fps].senaryo;
+    for (const k of ['x', 'y', 'aci', 'hiz']) dogru(ilk && Math.abs(s[k] - ilk[k]) <= 1e-3,
+      `sabit adım: senaryo sonu ${k} ${fpsler[0]} fps'te ${ilk && ilk[k]}, ${fps} fps'te ${s[k]} (fizik kare hızına bağlı)`);
   }
 }
 
@@ -45,4 +55,4 @@ if (hata) {
   console.error(`\nSürüş testi: ${hata} hata. Değişiklik bilerek yapıldıysa: node tools/surus/olcum.js --yaz`);
   process.exit(1);
 }
-console.log(`Sürüş testi: ${Object.keys(simdi.araclar).length} araç tabanla aynı, SURUS ayarları geçerli.`);
+console.log(`Sürüş testi: ${Object.keys(simdi.araclar).length} araç tabanla aynı, fizik kare hızından bağımsız, SURUS ayarları geçerli.`);

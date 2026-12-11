@@ -14,7 +14,7 @@ const vm = require('vm');
 const KOK = path.resolve(__dirname, '..', '..');
 const TABAN = path.join(KOK, 'docs', 'olcum', 'surus-taban');
 const KMS = 1 / 3.6;            // km/s → m/s
-const DT = 1 / 60;              // oyunun tipik kare süresi (60 fps); taban bu adımla ölçülür
+const DT = 1 / 60;              // oyunun tipik kare süresi (60 fps); fizik bunu kendi içinde 120 Hz adımlara böler
 
 // ---------------------------------------------------------------- fizik kodunu index.html'den yükle
 function kes(metin, bas, son, ad) {
@@ -52,7 +52,9 @@ function arac(kit, mk) {
   kit.ortam.player.car = c;                                   // oyuncunun arabası gibi (PERK = 1)
   return c;
 }
-const ileri = c => c.vx * Math.cos(c.a) + c.vy * Math.sin(c.a);
+// fiziğin gerçek konumu ve yönü: c.x/c.y/c.a çizim için iki adım arasındaki ara değerdir (index.html carPhys)
+const gx = c => c.fs ? c.fs.x : c.x, gy = c => c.fs ? c.fs.y : c.y, ga = c => c.fs ? c.fs.a : c.a;
+const ileri = c => c.vx * Math.cos(ga(c)) + c.vy * Math.sin(ga(c));
 const hiz = c => Math.hypot(c.vx, c.vy);
 const yuvarla = (v, k = 3) => v === null ? null : +v.toFixed(k);
 
@@ -72,7 +74,7 @@ function azami(kit, mk, dt) {
 function fren(kit, mk, v0, dt) {
   const c = arac(kit, mk); c.vx = v0;
   let yol = 0;
-  for (let t = 0; t < 30 && ileri(c) > 0.3; t += dt) { const x0 = c.x; kit.carPhys(c, dt, -1, 0, false); yol += c.x - x0; }
+  for (let t = 0; t < 30 && ileri(c) > 0.3; t += dt) { const x0 = gx(c); kit.carPhys(c, dt, -1, 0, false); yol += gx(c) - x0; }
   return yol;
 }
 // v hızında tam direksiyonla oturmuş dönüş: yarıçap (m) ve yanal ivme (g). Hız her adımda v'ye sabitlenir (hız sabitleyici).
@@ -89,7 +91,7 @@ function donus(kit, mk, v, dt) {
 function elFreni(kit, mk, v0, dt) {
   const c = arac(kit, mk); c.vx = v0;
   let enBuyuk = 0;
-  for (let t = 0; t < 10 && hiz(c) > 0.2; t += dt) { kit.carPhys(c, dt, 0, 1, true); enBuyuk = Math.max(enBuyuk, Math.abs(c.a)); }
+  for (let t = 0; t < 10 && hiz(c) > 0.2; t += dt) { kit.carPhys(c, dt, 0, 1, true); enBuyuk = Math.max(enBuyuk, Math.abs(ga(c))); }
   return enBuyuk * 180 / Math.PI;
 }
 
@@ -111,12 +113,26 @@ function aracOlc(kit, mk, dt = DT) {
   };
 }
 
-// aynı ölçüm farklı kare hızlarında: sabit zaman adımı olmadığı için sonuçlar kayar
+// Senaryo: 2 sn tam gaz, 1 sn gaz ve sağa direksiyon, 1 sn fren, 1,5 sn el freni ve sola direksiyon. Girdi her kare
+// okunur, geçişler bütün kare sürelerinin katı. Sabit adımda fiziğin gerçek durumu kare hızından bağımsız çıkmalı.
+const SENARYO = [[2, 1, 0, false], [1, 1, 1, false], [1, -1, 0, false], [1.5, 0, -1, true]];
+function senaryo(kit, mk, dt) {
+  const c = arac(kit, mk);
+  for (const [sure, acc, steer, hb] of SENARYO) {
+    const n = Math.round(sure / dt);
+    for (let i = 0; i < n; i++) kit.carPhys(c, dt, acc, steer, hb);
+  }
+  return { x: yuvarla(gx(c), 4), y: yuvarla(gy(c), 4), aci: yuvarla(ga(c) * 180 / Math.PI, 3), hiz: yuvarla(hiz(c) / KMS, 3) };
+}
+
+// aynı ölçüm farklı kare hızlarında. Fizik sabit adımda olduğu için senaryonun sonu aynı çıkar; 0–100 ve fren
+// mesafesi gibi eşik ölçütleri yalnız karenin çözünürlüğü kadar (1/fps sn) oynar.
 function kareHizi(kit, mk = 'egea') {
   const sonuc = {};
   for (const fps of [30, 60, 144]) {
     const dt = 1 / fps, m = kit.MODELS[mk];
     sonuc[fps] = {
+      senaryo: senaryo(kit, mk, dt),
       sifirYuz: yuvarla(varis(kit, mk, 100 * KMS, dt), 3),
       frenMesafesi: yuvarla(fren(kit, mk, Math.min(100 * KMS, m.vmax * 0.9), dt), 3),
       donus50Yaricap: yuvarla(donus(kit, mk, 50 * KMS, dt).yaricap, 3),
@@ -129,7 +145,7 @@ function kareHizi(kit, mk = 'egea') {
 function olc(kit = yukle()) {
   const araclar = {};
   for (const mk of Object.keys(kit.MODELS)) araclar[mk] = aracOlc(kit, mk);
-  return { surum: 1, dt: +DT.toFixed(6), araclar, kareHizi: kareHizi(kit) };
+  return { surum: 2, dt: +DT.toFixed(6), hz: kit.SURUS && kit.SURUS.adim ? kit.SURUS.adim.hz : null, araclar, kareHizi: kareHizi(kit) };
 }
 
 // ---------------------------------------------------------------- tablo
@@ -143,8 +159,9 @@ function tablo(o) {
 }
 function kareTablo(k) {
   const s = v => v === null ? '—' : String(v).replace('.', ',');
-  return ['| fps | 0–100 (sn) | Fren (m) | Dönüş yarıçapı 50 (m) | El freni açısı (°) |', '| --- | --- | --- | --- | --- |',
-    ...Object.entries(k.fps).map(([f, v]) => `| ${f} | ${s(v.sifirYuz)} | ${s(v.frenMesafesi)} | ${s(v.donus50Yaricap)} | ${s(v.elFreniAci)} |`)].join('\n');
+  return ['| fps | Senaryo sonu x, y (m) | Senaryo sonu yön (°) | Senaryo sonu hız (km/s) | 0–100 (sn) | Fren (m) | Dönüş yarıçapı 50 (m) | El freni açısı (°) |',
+    '| --- | --- | --- | --- | --- | --- | --- | --- |',
+    ...Object.entries(k.fps).map(([f, v]) => `| ${f} | ${s(v.senaryo.x)}; ${s(v.senaryo.y)} | ${s(v.senaryo.aci)} | ${s(v.senaryo.hiz)} | ${s(v.sifirYuz)} | ${s(v.frenMesafesi)} | ${s(v.donus50Yaricap)} | ${s(v.elFreniAci)} |`)].join('\n');
 }
 
 if (require.main === module) {
@@ -157,7 +174,7 @@ if (require.main === module) {
       '# Sürüş taban ölçümü',
       '',
       'Üreten: `node tools/surus/olcum.js --yaz`. Test: `node tools/test/surus.js` (değerler bu dosyadan sapmamalı).',
-      'Düz ve engelsiz zemin, oyuncu güçlendirmesi yok, sabit adım ' + (1 / DT) + ' Hz. Fizik kodu `index.html`deki `carPhys`.',
+      'Düz ve engelsiz zemin, oyuncu güçlendirmesi yok. Kare ' + (1 / DT) + ' fps, fizik ' + o.hz + ' Hz sabit adım. Fizik kodu `index.html`deki `carPhys`.',
       'Fren: 100 km/s\'ten, bu hıza çıkamayan araçta azami hızın %90\'ından. Dönüş: 50 km/s (ya da azami hızın %90\'ı), tam direksiyon, hız sabit.',
       'El freni açısı: aynı hızdan el freni ve tam direksiyonla, araç durana kadar burnun döndüğü en büyük açı. "—": ölçüt bu araçta oluşmadı.',
       '',
@@ -165,7 +182,8 @@ if (require.main === module) {
       '',
       '## Kare hızına bağlılık',
       '',
-      'Bugünkü fizik değişken zaman adımıyla çalıştığı için aynı araç farklı kare hızlarında farklı sonuç verir (' + o.kareHizi.arac + '):',
+      'Fizik sabit adımda: aynı girdi senaryosu (2 sn gaz, 1 sn gaz ve direksiyon, 1 sn fren, 1,5 sn el freni ve direksiyon) her kare hızında aynı yerde biter. ' +
+        '0–100 ve fren mesafesi gibi eşik ölçütleri yalnız kare çözünürlüğü (1/fps sn) kadar oynar (' + o.kareHizi.arac + '):',
       '',
       kareTablo(o.kareHizi),
       '',

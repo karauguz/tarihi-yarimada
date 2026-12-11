@@ -746,11 +746,12 @@ const SURUS={
  direksiyon:{araba:10,moto:12,tamHiz:4.5,donusAraba:2.7,donusMoto:3.3,frenBp:0.9,frenHiz:16,frenKat:0.85}, // kırılma hızı, tam dönüşe çıkılan hız, dönüş katsayısı, sert frende kısma
  tutus:{taban:0.45,olcekAraba:32,olcekMoto:40}, // tutuş = max(taban, 1/(1+v/olcek))
  altAdim:{boy:0.7,enCok:5},      // çarpışma için alt adım: en çok boy m yol, en çok enCok adım
+ adim:{hz:120,enCok:12},         // sabit fizik adımı: saniyede hz adım, bir karede en çok enCok adım (gerisi atılır)
 };
 const GUC=r=>Math.max(0,1-Math.pow(Math.max(0,r),SURUS.gucUs));
 // vitrinde gösterilen 0-100 km/s süresi: carPhys'in aynı eğrisiyle adım adım
 function sifirYuz(m){let v=0,t=0;const h=Math.min(27.8,m.vmax*0.98);while(v<h&&t<60){v+=m.acc*SURUS.ivme*GUC(v/m.vmax)*0.01;t+=0.01;}return t;}
-function carPhys(c,dt,acc,steer,hb){
+function carAdim(c,dt,acc,steer,hb){
  const S=SURUS,m=c.m,fx=Math.cos(c.a),fy=Math.sin(c.a),moto=m.type==='moto';let fw=c.vx*fx+c.vy*fy,lt=-c.vx*fy+c.vy*fx;
  const dmg=c.hp<S.hasar.agirHp?S.hasar.agirKat:c.hp<S.hasar.ortaHp?S.hasar.ortaKat:1,vmax=m.vmax*dmg*(c===player.car?PERK.vmax:1);
  if(c.wreck||c.hp<=0){acc=0;steer=0;}
@@ -782,6 +783,20 @@ function carPhys(c,dt,acc,steer,hb){
  c.yr=(c.a-a0)/Math.max(dt,1e-4);c.fw=fw;c.lt=lt;
  c.brk=(acc<0&&fw>F.lamba)||hb||(acc<0&&c.revT<G.bekle&&Math.abs(fw)<S.durHiz)?1:0;
  const nx=Math.cos(c.a),ny=Math.sin(c.a);c.vx=nx*fw-ny*lt;c.vy=ny*fw+nx*lt;const ns=Math.min(S.altAdim.enCok,Math.ceil(Math.abs(fw)*dt/S.altAdim.boy));for(let k=0;k<ns;k++)moveCar(c,dt/ns);}
+// Sabit adım: araç fiziği kare hızından bağımsız, hep 1/SURUS.adim.hz sn'lik adımlarla ilerler. Kareden artan süre
+// biriktirilir (c.fs.t) ve sonraki karede adıma tamamlanır. Böylece 30, 60 ve 144 fps aynı yolu çizer, lastik modeli kararlı kalır.
+// Çizim: c.x, c.y, c.a son iki adım arasındaki ara değerdir (en çok bir adım, 8 ms geride); 144 Hz ekranda adımsız
+// geçen karelerde araç takılmasın diye. Fiziğin gerçek konumu c.fs.x/y/a'da. Kareler arasında başka kod (çarpışma,
+// ışınlama, kovalamaca) c.x/c.y/c.a'yı değiştirirse fark bir sonraki adımda gerçek konuma da eklenir.
+function carPhys(c,dt,acc,steer,hb){
+ const A=SURUS.adim,H=1/A.hz;let f=c.fs;
+ if(!f)f=c.fs={t:0,x:c.x,y:c.y,a:c.a,px:c.x,py:c.y,pa:c.a,gx:c.x,gy:c.y,ga:c.a};
+ const ex=c.x-f.gx,ey=c.y-f.gy,ea=c.a-f.ga;f.x+=ex;f.y+=ey;f.a+=ea;f.px+=ex;f.py+=ey;f.pa+=ea;
+ c.x=f.x;c.y=f.y;c.a=f.a;f.t+=dt;let n=0;
+ while(f.t>=H-1e-9&&n<A.enCok){f.px=c.x;f.py=c.y;f.pa=c.a;carAdim(c,H,acc,steer,hb);f.t-=H;n++;}
+ if(n>=A.enCok)f.t=Math.min(f.t,H);
+ f.x=c.x;f.y=c.y;f.a=c.a;const k=clamp(f.t/H,0,1);
+ c.x=f.gx=f.px+(f.x-f.px)*k;c.y=f.gy=f.py+(f.y-f.py)*k;c.a=f.ga=f.pa+(f.a-f.pa)*k;}
 function damage(c,amt,lx,ly){if(c.wreck||amt<=0)return;amt*=100/c.m.hp;if(c===player.car&&amt>4){shake=Math.min(0.6,amt/30);noise(0.18,Math.min(0.4,amt/60));}return; // hasar kapalı: sadece sarsıntı ve ses
 
  if(c===player.car&&amt>4){shake=Math.min(1,amt/25);noise(0.18,Math.min(0.4,amt/60));}}
