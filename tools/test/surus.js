@@ -117,8 +117,25 @@ let yeniOzet = '';
   }
   const fp = Object.values(Y.kareHizi.fps).map(f => f.senaryo);
   for (const s of fp.slice(1)) for (const k of ['x', 'y', 'aci', 'hiz']) dogru(Math.abs(s[k] - fp[0][k]) <= 1e-3, `yeni model sabit adım: senaryo sonu ${k} kare hızına bağlı (${fp[0][k]} / ${s[k]})`);
-  // araç kimliği: Şahinci Egeya'dan yavaş kalkar ve geç durur, Ferrara virajda daha çok tutar
   const A = Y.araclar;
+  // katalog: dört tekerlekli her aracın eksiksiz kendi kaydı var (gövde varsayılanı yalnız yeni eklenen araç için), değerler aralıkta
+  const anahtar = Object.keys(K.govde.sedan).sort().join();
+  for (const [mk, m] of Object.entries(kit.MODELS)) {
+    if (m.type === 'moto') { dogru(!K.arac[mk], `katalog: motosiklet ${mk} katalogda olmamalı (eski modelde)`); continue; }
+    const k = K.arac[mk];
+    dogru(k && Object.keys(k).sort().join() === anahtar, `katalog: ${mk} kendi eksiksiz kaydına sahip olmalı (${anahtar})`);
+    if (!k) continue;
+    dogru(k.onAgirlik > 0.3 && k.onAgirlik < 0.7 && k.aks > 0.45 && k.aks < 0.7 && k.cekisOn >= 0 && k.cekisOn <= 1 && k.tutus > 1 && k.tutus < 2.6 && k.denge > 0.8 && k.denge < 1.1,
+      `katalog: ${mk} değerleri makul aralıkta olmalı`);
+  }
+  for (const mk of Object.keys(K.arac)) dogru(kit.MODELS[mk], `katalog: ${mk} MODELS'te yok`);
+  // her araç ayrı hissettirir: iki aracın ölçümü (0–100, fren, dönüş, el freni, gazla kayma) birebir aynı olmamalı
+  { const imza = {}; for (const [mk, o] of Object.entries(Y.araclar)) { const k = [o.sifirYuz, o.frenMesafesi, o.donus50Yaricap, o.elFreniAci, o.gazlaKayma].join('|');
+      dogru(!imza[k], `katalog: ${mk} ile ${imza[k]} aynı sürülüyor`); imza[k] = mk; } }
+  dogru(A.klio.gazlaKayma > A.korola.gazlaKayma + 3, 'katalog: Murad 124 Kartalcık\'tan oynak olmalı (gazla kayma)');
+  dogru(A.avdi.donus50Yaricap > A.bemve.donus50Yaricap, 'katalog: önü ağır Avdi, Bemve\'den geniş dönmeli (burun kaçırır)');
+  dogru(A.taxi.frenMesafesi > A.egea.frenMesafesi && A.police.frenMesafesi < A.egea.frenMesafesi, 'katalog: taksi Egeya\'dan geç, polis erken durmalı');
+  // araç kimliği: Şahinci Egeya'dan yavaş kalkar ve geç durur
   dogru(A.dogan.sifirYuz > A.egea.sifirYuz + 2 && A.dogan.frenMesafesi > A.egea.frenMesafesi, 'yeni model: Şahinci Egeya\'dan yavaş kalkmalı ve geç durmalı');
   kit.SURUS_SECIM.yeni = true;
   const yap = (mk, vx = 0) => { const m = kit.MODELS[mk]; const c = { x: 0, y: 0, a: 0, vx, vy: 0, L: m.L, Wd: m.W, type: m.type || 'car', mk, m, hp: 100, steer: 0, thr: 0, wreck: false }; kit.ortam.player.car = c; return c; };

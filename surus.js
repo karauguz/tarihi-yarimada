@@ -67,7 +67,7 @@ const SURUS={
   yuk:{oran:0.7,yumusak:9},                    // ağırlık aktarımı (1 gerçek; arcade için az) ve gecikmesi (yaylanma, 1/sn)
   dusukHiz:{alt:3,ust:7},                      // araç bu hızların (m/s) altında kinematik döner, arasında karışır: şehir hızında direksiyon çabuk ve kaymasız
  },
- // Araç kataloğu: gövdeye göre varsayılan, araca göre özel değerler. kutle kg; onAgirlik ön aksa düşen ağırlık oranı;
+ // Araç kataloğu: gövdeye göre varsayılan (yeni eklenen araç için), araca göre özel değerler (her araç kendi kaydıyla). kutle kg; onAgirlik ön aksa düşen ağırlık oranı;
  // aks aks mesafesi / boy; agirlikMerkezi yerden m; cekisOn çekişin öne düşen payı (1 önden, 0 arkadan); tutus lastik
  // tutuş katsayısı (g); fren istenen fren ivmesi (g, tutuşla sınırlı); frenOn fren dağılımı; atalet dönme ataleti çarpanı
  // (küçük: çevik); denge ön/arka tutuş dengesi (1'in altında: önce burun kayar, araç güvenli; 1'in üstünde: arka kolay kayar).
@@ -83,11 +83,28 @@ const SURUS={
    minibus:{kutle:2300,onAgirlik:0.55,aks:0.6, agirlikMerkezi:0.8, cekisOn:0,tutus:1.55,fren:1,   frenOn:0.7, atalet:0.9, denge:0.94},
    bus:    {kutle:12000,onAgirlik:0.38,aks:0.5,agirlikMerkezi:1.2, cekisOn:0,tutus:1.25,   fren:0.75,frenOn:0.6, atalet:1.0, denge:0.94},
   },
-  arac:{
-   egea: {kutle:1260,onAgirlik:0.62,aks:0.6, agirlikMerkezi:0.53,cekisOn:1,tutus:2,   fren:1.25,frenOn:0.7, atalet:0.72,denge:0.92}, // önden çekişli: güvenli, zorlayınca burnu kaçar
-   dogan:{kutle:1000,onAgirlik:0.53,aks:0.57,agirlikMerkezi:0.56,cekisOn:0,tutus:1.8, fren:1.05,frenOn:0.64,atalet:0.76,denge:1}, // arkadan itişli, hafif: gazla arkası kayar
-   lambo:{cekisOn:0.4},avdi:{cekisOn:0.4},bugi:{cekisOn:0.45,kutle:1990}, // dört çeker
-   ferro:{kutle:1430,onAgirlik:0.41,aks:0.59,agirlikMerkezi:0.4, cekisOn:0,tutus:2.3, fren:1.5, frenOn:0.6, atalet:0.62,denge:0.97}, // ortadan motorlu: çok tutar, sınırı keskin
+  arac:{   // dört tekerlekli bütün araçlar (motosikletler eski modelde); değerler gerçek karşılıklarından, oyun için tutuş yüksek
+   //       kutle         onAgirlik       aks            agirlikMerkezi       cekisOn     tutus        fren        frenOn         atalet        denge
+   egea:  {kutle:1260,onAgirlik:0.62,aks:0.6, agirlikMerkezi:0.53,cekisOn:1,   tutus:2,   fren:1.25,frenOn:0.7, atalet:0.72,denge:0.92}, // önden çekişli sedan: güvenli, zorlayınca burnu kaçar
+   taxi:  {kutle:1340,onAgirlik:0.6, aks:0.6, agirlikMerkezi:0.55,cekisOn:1,   tutus:1.95,fren:1.2, frenOn:0.7, atalet:0.76,denge:0.9},  // Egeya taksi: tüp ve yolcuyla ağır, daha uysal
+   police:{kutle:1320,onAgirlik:0.61,aks:0.6, agirlikMerkezi:0.52,cekisOn:1,   tutus:2.05,fren:1.35,frenOn:0.7, atalet:0.72,denge:0.93}, // Egeya polis: sert yay, iyi fren
+   dogan: {kutle:1000,onAgirlik:0.53,aks:0.57,agirlikMerkezi:0.56,cekisOn:0,   tutus:1.8, fren:1.05,frenOn:0.64,atalet:0.76,denge:1},    // Şahinci, arkadan itişli kutu: hafif, gazla arkası kayar
+   korola:{kutle:1080,onAgirlik:0.51,aks:0.57,agirlikMerkezi:0.58,cekisOn:0,   tutus:1.75,fren:1.05,frenOn:0.64,atalet:0.82,denge:0.97}, // Kartalcık, Şahinci'nin station'ı: arkası ağır, daha uysal ve tembel
+   klio:  {kutle:900, onAgirlik:0.52,aks:0.59,agirlikMerkezi:0.54,cekisOn:0,   tutus:1.7, fren:1,   frenOn:0.64,atalet:0.7, denge:1.03}, // Murad 124: en hafif, kısa, arkası oynak
+   megan: {kutle:950, onAgirlik:0.61,aks:0.56,agirlikMerkezi:0.56,cekisOn:1,   tutus:1.75,fren:1.05,frenOn:0.68,atalet:0.78,denge:0.88}, // Torus, önden çekişli: yumuşak, belirgin burun kaçırır
+   anatol:{kutle:860, onAgirlik:0.53,aks:0.57,agirlikMerkezi:0.53,cekisOn:0,   tutus:1.65,fren:0.95,frenOn:0.64,atalet:0.74,denge:1},    // Anatol A1, cam elyafı gövde: hafif ama lastik ve fren zayıf
+   pasat: {kutle:2100,onAgirlik:0.47,aks:0.63,agirlikMerkezi:0.52,cekisOn:0,   tutus:2,   fren:1.3, frenOn:0.66,atalet:0.82,denge:0.93}, // Tokk T-10, elektrikli: ağır ama batarya altta, arkadan itişli, dengeli
+   doblu: {kutle:1450,onAgirlik:0.6, aks:0.62,agirlikMerkezi:0.72,cekisOn:1,   tutus:1.65,fren:1.05,frenOn:0.7, atalet:0.85,denge:0.87}, // Doblu, yüksek kutu: virajda erken burun kaçırır
+   m3:    {kutle:950, onAgirlik:0.53,aks:0.56,agirlikMerkezi:0.45,cekisOn:0,   tutus:2,   fren:1.3, frenOn:0.64,atalet:0.66,denge:1.01}, // STC-61, hafif arkadan itişli spor: çevik, sınırda oynak
+   merso: {kutle:1500,onAgirlik:0.53,aks:0.59,agirlikMerkezi:0.55,cekisOn:0,   tutus:1.85,fren:1.2, frenOn:0.66,atalet:0.82,denge:0.95}, // Mersedes kasa, arkadan itişli: ağır, sakin, uzun yolcu
+   bemve: {kutle:1850,onAgirlik:0.53,aks:0.6, agirlikMerkezi:0.5, cekisOn:0.3, tutus:2.15,fren:1.45,frenOn:0.64,atalet:0.72,denge:0.97}, // M-Beş: arkaya yatkın dört çeker, güçlü, gazla arkası açılır
+   avdi:  {kutle:1850,onAgirlik:0.58,aks:0.6, agirlikMerkezi:0.52,cekisOn:0.45,tutus:2.05,fren:1.35,frenOn:0.66,atalet:0.76,denge:0.9},  // A-Altı, önü ağır dört çeker: her havada tutar, burnu kaçırır
+   porsa: {kutle:1640,onAgirlik:0.38,aks:0.54,agirlikMerkezi:0.45,cekisOn:0.3, tutus:2.25,fren:1.55,frenOn:0.58,atalet:0.66,denge:0.95}, // 9-Bir-Bir Turbo, motor arkada: çıkışta çok çeker, kalkışta burnu hafif
+   ferro: {kutle:1430,onAgirlik:0.41,aks:0.59,agirlikMerkezi:0.4, cekisOn:0,   tutus:2.3, fren:1.5, frenOn:0.6, atalet:0.62,denge:0.97}, // Rosso F8, ortadan motorlu arkadan itişli: çok tutar, sınırı keskin
+   lambo: {kutle:1420,onAgirlik:0.43,aks:0.57,agirlikMerkezi:0.4, cekisOn:0.35,tutus:2.35,fren:1.55,frenOn:0.6, atalet:0.62,denge:0.95}, // Toro, ortadan motorlu dört çeker: çevik ve güvenli
+   bugi:  {kutle:1995,onAgirlik:0.43,aks:0.6, agirlikMerkezi:0.42,cekisOn:0.45,tutus:2.3, fren:1.55,frenOn:0.6, atalet:0.7, denge:0.93}, // Şiron: ağır dört çeker, düz yolda roket, virajda kütlesini hissettirir
+   dolmus:{kutle:2600,onAgirlik:0.5, aks:0.64,agirlikMerkezi:0.85,cekisOn:0,   tutus:1.45,fren:0.95,frenOn:0.66,atalet:1,   denge:0.88}, // Fort Tranzit dolmuş: yüksek ve ağır, erken burun kaçırır
+   bus:   {kutle:12000,onAgirlik:0.38,aks:0.5,agirlikMerkezi:1.2, cekisOn:0,   tutus:1.25,fren:0.75,frenOn:0.6, atalet:1,   denge:0.94}, // İETT otobüsü: 12 m, ağır, geniş döner
   },
  },
 };
