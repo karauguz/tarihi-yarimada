@@ -2461,40 +2461,107 @@ function cepheMalzeme(renderer){
  tl.load('assets/binalar/cephe.jpg',t=>{t.anisotropy=an;m.map=t;m.needsUpdate=true;});
  tl.load('assets/binalar/cephe_gece.jpg',t=>{m.emissiveMap=t;m.needsUpdate=true;});
  // Kadıköy atlası (assets/kadikoy): aynı 4×4 düzen, hücre 16-31
- const k2={cMap2:{value:bos(255)},cEm2:{value:bos(0)}};
+ // cDerin: (girinti derinliği m, etkinin söndüğü uzaklık m, maskenin en az mip düzeyi)
+ const k2={cMap2:{value:bos(255)},cEm2:{value:bos(0)},cDerin:{value:new THREE.Vector3(0.24,150,1.6)}};
  if(window.KADIKOY){tl.load(KADIKOY.DOKU.cephe,t=>{t.anisotropy=an;k2.cMap2.value=t;});tl.load(KADIKOY.DOKU.gece,t=>{k2.cEm2.value=t;});}
  if(gl2)m.defines={CEPHE_GRAD:''};
+ // Derinlik (yalnız WebGL2, kalite.js derin): gece atlası aynı zamanda cam maskesidir. Bulanık maske yükseklik haritası sayılır:
+ // bakış ışını duvarın içine 8 adım yürür (parallax occlusion), pencere duvardan cDerin.x kadar içeride görünür, söveler ortaya çıkar,
+ // güneş yönündeki söve camın üstüne gölge düşürür. Camın ardında her pencere aralığı × kat bir odadır (interior mapping): ışın oda
+ // kutusunun tavan, taban, yan ve arka duvarıyla kesiştirilir; oda rengi, perdesi ve gece ışığı bina tohumundan kurayla gelir.
+ // Ek doku yok; uzakta (cDerin.y) etki söner ve döngü hiç çalışmaz.
+ if(gl2&&(!window.KALITE||KALITE.p.derin!==0))m.defines.CEPHE_DERIN='';
  m.onBeforeCompile=sh=>{Object.assign(sh.uniforms,k2);
   sh.vertexShader=sh.vertexShader.replace('#include <common>','#include <common>\nattribute vec3 aCephe;\nvarying vec3 vCephe;')
    .replace('#include <begin_vertex>','#include <begin_vertex>\nvCephe=aCephe;');
-  sh.fragmentShader=sh.fragmentShader.replace('#include <common>','#include <common>\nvarying vec3 vCephe;\nuniform sampler2D cMap2;\nuniform sampler2D cEm2;\nfloat cHash(float x){return fract(sin(x)*43758.5453);}')
-   .replace('#include <map_fragment>',`float cTint=1.0,cYak=0.0,cK=0.0;vec2 cL=vec2(0.0),cDx=vec2(0.0),cDy=vec2(0.0);
+  sh.fragmentShader=sh.fragmentShader.replace('#include <common>','#include <common>\nvarying vec3 vCephe;\nuniform sampler2D cMap2;\nuniform sampler2D cEm2;\nuniform vec3 cDerin;\nfloat cHash(float x){return fract(sin(x)*43758.5453);}')
+   .replace('#include <lights_lambert_pars_fragment>',`#include <lights_lambert_pars_fragment>
+#ifdef CEPHE_DERIN
+float cMaske(vec2 f,vec2 o,float k,float lod){vec2 q=o+0.015625+fract(f)*0.21875;
+ float a=k>0.5?textureLod(cEm2,q,lod).r:textureLod(emissiveMap,q,lod).r;return smoothstep(0.2,0.48,a);}
+#endif`)
+   .replace('#include <map_fragment>',`float cTint=1.0,cYak=0.0,cK=0.0,cIc=0.0,cGol=1.0;vec2 cL=vec2(0.0),cDx=vec2(0.0),cDy=vec2(0.0);vec3 cOda=vec3(0.0),cEmS=vec3(0.0);
 #ifdef USE_MAP
  if(vCephe.x>-0.5){vec2 bb=floor(vUv);float cTo=floor(vCephe.z+0.5)*0.0731;
   cYak=step(0.38,cHash(bb.x*12.9898+bb.y*78.233+cTo*391.7));
   float cell=floor(((vCephe.y>-0.5&&cHash(bb.x*12.9898+cTo*78.233)<0.4)?vCephe.y:vCephe.x)+0.5);
   cK=step(15.5,cell);cell-=16.0*cK;
-  cL=vec2(mod(cell,4.0),3.0-floor(cell/4.0))*0.25+0.015625+fract(vUv)*0.21875;
+  vec2 cO=vec2(mod(cell,4.0),3.0-floor(cell/4.0))*0.25,cF=fract(vUv);
   #ifdef CEPHE_GRAD
-  cDx=dFdx(vUv)*0.21875;cDy=dFdy(vUv)*0.21875;vec4 tx=mix(textureGrad(map,cL,cDx,cDy),textureGrad(cMap2,cL,cDx,cDy),cK);
+  cDx=dFdx(vUv)*0.21875;cDy=dFdy(vUv)*0.21875;
+  #endif
+  #ifdef CEPHE_DERIN
+  float cUz=length(vViewPosition),cTt=0.0,cLod=0.0;vec3 cN=vec3(0.0),cB=vec3(0.0),cT=vec3(0.0),cVt=vec3(0.0,0.0,1.0);vec2 cSc=vec2(0.0);
+  if(cUz<cDerin.y){
+   float cS=float(textureSize(emissiveMap,0).x);
+   cLod=max(0.5*log2(max(dot(cDx,cDx),dot(cDy,cDy))*cS*cS+1e-12),cDerin.z);
+   cN=normalize(vNormal);cB=normalize((viewMatrix*vec4(0.0,1.0,0.0,0.0)).xyz);cT=normalize(cross(cB,cN));
+   vec3 cP=-vViewPosition;
+   if(dot(dFdx(cP),cT)*dFdx(vUv.x)+dot(dFdy(cP),cT)*dFdy(vUv.x)<0.0)cT=-cT;
+   vec3 cV=normalize(cP);cVt=vec3(dot(cV,cT),dot(cV,cB),max(-dot(cV,cN),0.3));
+   cSc=vec2(0.333,0.323)*cDerin.x*(1.0-smoothstep(cDerin.y*0.55,cDerin.y,cUz));
+   vec2 cOf=cVt.xy/cVt.z*cSc;
+   float t0=0.0,h0=cMaske(cF,cO,cK,cLod);
+   if(h0>0.0){cTt=1.0;
+    for(int i=1;i<=8;i++){float t1=float(i)*0.125,h1=cMaske(cF+cOf*t1,cO,cK,cLod);
+     if(h1<=t1){float ca=h0-t0,cb=t1-h1;cTt=mix(t0,t1,clamp(ca/max(ca+cb,1e-4),0.0,1.0));break;}
+     t0=t1;h0=h1;}
+    cF+=cOf*cTt;}}
+  #endif
+  cL=cO+0.015625+fract(cF)*0.21875;
+  #ifdef CEPHE_GRAD
+  vec4 tx=mix(textureGrad(map,cL,cDx,cDy),textureGrad(cMap2,cL,cDx,cDy),cK);
   #else
   vec4 tx=mix(texture2D(map,cL),texture2D(cMap2,cL),cK);
   #endif
-  diffuseColor*=tx;cTint=smoothstep(0.30,0.70,dot(tx.rgb,vec3(0.3,0.59,0.11)));}
+  diffuseColor*=tx;cTint=smoothstep(0.30,0.70,dot(tx.rgb,vec3(0.3,0.59,0.11)));
+  #ifdef CEPHE_DERIN
+  cEmS=mix(textureGrad(emissiveMap,cL,cDx,cDy).rgb,textureGrad(cEm2,cL,cDx,cDy).rgb,cK);
+  if(cTt>0.0){
+   float cG=smoothstep(0.25,0.6,cEmS.r)*smoothstep(0.7,0.95,cTt);
+   cGol=1.0-0.3*smoothstep(0.04,0.45,cTt)*(1.0-cG);
+   #if NUM_DIR_LIGHTS > 0
+   vec3 cLd=directionalLights[0].direction;float cLz=dot(cLd,cN);
+   if(cLz>0.02){float hs=cMaske(cF+vec2(dot(cLd,cT),dot(cLd,cB))/max(cLz,0.3)*cSc*cTt,cO,cK,cLod);
+    cGol*=1.0-0.4*(1.0-smoothstep(cTt*0.3,cTt*0.8,hs));}
+   #endif
+   if(cG>0.01){
+    vec2 q=fract(cF);float rr=cHash(bb.x*7.31+bb.y*3.17+cTo*57.1),pr=cHash(rr*91.7+3.1);
+    vec3 d=vec3(cVt.x*0.333,cVt.y*0.323,cVt.z*0.333),iv=1.0/(abs(d)+1e-4);
+    float ax=(d.x>0.0?1.0-q.x:q.x)*iv.x,ay=(d.y>0.0?1.0-q.y:q.y)*iv.y,az=1.25*iv.z,tm=min(az,min(ax,ay));
+    vec3 p=vec3(q,0.0)+d*tm;
+    vec3 dv=mix(vec3(0.86,0.8,0.7),vec3(0.7,0.78,0.8),step(0.45,rr));dv=mix(dv,vec3(0.88,0.72,0.62),step(0.78,rr));
+    vec3 oc=dv;
+    if(tm==ay)oc=d.y>0.0?vec3(0.96,0.95,0.91):vec3(0.46,0.34,0.25);
+    else if(tm==ax)oc=dv*0.8;
+    else{oc=mix(oc,vec3(0.4,0.29,0.21),step(0.62,p.x)*step(p.x,0.86)*step(p.y,0.7));
+     oc=mix(oc,vec3(0.22,0.33,0.44)+rr*0.35,step(0.14,p.x)*step(p.x,0.44)*step(0.4,p.y)*step(p.y,0.66)*step(0.3,rr));}
+    oc*=mix(1.0,0.55,clamp(p.z/1.25,0.0,1.0));
+    if(pr<0.2)oc=mix(oc,vec3(0.9,0.85,0.76)*(0.86+0.14*sin(q.x*55.0)),0.94);
+    else if(pr<0.48)oc=mix(oc,vec3(0.97,0.97,0.95),0.5*(0.8+0.2*sin(q.x*70.0)));
+    cOda=oc;cIc=cG;
+    diffuseColor.rgb=mix(diffuseColor.rgb,oc*0.5,cG*0.62);cTint*=1.0-cG;}
+   diffuseColor.rgb*=cGol;}
+  #endif
+ }
 #endif`)
    .replace('#include <color_fragment>',`#if defined( USE_COLOR )
  diffuseColor.rgb*=mix(vec3(max(vColor.r,max(vColor.g,vColor.b))),vColor,cTint);
 #endif`)
    .replace('#include <emissivemap_fragment>',`#ifdef USE_EMISSIVEMAP
  if(vCephe.x>-0.5){
+  #ifdef CEPHE_DERIN
+  totalEmissiveRadiance*=cEmS*cYak*mix(vec3(1.0),cOda*1.7,cIc);
+  #else
   #ifdef CEPHE_GRAD
   totalEmissiveRadiance*=mix(textureGrad(emissiveMap,cL,cDx,cDy).rgb,textureGrad(cEm2,cL,cDx,cDy).rgb,cK)*cYak;
   #else
   totalEmissiveRadiance*=mix(texture2D(emissiveMap,cL).rgb,texture2D(cEm2,cL).rgb,cK)*cYak;
   #endif
+  #endif
  }else totalEmissiveRadiance*=0.0;
 #endif`);};
- m.customProgramCacheKey=()=>'cephe-atlas2';
+ m.customProgramCacheKey=()=>'cephe-atlas3'+(m.defines&&m.defines.CEPHE_DERIN!==undefined?'d':'');
  return m;}
 function init3d(){if(!HAS3D)return;
  try{
@@ -3292,6 +3359,7 @@ setTimeout(()=>{try{init();}catch(e){document.getElementById('loading').innerHTM
 <script src="sukrusaracoglu.js" charset="utf-8"></script>
 <script src="simgeler.js" charset="utf-8"></script>
 <script src="donati.js" charset="utf-8"></script>
+<script src="semtler.js" charset="utf-8"></script>
 <script src="zemin.js" charset="utf-8"></script>
 <script src="yolcizgi.js" charset="utf-8"></script>
 <script src="agaclar.js" charset="utf-8"></script>
