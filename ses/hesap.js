@@ -142,7 +142,7 @@
     };
   }
 
-  // Geçici otomatik şanzıman (sürüş fiziğinin aracDurum'u gelene kadar motor sesi bundan beslenir).
+  // Motor sesinin otomatik şanzımanı (surus.js'teki hıza bağlı şanzıman yalnız gösterge ve panel için; ses bunu kullanır).
   // Oyunda araçlar gerçeğinden ~2,5 kat hızlı ivmelenir (Egeya 10 sn'de son hıza); gerçek vites oranları burada her
   // 1–1,5 sn'de bir vites değiştirir. Bunun yerine dizi aracın kendi tam gaz hız-zaman eğrisinden kurulur: ikinci vitesten
   // sonra her vites bir öncekinden VITES_UZAMA kat uzun sürer (gerçek arabada da üst vitesler uzundur); birinci vites

@@ -135,7 +135,7 @@ const yakin = (a, b, e = 1e-9) => Math.abs(a - b) <= e;
     dogru(yg.every(k => [k.ugultu, k.tikirti, k.f, k.oran].every(Number.isFinite)) && yg[2].ugultu <= 1 && yg[2].oran <= 4, 'yuvarlanma NaN, eksi ve aşırı hıza dayanır');
   }
   {
-    // geçici şanzıman: oyunun ivme modeliyle (index.html IVME, GUC) birkaç gerçek araç
+    // sesin şanzımanı: oyunun ivme modeliyle (surus.js SURUS.ivme, GUC) birkaç gerçek araç
     const IVME = 1.8, GUC = r => Math.max(0, 1 - Math.pow(Math.max(0, r), 2.6));
     const araclar = { egea: [4, 50, 5], dogan: [2.7, 41, 5], m3: [6.6, 62, 5], lambo: [10.6, 91, 7], bugi: [12.5, 116, 7], dolmus: [2.7, 36, 4], skuter: [4.2, 27, 6] };
     const surus = (acc, vmax, enFazla, gazF, sure, fren) => {

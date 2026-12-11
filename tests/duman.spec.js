@@ -462,7 +462,7 @@ test('ortam sesleri: deniz kıyısında deniz, gece cırcır, araçta kabin süz
   if (s.aracta) expect(s.karada.kabin, 'araçta kabin süzgeci').toBeGreaterThan(0.5);
 });
 
-// Motor devri (geçici şanzıman, aracDurum gelene kadar): gaz bırakıp yavaşlarken vites küçülür ama devir kırmızı
+// Motor devri (sesin şanzımanı, ses/hesap.js vitesAdimi; surus.js'teki aracDurum devri ses için kullanılmaz): gaz bırakıp yavaşlarken vites küçülür ama devir kırmızı
 // çizgiye sıçramaz; devir hızla birlikte iner. engineSound2 her adımda gerçek zamanla (AC saati) çağrılır.
 test('motor devri: gaz bırakıp yavaşlarken vites küçültmede devir sıçramaz', async () => {
   const s = await page.evaluate(async () => {
@@ -473,7 +473,7 @@ test('motor devri: gaz bırakıp yavaşlarken vites küçültmede devir sıçram
     // ancak ikinci viteste olur ve "üst viteste" ön koşulu şansa kalırdı
     const c = mkCar(player.x + 30, player.y, 0, 'egea');
     const top = c.m.vmax * 0.97, r = [], vites = [];
-    const asilAd = window.aracDurum; window.aracDurum = undefined;   // geçici hesap sınansın (sürüş dalı birleşince de)
+    const asilAd = window.aracDurum; window.aracDurum = undefined;   // hız yalnız testin verdiği olsun (aracDurum c.fw'yi okur, fizik durdu)
     try {
       player.car = c; player.hidden = true;
       const adim = async (v, gaz, kayit) => { c.thr = gaz; c.vx = Math.cos(c.a) * v; c.vy = Math.sin(c.a) * v; engineSound2(); if (kayit) { r.push(c.rpmS); vites.push(c.gear); } await bekle(25); };
