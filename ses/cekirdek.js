@@ -52,7 +52,8 @@
   }
 
   // Bus düğümü (bağlam yoksa null). Kaynaklar buraya bağlanır, ctx.destination'a değil.
-  const busAl = ad => (ctx ? bus[ad] || bus.efekt : null);
+  // Ad yerine bir düğüm verilirse o düğüm döner (konumlu sesler kendi panner girişine bağlanır, ses/konum.js).
+  const busAl = ad => (!ctx ? null : ad && typeof ad === 'object' && typeof ad.connect === 'function' ? ad : bus[ad] || bus.efekt);
 
   // Kısa bip/ton: eski tone() ile aynı ses (aynı dalga, seviye, sönüm), yalnız hedefi bus.
   function tone(freqs, dur, type = 'square', vol = 0.08, busAd = 'efekt') {
