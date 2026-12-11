@@ -118,6 +118,53 @@ const yakin = (a, b, e = 1e-9) => Math.abs(a - b) <= e;
     dogru(!sicrama, 'kayma miktarıyla cıyaklama sıçramadan artar');
   }
   {
+    // geçici şanzıman: oyunun ivme modeliyle (index.html IVME, GUC) birkaç gerçek araç
+    const IVME = 1.8, GUC = r => Math.max(0, 1 - Math.pow(Math.max(0, r), 2.6));
+    const araclar = { egea: [4, 50, 5], dogan: [2.7, 41, 5], m3: [6.6, 62, 5], lambo: [10.6, 91, 7], bugi: [12.5, 116, 7], dolmus: [2.7, 36, 4], skuter: [4.2, 27, 6] };
+    const surus = (acc, vmax, enFazla, gazF, sure, fren) => {
+      const top = vmax * 0.97, vg = H.vitesOranlari(v => acc * IVME * GUC(v / vmax), top, enFazla), d = {}, dt = 1 / 60, degisim = [];
+      let v = 0, t = 0, onceDevir = 0, enCokSicrama = 0;
+      while (t < sure) {
+        const gaz = gazF(t);
+        if (gaz > 0) v += acc * IVME * GUC(v / vmax) * dt; else if (fren && fren(t)) v = Math.max(0, v - 17 * dt);
+        else v = Math.max(0, v - (Math.min(0.9, 0.25 + v * 0.12) + v * 0.03) * dt);
+        const once = d.vites | 0, devir = H.vitesAdimi(d, { hiz: v, gaz, dt, vg });
+        if (d.vites !== once) degisim.push({ t, yukari: d.vites > once, devir });
+        else if (t > 0) enCokSicrama = Math.max(enCokSicrama, Math.abs(devir - onceDevir));
+        onceDevir = devir; t += dt;
+      }
+      return { vg, degisim, enCokSicrama, d };
+    };
+    for (const [ad, [acc, vmax, n]] of Object.entries(araclar)) {
+      const s = surus(acc, vmax, n, () => 1, 25), vg = s.vg;
+      dogru(vg.length >= 3 && vg.length <= n && vg.every((x, i) => i === 0 || x > vg[i - 1]) && Math.abs(vg[vg.length - 1] - vmax * 0.97) < 1e-9, ad + ': vites dizisi artan, 3..' + n + ' vites, sonuncusu azami hız');
+      const yuk = s.degisim.filter(x => x.yukari);
+      dogru(s.degisim.every(x => x.yukari) && yuk.length === vg.length - 1, ad + ': tam gazda her vites bir kez, yalnız büyütme');
+      const sureler = yuk.map((x, i) => x.t - (i ? yuk[i - 1].t : 0));
+      dogru(sureler.every(x => x >= 1.2), ad + ': tam gazda her vites en az 1,2 sn (' + sureler.map(x => x.toFixed(1)).join(', ') + ')');
+      dogru(sureler.slice(2).every((x, i) => x >= sureler[i + 1]), ad + ': ikinci vitesten sonra vitesler uzar');
+      dogru(yuk.every(x => x.devir >= 0.5 && x.devir <= 0.85), ad + ': büyütmeden sonra devir 0,5–0,85 (' + yuk.map(x => x.devir.toFixed(2)).join(', ') + ')');
+      // gaza aralıklı basmak (klavye) vitesi oynatmaz: her vites en çok bir kez büyür, küçültme yok
+      for (const [bas, birak] of [[0.5, 0.5], [1, 1], [2, 1.5]]) {
+        const a = surus(acc, vmax, n, t => t < 3 || (t % (bas + birak)) < bas ? 1 : 0, 40);
+        dogru(a.degisim.length <= vg.length - 1, ad + ': gaza ' + bas + ' sn basıp ' + birak + ' sn bırakınca vites avı yok (' + a.degisim.length + ' değişim)');
+      }
+      // hızlanıp gazı bırakınca: vitesler sırayla küçülür, devir sıçramaz, değişimler arası en az 1 sn
+      const b = surus(acc, vmax, n, t => t < 12 ? 1 : 0, 60), kucul = b.degisim.filter(x => !x.yukari);
+      dogru(kucul.length >= 1 && b.d.vites === 0, ad + ': gazsız yavaşlayınca birinci vitese iner');
+      dogru(b.degisim.every((x, i) => i === 0 || x.t - b.degisim[i - 1].t >= 0.99), ad + ': değişimler arası en az 1 sn');
+      dogru(kucul.every(x => x.devir < 0.6), ad + ': küçültmede devir kırmızı çizgiye çıkmaz (' + kucul.map(x => x.devir.toFixed(2)).join(', ') + ')');
+      dogru(b.enCokSicrama < 0.05, ad + ': vites içinde devir kare kare sıçramaz');
+    }
+    // durunca rölanti; yarım yamalak girişe dayanır
+    const vg = H.vitesOranlari(v => 7, 48, 5), d = {};
+    dogru(H.vitesAdimi(d, { hiz: 0, gaz: 0, dt: 0.016, vg }) === 0.08 && d.vites === 0, 'dururken rölanti, birinci vites');
+    const g = H.vitesAdimi({ vites: 9 }, { hiz: NaN, gaz: 5, dt: -1, vg });
+    dogru(Number.isFinite(g) && g >= 0.08 && g <= 1, 'NaN hız, sınır dışı gaz ve vites dayanır');
+    const yavas = H.vitesOranlari(() => 0, 30, 5);
+    dogru(yavas.length >= 3 && yavas.every(Number.isFinite) && yavas.every((x, i) => i === 0 || x > yavas[i - 1]), 'ivmesi olmayan araçta dizi yine artan ve sonlu');
+  }
+  {
     const e0 = H.engelEtkisi(0), e1 = H.engelEtkisi(1);
     dogru(e0.kesim >= 19999 && e0.kazanc === 1, 'engel yoksa süzgeç açık, kazanç değişmez');
     dogru(e1.kesim > 500 && e1.kesim < 1000 && e1.kazanc > 0.4 && e1.kazanc < 0.5, 'tam engelde boğuk (≈700 Hz) ve ≈ -7 dB, ama sessiz değil');

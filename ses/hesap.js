@@ -116,6 +116,58 @@
     return { ciyak: L.c * e * m, hisirti: L.h * e * m, gurleme: L.g * e * m, f0: L.f * (0.92 + 0.16 * v) * (moto ? 1.35 : 1) };
   }
 
+  // Geçici otomatik şanzıman (sürüş fiziğinin aracDurum'u gelene kadar motor sesi bundan beslenir).
+  // Oyunda araçlar gerçeğinden ~2,5 kat hızlı ivmelenir (Egeya 10 sn'de son hıza); gerçek vites oranları burada her
+  // 1–1,5 sn'de bir vites değiştirir. Bunun yerine dizi aracın kendi tam gaz hız-zaman eğrisinden kurulur: ikinci vitesten
+  // sonra her vites bir öncekinden VITES_UZAMA kat uzun sürer (gerçek arabada da üst vitesler uzundur); birinci vites
+  // ikinciden VITES_BIR kat uzun (yoksa kalkışta ivme yüksek olduğundan 1→2 büyütmesinde devir 0,4'e çöker, motor boğulur gibi);
+  // en kısa vites en az VITES_EN_KISA sn, sığmazsa vites sayısı azalır (en az 3). Sonuç: büyütmeden sonra devir ≈ 0,55, 0,65,
+  // 0,7, 0,8 (gerçek oranlara yakın). Dönüş: her vitesin kırmızı çizgi hızı (m/sn), artan; sonuncusu azami hız.
+  // ivme: hız (m/sn) → tam gaz ivmesi (m/sn²).
+  const VITES_UZAMA = 1.4, VITES_BIR = 1.3, VITES_EN_KISA = 1.3, VITES_TAM_GAZ = 0.92;
+  function vitesOranlari(ivme, top, enFazla) {
+    const dt = 0.02, hizlar = [0];
+    let v = 0, t = 0;
+    while (v < 0.95 * top && t < 60) { v += Math.max(0, ivme(v)) * dt; t += dt; hizlar.push(v); }
+    const w = k => k === 0 ? VITES_BIR : Math.pow(VITES_UZAMA, k - 1);   // vites süresi payı (en kısası ikinci vites, 1)
+    const pay = n => { let s = 0; for (let k = 0; k < n; k++) s += w(k); return s; };
+    let n = Math.max(1, enFazla | 0);
+    while (n > 3 && t / pay(n) < VITES_EN_KISA) n--;
+    const d0 = t / pay(n), vg = [];
+    let tk = 0;
+    for (let k = 0; k < n - 1; k++) {
+      tk += d0 * w(k);
+      const vs = hizlar[Math.min(hizlar.length - 1, Math.round(tk / dt))] / VITES_TAM_GAZ;
+      vg.push(Math.min(top * 0.98, Math.max(vs, (vg[k - 1] || 0) + 0.5)));
+    }
+    vg.push(top);
+    return vg;
+  }
+
+  // Şanzımanın bir adımı. d: araç başına durum ({vites, bekle, gazS, gecis}; ilk çağrıda boş nesne olabilir),
+  // g: {hiz (ileri, m/sn), gaz 0..1, dt sn, vg (vitesOranlari)}. d'yi günceller, hedef devri döndürür (0,08 rölanti, 1 kırmızı çizgi).
+  // Klavyede gaz ya 0 ya 1: büyütme eşiği anlık tuşa değil yumuşatılmış gaza (gazS) bakar, kısa basıp bırakmak vitesi oynatmaz.
+  // Büyütme: tam gazda devir 0,92'de, gazsızda 0,56'da (gaz bırakınca bir saniye içinde bir üst vites, gerçek otomatikler gibi;
+  // ara gazda eşik gazın karesiyle iner, şehirde düşük devirde gidilir). Küçültme: devir 0,26'nın altına inince (devir vites
+  // oranı kadar, ≈ 0,3–0,45'e çıkar, büyütme eşiğinin altında kalır: vites avı yok) ya da gaz uzun süre tam basılı ve devir çok
+  // düşükse (kickdown). Her değişimden sonra 1 sn yeni değişim yok.
+  function vitesAdimi(d, g) {
+    const vg = g.vg, n = vg.length, dt = sinirla(+g.dt || 0, 0, 0.1), gaz = sinirla(+g.gaz || 0, 0, 1), hiz = Math.abs(+g.hiz || 0);
+    if (!isFinite(d.gazS)) d.gazS = gaz;
+    d.gazS += (gaz - d.gazS) * (1 - Math.exp(-dt / (gaz > d.gazS ? 0.35 : 0.9)));
+    d.bekle = Math.max(0, (d.bekle || 0) - dt);
+    d.gecis = Math.max(0, (d.gecis || 0) - dt);
+    let v = sinirla(d.vites | 0, 0, n - 1);
+    const dv = k => hiz / vg[k];
+    if (hiz < 0.6) v = 0;
+    else if (!d.bekle) {
+      if (v < n - 1 && dv(v) > 0.56 + 0.36 * d.gazS * d.gazS) { v++; d.bekle = 1; if (gaz > 0.2) d.gecis = 0.15; }
+      else if (v > 0 && (dv(v) < 0.26 || d.gazS > 0.9 && gaz > 0.5 && dv(v) < 0.33 && dv(v - 1) < 0.7)) { v--; d.bekle = 1; }
+    }
+    d.vites = v;
+    return Math.min(1, Math.max(0.08 + 0.07 * sinirla(hiz / 3, 0, 1) + (v === 0 ? gaz * 0.3 : 0), dv(v)));
+  }
+
   // Adaylar arasından puanı en yüksek n tanesi (eşitlikte sıra korunur). puan: aday → sayı (yüksek = önemli).
   function enOnemliler(adaylar, n, puan) {
     return adaylar.map((a, i) => [a, puan(a), i]).filter(x => isFinite(x[1]))
@@ -136,7 +188,7 @@
   }
 
   const H = { BUSLAR, BUS_ADLARI, seviyeKazanc, VARSAYILAN_AYAR, ayarTemizle, etkinKazanc, gurultuZarfi, gurultuBaslangic,
-    SES_HIZI, dopplerOrani, cent, havaKesimi, engelEtkisi, lastikKarisimi, enOnemliler, sesTavani };
+    SES_HIZI, dopplerOrani, cent, havaKesimi, engelEtkisi, lastikKarisimi, vitesOranlari, vitesAdimi, enOnemliler, sesTavani };
   if (typeof module !== 'undefined' && module.exports) module.exports = H;
   else kok.SES_HESAP = H;
 })(typeof window !== 'undefined' ? window : globalThis);

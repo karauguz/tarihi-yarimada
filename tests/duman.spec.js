@@ -469,7 +469,9 @@ test('motor devri: gaz bırakıp yavaşlarken vites küçültmede devir sıçram
     const bekle = ms => new Promise(r => setTimeout(r, ms));
     const eski = { car: player.car, hidden: player.hidden, x: player.x, y: player.y, update: window.update };
     window.update = () => {};   // sürüş fiziği durur: hız yalnız testin verdiği
-    const c = mkCar(player.x + 30, player.y, 0, 'parked');
+    // araç sabit (en yaygın model): vites sayısı aracın ivmesinden çıkar, rastgele hızlı bir araç 3 vitesle 0,75 azami hızda
+    // ancak ikinci viteste olur ve "üst viteste" ön koşulu şansa kalırdı
+    const c = mkCar(player.x + 30, player.y, 0, 'egea');
     const top = c.m.vmax * 0.97, r = [], vites = [];
     const asilAd = window.aracDurum; window.aracDurum = undefined;   // geçici hesap sınansın (sürüş dalı birleşince de)
     try {

@@ -3069,6 +3069,7 @@ function skids3D(){if(!SKID.dirty)return;SKID.dirty=false;
 function noiseBuf(a){return SES.gurultuTamponu();} // ortak 2 sn beyaz gürültü (ses/cekirdek.js): motor, lastik, radyo davulları, noise()
 function shaperCurve(k){const n=1024,c=new Float32Array(n);for(let i=0;i<n;i++){const x=i/(n-1)*2-1;c[i]=(1+k)*x/(1+k*Math.abs(x));}return c;}
 let ENG2=null,HORN={stop:0};
+const VITES_DIZI=new WeakMap();   // araç modeli → vites kırmızı çizgi hızları (geçici şanzıman)
 function engineSound2(){const a=AC;if(!a)return;const t=a.currentTime,c=player.car;
  if(!ENG2){const out=a.createGain();out.gain.value=0;const comp=a.createDynamicsCompressor();out.connect(comp);comp.connect(SES.bus('arac'));
   const lp=a.createBiquadFilter();lp.type='lowpass';lp.Q.value=2.2;const sh=a.createWaveShaper();sh.curve=shaperCurve(3);sh.connect(lp);lp.connect(out);
@@ -3085,19 +3086,12 @@ function engineSound2(){const a=AC;if(!a)return;const t=a.currentTime,c=player.c
  if(!c||c.wreck||MODE!=='world'||!player.hidden){E.out.gain.setTargetAtTime(0,t,0.1);if(SES.lastik)SES.lastik.guncelle({kayma:0});SES.arac.guncelle({acik:false});return;}
  const m=c.m,moto=m.type==='moto',sup=m.body==='super'||m.body==='coupe',bus=m.body==='bus'||m.body==='minibus';
  const fw=Math.abs(c.vx*Math.cos(c.a)+c.vy*Math.sin(c.a)),gears=sup?7:bus?4:moto?6:5,top=m.vmax*0.97;
- // Geçici otomatik şanzıman (sürüş fiziğinin aracDurum'u gelene kadar). vg[k]: k. viteste kırmızı çizgi hızı (alt vitesler kısa);
- // devir = hız / vg[vites] (1 kırmızı çizgi). Büyütme gaza göre (tam gazda 0,92, gazsız 0,62), küçültme 0,3'ün altında;
- // küçültmeden sonra devir vites oranı kadar (≈ 0,4–0,55) çıkar, kırmızı çizgiye sıçramaz. Tam gazda kickdown.
- // Vites değişince 0,5 sn yeni değişiklik yok (vites avı olmasın). Devir zamana göre yumuşar (kare hızından bağımsız).
- const vg=[];for(let k=0;k<gears;k++)vg.push(top*Math.pow((k+1)/gears,0.85));const dv=k=>fw/vg[k];
- const dt=clamp(t-(c.sesT??t),0,0.1);c.sesT=t;c.vitesBekle=Math.max(0,(c.vitesBekle||0)-dt);c.shiftT=Math.max(0,(c.shiftT||0)-dt);
- let gear=Math.min(c.gear|0,gears-1);
- if(fw<0.6)gear=0;
- else if(!c.vitesBekle){
-  if(gear<gears-1&&dv(gear)>0.62+0.3*c.thr){gear++;c.vitesBekle=0.5;if(c.thr>0.2)c.shiftT=0.15;}
-  else if(gear>0&&(dv(gear)<0.3||c.thr>0.85&&dv(gear)<0.5&&dv(gear-1)<0.85)){gear--;c.vitesBekle=0.5;}}
- c.gear=gear;
- const rpm=Math.min(1,Math.max(0.08+0.07*clamp(fw/3,0,1)+(gear===0?c.thr*0.3:0),dv(gear)));   // durunca rölanti (0,08)
+ // Geçici otomatik şanzıman (sürüş fiziğinin aracDurum'u gelene kadar): vites dizisi aracın kendi ivme eğrisinden, her vites
+ // bir öncekinden uzun; büyütme yumuşatılmış gaza bakar, gaza kısa basıp bırakmak vitesi oynatmaz (ses/hesap.js vitesOranlari,
+ // vitesAdimi). Devir zamana göre yumuşar (kare hızından bağımsız).
+ if(!VITES_DIZI.has(m))VITES_DIZI.set(m,SES_HESAP.vitesOranlari(v=>m.acc*IVME*GUC(v/m.vmax),top,gears));
+ const dt=clamp(t-(c.sesT??t),0,0.1);c.sesT=t;const sz=c.sanziman||(c.sanziman={vites:c.gear|0});
+ const rpm=SES_HESAP.vitesAdimi(sz,{hiz:fw,gaz:c.thr,dt,vg:VITES_DIZI.get(m)});c.gear=sz.vites;c.shiftT=sz.gecis;   // durunca rölanti (0,08)
  const tau=c.shiftT>0?0.1:rpm>(c.rpmS??rpm)?0.08:0.14;c.rpmS=(c.rpmS??rpm)+(rpm-(c.rpmS??rpm))*(1-Math.exp(-dt/tau));const r=c.rpmS;
  const idle=moto?34:bus?17:sup?26:22,maxf=moto?190:bus?70:sup?150:110,f=idle+(maxf-idle)*r,wob=1+Math.sin(t*(30+r*20))*0.012*(1-r);
  E.o1.frequency.setTargetAtTime(f*wob,t,0.03);E.o2.frequency.setTargetAtTime(f*1.006*wob,t,0.03);E.o3.frequency.setTargetAtTime(f*2.01,t,0.03);E.o4.frequency.setTargetAtTime(f*0.5,t,0.03);
