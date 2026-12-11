@@ -1,6 +1,6 @@
 # Ses planı: mimari, araç sesleri, konumsal ses ve ortam
 
-Durum: **taslak.** S1 (ses çekirdeği) onaylandı ve uygulandı (2026-12-11, dal `claude/ses-plani-8d1335`); diğer adımlar onay bekliyor. Ekonomi fazlarından (Faz 2–8) bağımsız bir hattır: sunucuya, Supabase'e ve kayıt şemasına dokunmaz. İki iş başka hatlara bağlıdır:
+Durum: **taslak.** S1 (ses çekirdeği) ve öne alınan S5 (fiziksel motor modeli) onaylandı ve uygulandı (2026-12-11, dal `claude/ses-plani-8d1335`); diğer adımlar onay bekliyor. Ekonomi fazlarından (Faz 2–8) bağımsız bir hattır: sunucuya, Supabase'e ve kayıt şemasına dokunmaz. İki iş başka hatlara bağlıdır:
 - Motor sesinin devir ve vites bilgisi **sürüş fiziği planından** gelecek (aşağıda "Sürüş fiziğiyle sınır").
 - Modül yapısı **mimari analizdeki** ES modülü ve derleme adımı kararına uyacak biçimde yazılır, ama o karara bağlı değildir.
 
@@ -218,6 +218,8 @@ Her adım ayrı dalda ya da en azından ayrı commit'lerde; her biri onayla baş
 S7'nin üretilmiş ses kısmı ve ezan dışında hiçbir adım dosya gerektirmez.
 
 **S1 sonucu (2026-12-11):** `ses/hesap.js`, `ses/cekirdek.js`, `ses/baglanti.js` ana betikten önce yüklenir. Eski `AC/audio/tone/noise` adları aynı imzayla çalışır; hoparlöre yalnız ana sınırlayıcı bağlı. Sınırlayıcı eşiğin (-1 dB) altında seviyeyi değiştirmez (DynamicsCompressor'ın kendiliğinden eklediği yükseltme telafi kazancıyla geri alınır). Tasarımdan farklar: `ses/konum.js`, `havuz.js` vb. sonraki adımlarda; uyarlayıcı (`baglanti.js`) bu adımda yalnız eski adları kurar, motor/siren/radyo kodu `index.html`'de kalıp bus'a bağlandı (taşınması S3/S5'te). Ayarlar bellekte tutulur, kalıcı kayıt ve menü S2'de.
+
+**S5 sonucu (2026-12-11, kullanıcı kararıyla S2–S4'ten önce):** fiziksel model `ses/arac-islemci.js` (AudioWorklet, işlemci adı `arac-motoru`), tarifler `ses/motor-tarifleri.js` (18 tarif, 24 araç modelinin her biri bağlı; Tokk için elektrik kipi), yönetici `ses/arac.js` (`SES.arac.guncelle/durum`). `engineSound2` her karede aracın modelini, devir oranını (0 rölanti .. 1 vites noktası) ve gazı verir; model hazırsa sentezin motor kısmı susar, lastik ve korna sentezde kalır. Yedek: model yüklenene kadar, AudioWorklet yoksa ya da `SES.ayarla({motorModeli:false})` ile bugünkü sentez çalar. Vites/devir hâlâ `engineSound2`'nin geçici hesabından geliyor; sürüş fiziği vites ve devir ürettiğinde `oran` oradan okunacak (aracın üstüne `c.gear/c.shiftT/c.rpmS` yazımı da o zaman kalkar). Henüz yapılmayanlar: trafik araçları için pişirilmiş döngüler (S4), DÜŞÜK kademede pişirilmiş döngüyle çalma, oyunda dinleme yeri (kabin kamerası yok; şimdilik hep dışarıda).
 
 ## Testler
 
