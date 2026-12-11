@@ -461,6 +461,34 @@ test('ortam sesleri: deniz kıyısında deniz, gece cırcır, araçta kabin süz
   if (s.aracta) expect(s.karada.kabin, 'araçta kabin süzgeci').toBeGreaterThan(0.5);
 });
 
+// Motor devri (geçici şanzıman, aracDurum gelene kadar): gaz bırakıp yavaşlarken vites küçülür ama devir kırmızı
+// çizgiye sıçramaz; devir hızla birlikte iner. engineSound2 her adımda gerçek zamanla (AC saati) çağrılır.
+test('motor devri: gaz bırakıp yavaşlarken vites küçültmede devir sıçramaz', async () => {
+  const s = await page.evaluate(async () => {
+    const bekle = ms => new Promise(r => setTimeout(r, ms));
+    const eski = { car: player.car, hidden: player.hidden, x: player.x, y: player.y, update: window.update };
+    window.update = () => {};   // sürüş fiziği durur: hız yalnız testin verdiği
+    const c = mkCar(player.x + 30, player.y, 0, 'parked');
+    const top = c.m.vmax * 0.97, r = [], vites = [];
+    const asilAd = window.aracDurum; window.aracDurum = undefined;   // geçici hesap sınansın (sürüş dalı birleşince de)
+    try {
+      player.car = c; player.hidden = true;
+      const adim = async (v, gaz, kayit) => { c.thr = gaz; c.vx = Math.cos(c.a) * v; c.vy = Math.sin(c.a) * v; engineSound2(); if (kayit) { r.push(c.rpmS); vites.push(c.gear); } await bekle(25); };
+      for (let i = 0; i <= 160; i++) await adim(1 + top * 0.75 * i / 160, 1, false);   // tam gazla hızlan
+      for (let i = 0; i <= 140; i++) await adim(1 + top * 0.75 * (1 - i / 140), 0, true);   // gazı bırak, yavaşla
+    } finally { Object.assign(player, { car: eski.car, hidden: eski.hidden, x: eski.x, y: eski.y }); window.update = eski.update; window.aracDurum = asilAd; engineSound2(); }
+    let enCokArtis = 0; for (let i = 1; i < r.length; i++) enCokArtis = Math.max(enCokArtis, r[i] - r[i - 1]);
+    let degisim = 0; for (let i = 1; i < vites.length; i++) if (vites[i] !== vites[i - 1]) degisim++;
+    return { enCokArtis, enYuksek: Math.max(...r), ilk: r[0], ilkVites: vites[0], sonVites: vites[vites.length - 1], degisim };
+  });
+  expect(s.ilkVites, 'yüksek hızda üst viteste').toBeGreaterThan(1);
+  expect(s.sonVites, 'yavaşlayınca vites küçülür').toBeLessThan(s.ilkVites);
+  expect(s.enYuksek, 'gazsız yavaşlarken devir gaz bırakılan andakinden yükseğe çıkmaz').toBeLessThanOrEqual(s.ilk + 0.02);
+  expect(s.enYuksek, 'gazsız yavaşlarken devir kırmızı çizgiye çıkmaz').toBeLessThan(0.95);
+  expect(s.enCokArtis, 'vites küçültmede devir sıçramaz').toBeLessThan(0.15);
+  expect(s.degisim, 'vites avı yok (her vites en çok bir kez değişir)').toBeLessThanOrEqual(7);
+});
+
 // Yankı, köprü altı: teknedeyken ya da yüzerken köprü güvertesinin (Galata Köprüsü) altında viyadük altı yankısı;
 // karada hAt güverteyi zemin saydığı için köprü altı yoktur.
 test('yankı: suda köprü güvertesinin altında köprü altı yankısı, karada değil', async () => {

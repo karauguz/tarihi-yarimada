@@ -3084,12 +3084,20 @@ function engineSound2(){const a=AC;if(!a)return;const t=a.currentTime,c=player.c
  if(!c||c.wreck||MODE!=='world'||!player.hidden){E.out.gain.setTargetAtTime(0,t,0.1);E.sg.gain.setTargetAtTime(0,t,0.05);SES.arac.guncelle({acik:false});return;}
  const m=c.m,moto=m.type==='moto',sup=m.body==='super'||m.body==='coupe',bus=m.body==='bus'||m.body==='minibus';
  const fw=Math.abs(c.vx*Math.cos(c.a)+c.vy*Math.sin(c.a)),gears=sup?7:bus?4:moto?6:5,top=m.vmax*0.97;
- // vites oranları: alt vitesler kısa
- let gear=0,lo=0,hi=top/gears*0.7;const edges=[];for(let k=0;k<gears;k++){edges.push(top*Math.pow((k+1)/gears,0.85));}
- while(gear<gears-1&&fw>edges[gear])gear++;lo=gear?edges[gear-1]*0.62:0;hi=edges[gear];
- if(c.gear!==undefined&&gear>c.gear)c.shiftT=0.12;c.gear=gear;c.shiftT=Math.max(0,(c.shiftT||0)-1/60);
- let rpm=fw<0.6?0.08+c.thr*0.35:clamp((fw-lo)/(hi-lo),0,1)*0.85+0.15;if(c.shiftT>0)rpm*=0.8;
- c.rpmS=(c.rpmS??rpm)+(rpm-(c.rpmS??rpm))*0.18;const r=c.rpmS;
+ // Geçici otomatik şanzıman (sürüş fiziğinin aracDurum'u gelene kadar). vg[k]: k. viteste kırmızı çizgi hızı (alt vitesler kısa);
+ // devir = hız / vg[vites] (1 kırmızı çizgi). Büyütme gaza göre (tam gazda 0,92, gazsız 0,62), küçültme 0,3'ün altında;
+ // küçültmeden sonra devir vites oranı kadar (≈ 0,4–0,55) çıkar, kırmızı çizgiye sıçramaz. Tam gazda kickdown.
+ // Vites değişince 0,5 sn yeni değişiklik yok (vites avı olmasın). Devir zamana göre yumuşar (kare hızından bağımsız).
+ const vg=[];for(let k=0;k<gears;k++)vg.push(top*Math.pow((k+1)/gears,0.85));const dv=k=>fw/vg[k];
+ const dt=clamp(t-(c.sesT??t),0,0.1);c.sesT=t;c.vitesBekle=Math.max(0,(c.vitesBekle||0)-dt);c.shiftT=Math.max(0,(c.shiftT||0)-dt);
+ let gear=Math.min(c.gear|0,gears-1);
+ if(fw<0.6)gear=0;
+ else if(!c.vitesBekle){
+  if(gear<gears-1&&dv(gear)>0.62+0.3*c.thr){gear++;c.vitesBekle=0.5;if(c.thr>0.2)c.shiftT=0.15;}
+  else if(gear>0&&(dv(gear)<0.3||c.thr>0.85&&dv(gear)<0.5&&dv(gear-1)<0.85)){gear--;c.vitesBekle=0.5;}}
+ c.gear=gear;
+ const rpm=Math.min(1,Math.max(0.08+0.07*clamp(fw/3,0,1)+(gear===0?c.thr*0.3:0),dv(gear)));   // durunca rölanti (0,08)
+ const tau=c.shiftT>0?0.1:rpm>(c.rpmS??rpm)?0.08:0.14;c.rpmS=(c.rpmS??rpm)+(rpm-(c.rpmS??rpm))*(1-Math.exp(-dt/tau));const r=c.rpmS;
  const idle=moto?34:bus?17:sup?26:22,maxf=moto?190:bus?70:sup?150:110,f=idle+(maxf-idle)*r,wob=1+Math.sin(t*(30+r*20))*0.012*(1-r);
  E.o1.frequency.setTargetAtTime(f*wob,t,0.03);E.o2.frequency.setTargetAtTime(f*1.006*wob,t,0.03);E.o3.frequency.setTargetAtTime(f*2.01,t,0.03);E.o4.frequency.setTargetAtTime(f*0.5,t,0.03);
  E.lp.frequency.setTargetAtTime(220+r*(sup?2600:1500)+c.thr*700,t,0.05);

@@ -75,7 +75,8 @@
     const T = M.TARIFLER[ad], a = dugum.context, t = a.currentTime;
     sonDevir = T.elektrik ? Math.max(0, Math.min(1, +o.hizOrani || 0)) * T.kesme * 0.9 : M.devir(T, o.oran);
     dugum.parameters.get('devir').setTargetAtTime(sonDevir, t, 0.015);
-    dugum.parameters.get('gaz').setTargetAtTime(Math.max(0, Math.min(1, +o.gaz || 0)), t, 0.015);
+    // gaz yükü 50 ms'de oturur: klavyede gaz 0/1 anlık değişir, motorun tınısı ise bir anda dönmez
+    dugum.parameters.get('gaz').setTargetAtTime(Math.max(0, Math.min(1, +o.gaz || 0)), t, 0.05);
     dugum.parameters.get('konum').setTargetAtTime(Math.max(0, Math.min(1, +o.konum || 0)), t, 0.1);
     acikAyarla(true);
     return true;
