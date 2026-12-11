@@ -41,7 +41,8 @@ const yakin = (a, b, e = 1e-9) => Math.abs(a - b) <= e;
 {
   const v = H.VARSAYILAN_AYAR();
   dogru(H.BUS_ADLARI.every(ad => v.seviye[ad] === 1), 'varsayılanda her bus tam ses: bugünkü seviyeler değişmez');
-  dogru(v.sessiz === false && v.arkaPlanSustur === true && v.kovalamacaMuzigi === true, 'varsayılan seçenekler');
+  dogru(v.sessiz === false && v.arkaPlanSustur === true && v.kovalamacaMuzigi === true && v.motorModeli === true, 'varsayılan seçenekler');
+  dogru(H.ayarTemizle({ motorModeli: false }).motorModeli === false && H.ayarTemizle({ motorModeli: 0 }).motorModeli === true, 'motorModeli yalnız true/false');
   dogru(JSON.stringify(H.ayarTemizle(null)) === JSON.stringify(v), 'boş ayar varsayılana döner');
   dogru(JSON.stringify(H.ayarTemizle('bozuk')) === JSON.stringify(v), 'bozuk ayar varsayılana döner');
   const t = H.ayarTemizle({ seviye: { ana: 0.3, muzik: 4, radyo: -1, efekt: 'yüksek', yok: 0.5 }, sessiz: true, arkaPlanSustur: 'evet', fazla: 1 });
@@ -78,6 +79,36 @@ const yakin = (a, b, e = 1e-9) => Math.abs(a - b) <= e;
   dogru(H.gurultuBaslangic(2, 0.5, 0) === 0 && H.gurultuBaslangic(2, 0.5, 1) === 1.5, 'başlangıç tampon içinde kalır');
   dogru(H.gurultuBaslangic(2, 3, 0.7) === 0, 'tampondan uzun ses baştan başlar');
   dogru(H.gurultuBaslangic(2, 0.5, 9) === 1.5, 'rastgele sayı sınır dışıysa sıkışır');
+}
+
+// ---------------------------------------------------------------- motor tarifleri (S5)
+{
+  const fs = require('fs');
+  const M = require(path.resolve(__dirname, '..', '..', 'ses', 'motor-tarifleri.js'));
+  // oyundaki her araç modelinin bir motor tarifi olmalı: index.html MODELS anahtarları okunur
+  const html = fs.readFileSync(path.resolve(__dirname, '..', '..', 'index.html'), 'utf8');
+  const bas = html.indexOf('const MODELS={'), son = html.indexOf('\n};', bas);
+  const modeller = [...html.slice(bas, son).matchAll(/^ ([a-z0-9_]+):\{n:'/gm)].map(x => x[1]);
+  dogru(modeller.length >= 20, 'index.html MODELS okundu (' + modeller.length + ' model)');
+  for (const mk of modeller) dogru(M.MODEL[mk] && M.TARIFLER[M.MODEL[mk]], mk + ' modelinin motor tarifi var');
+  for (const [mk, ad] of Object.entries(M.MODEL)) dogru(M.TARIFLER[ad], 'MODEL.' + mk + ' var olan bir tarife bağlı (' + ad + ')');
+  for (const [g, ad] of Object.entries(M.GOVDE)) dogru(M.TARIFLER[ad], 'GOVDE.' + g + ' var olan bir tarife bağlı');
+  dogru(M.tarifAdi('yok', { body: 'super' }) === 'v8' && M.tarifAdi('yok', { type: 'moto' }) === 'moto4' && M.tarifAdi() === 'binek', 'tanınmayan model gövdeden tahmin edilir');
+  const kesir = v => typeof v === 'number' && v >= 0 && v <= 1;
+  for (const [ad, T] of Object.entries(M.TARIFLER)) {
+    const n = T.silindir;
+    dogru(Number.isInteger(n) && n >= 1 && n <= 12, ad + ': silindir 1..12 (işlemci sınırı)');
+    dogru(Array.isArray(T.atesleme) && T.atesleme.length === n && T.atesleme.every(v => v >= 0 && v < 1), ad + ': her silindirin ateşleme anı 0..1');
+    dogru(Array.isArray(T.bank) && T.bank.length === n && T.bank.every(b => b === 0 || b === 1), ad + ': bank dizisi');
+    dogru(!T.manifoldOran || (T.manifoldOran.length === n && T.manifoldOran.every(v => v > 0.3 && v < 3)), ad + ': manifold oranları');
+    dogru(T.rolanti >= 0 && T.kesme > T.rolanti + 1000, ad + ': kesme rölantiden yüksek');
+    for (const k of ['manifoldYansima', 'toplayiciYansima', 'anaYansima']) dogru(Math.abs(T[k]) < 0.95, ad + ': ' + k + ' |r| < 0,95 (kararlı boru)');
+    for (const k of ['darbe', 'rolantiYuk', 'patlama', 'oda', 'acikEgzoz', 'emme', 'mekanik', 'dizel', 'turbo', 'turbulans', 'dalgalanma', 'borusonum']) dogru(kesir(T[k]), ad + ': ' + k + ' 0..1');
+    dogru(T.manifold > 0 && T.toplayici > 0 && T.ana > 0 && T.manifold * Math.max(...(T.manifoldOran || [1])) < 7.5, ad + ': boru boyları gecikme hattına sığar');
+    dogru(typeof T.ad === 'string' && T.kazanc > 0, ad + ': ad ve kazanç');
+    dogru(M.devir(T, 0) === T.rolanti && M.devir(T, 1) < T.kesme && M.devir(T, 0.5) > M.devir(T, 0.2), ad + ': devir oranı rölantiden kesicinin altına artar');
+  }
+  dogru(M.devir(M.TARIFLER.binek, -5) === M.TARIFLER.binek.rolanti && M.devir(M.TARIFLER.binek, 'x') === M.TARIFLER.binek.rolanti, 'geçersiz oran rölanti');
 }
 
 console.log(`${sayi} denetim, ${hata} hata.`);

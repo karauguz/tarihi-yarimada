@@ -34,6 +34,7 @@
     sessiz: false,
     arkaPlanSustur: true,
     kovalamacaMuzigi: true,
+    motorModeli: true,      // oyuncunun motoru fiziksel modelle (S5); false: bugünkü sentez
   });
 
   // Kayıttan okunan ayarı doğrular: bilinmeyen alanlar atılır, sayılar 0..1'e sıkıştırılır, bozuk değer varsayılana döner.
@@ -45,7 +46,7 @@
         const v = ham.seviye[ad];
         if (typeof v === 'number' && isFinite(v)) a.seviye[ad] = sinirla(v, 0, 1);
       }
-    for (const k of ['sessiz', 'arkaPlanSustur', 'kovalamacaMuzigi'])
+    for (const k of ['sessiz', 'arkaPlanSustur', 'kovalamacaMuzigi', 'motorModeli'])
       if (typeof ham[k] === 'boolean') a[k] = ham[k];
     return a;
   }
