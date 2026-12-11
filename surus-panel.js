@@ -3,7 +3,8 @@
 // bu dosyayı indirmez.
 //
 // Sekmeler:
-//   Ayarlar     SURUS'taki bütün değerler, canlı. Değişiklik bir sonraki fizik adımında sürüşe işler.
+//   Ayarlar     SURUS'taki bütün değerler (yeni model hariç), canlı. Değişiklik bir sonraki fizik adımında sürüşe işler.
+//   Yeni model  ?surus=yeni modelinin ayarları ve araç kataloğu (gövdeye ve araca göre).
 //   Telemetri   aracDurum'dan hız, vites, devir, ivmeler; hız, devir ve yanal g için canlı grafik.
 //   Kayıt       değişen ayarların listesi; dışa aktar (JSON indirilir ve panoya kopyalanır), içe aktar, resmî değerlere dön.
 //
@@ -31,18 +32,20 @@ function aralik(v){
  return v>0?{min:step,max:yuv(v*4),step}:{min:yuv(v*4),max:0,step};}
 
 // SURUS ağacını klasörlere dök: iç içe nesne klasör, sayı kaydırıcı
-function agac(ust,o,yol){
- const sayilar=Object.keys(o).filter(k=>typeof o[k]==='number'),nesneler=Object.keys(o).filter(k=>o[k]&&typeof o[k]==='object');
- for(const k of sayilar){const a=aralik(surusOku(SURUS_RESMI,(yol?yol+'.':'')+k));ust.addBinding(o,k,{label:k,...a});}
+function agac(ust,o,yol,haric=[]){
+ const sayilar=Object.keys(o).filter(k=>typeof o[k]==='number'),nesneler=Object.keys(o).filter(k=>o[k]&&typeof o[k]==='object'&&!haric.includes(k));
+ for(const k of sayilar){const y=(yol?yol+'.':'')+k,a=surusAralik(y)||aralik(surusOku(SURUS_RESMI,y));ust.addBinding(o,k,{label:k,...a});}
  for(const k of nesneler)agac(ust.addFolder({title:k,expanded:false}),o[k],(yol?yol+'.':'')+k);}
 
 // telemetri: aracDurum'un gösterilen kopyası (oyun döngüsünden bağımsız, zamanlayıcıyla güncellenir)
-const TEL={arac:'—',kms:0,vites:'—',devir:0,devirOrani:0,yanalG:0,boyunaG:0,kaymaAcisi:0,gaz:0,fren:0,galeriSifirYuz:0};
+const TEL={arac:'—',model:'—',katalog:'—',kms:0,vites:'—',devir:0,devirOrani:0,yanalG:0,boyunaG:0,kaymaAcisi:0,kaymaOn:0,kaymaArka:0,patinaj:false,onYuk:0,gaz:0,fren:0,galeriSifirYuz:0};
 function telGuncelle(){
  const c=typeof player!=='undefined'&&player.car,d=c&&typeof aracDurum==='function'?aracDurum(c):null;
  if(!d){TEL.arac='araçta değil';return;}
  TEL.arac=c.m.n||c.mk;TEL.kms=d.kms;TEL.vites=d.vites<0?'G':d.vites+'/'+d.vitesSayisi;TEL.devir=d.devir;TEL.devirOrani=d.devirOrani;
- TEL.yanalG=d.yanalG;TEL.boyunaG=d.boyunaG;TEL.kaymaAcisi=d.kaymaAcisi;TEL.gaz=d.gaz;TEL.fren=d.fren;TEL.galeriSifirYuz=sifirYuz(c.m);}
+ TEL.yanalG=d.yanalG;TEL.boyunaG=d.boyunaG;TEL.kaymaAcisi=d.kaymaAcisi;TEL.gaz=d.gaz;TEL.fren=d.fren;TEL.galeriSifirYuz=sifirYuz(c.m);
+ TEL.model=d.model;TEL.kaymaOn=d.kaymaOn;TEL.kaymaArka=d.kaymaArka;TEL.patinaj=d.patinaj;TEL.onYuk=d.onYuk;
+ TEL.katalog=SURUS.katalog.arac[c.mk]?'arac.'+c.mk+' (+ govde.'+c.m.body+')':'govde.'+c.m.body;}
 
 const KAYIT={sayi:0,liste:'değişiklik yok'};
 function kayitGuncelle(){
@@ -79,7 +82,7 @@ function kilitDenetle(){
  const k=yarista();
  if(k&&surusFark().length){surusSifirla();yenile();tost('Yarışta resmî sürüş ayarları geçerli: yerel ayarlar geri alındı','bad');}
  if(k!==D.kilit){D.kilit=k;kilitUygula();}}
-function kilitUygula(){if(D.sayfa)for(const b of D.sayfa.children)b.disabled=D.kilit;}
+function kilitUygula(){if(D.sayfa)for(const p of D.sayfa)for(const b of p.children)b.disabled=D.kilit;}
 
 function kur(Pane){
  const kap=document.createElement('div');kap.id='surusPanel';
@@ -89,11 +92,16 @@ function kur(Pane){
   kap.addEventListener(t,e=>{if(!(t==='keydown'&&e.code==='F8'))e.stopPropagation();});
  document.body.appendChild(kap);
  const pane=new Pane({container:kap,title:'Araç sürüş sistemi'});
- const sek=pane.addTab({pages:[{title:'Ayarlar'},{title:'Telemetri'},{title:'Kayıt'}]}),[pA,pT,pK]=sek.pages;
- agac(pA,SURUS,'');
+ const sek=pane.addTab({pages:[{title:'Ayarlar'},{title:'Yeni model'},{title:'Telemetri'},{title:'Kayıt'}]}),[pA,pY,pT,pK]=sek.pages;
+ agac(pA,SURUS,'',['yeni','katalog']);
+ // yeni model (?surus=yeni): genel ayarlar ve araç kataloğu; sürülen aracın hangi katalog kaydını kullandığı en üstte
+ pY.addBinding(TEL,'katalog',{readonly:true,interval:250,label:'bu araç'});
+ agac(pY.addFolder({title:'yeni',expanded:true}),SURUS.yeni,'yeni');
+ agac(pY.addFolder({title:'katalog',expanded:true}),SURUS.katalog,'katalog');
  pane.on('change',()=>{temizle();kayitGuncelle();});
  const ro={readonly:true,interval:100};
  pT.addBinding(TEL,'arac',{...ro,label:'araç'});
+ pT.addBinding(TEL,'model',{...ro,label:'model'});
  pT.addBinding(TEL,'kms',{...ro,label:'hız km/s',format:v=>v.toFixed(1)});
  pT.addBinding(TEL,'kms',{...ro,label:'',view:'graph',min:0,max:320});
  pT.addBinding(TEL,'vites',{...ro,label:'vites'});
@@ -103,6 +111,11 @@ function kur(Pane){
  pT.addBinding(TEL,'yanalG',{...ro,label:'',view:'graph',min:-3,max:3});
  pT.addBinding(TEL,'boyunaG',{...ro,label:'boyuna g',format:v=>v.toFixed(2)});
  pT.addBinding(TEL,'kaymaAcisi',{...ro,label:'kayma açısı °',format:v=>v.toFixed(1)});
+ pT.addBinding(TEL,'kaymaOn',{...ro,label:'ön lastik kayma °',format:v=>v.toFixed(1)});
+ pT.addBinding(TEL,'kaymaArka',{...ro,label:'arka lastik kayma °',format:v=>v.toFixed(1)});
+ pT.addBinding(TEL,'kaymaArka',{...ro,label:'',view:'graph',min:-40,max:40});
+ pT.addBinding(TEL,'patinaj',{...ro,label:'patinaj / kilit'});
+ pT.addBinding(TEL,'onYuk',{...ro,label:'ön aks yükü',format:v=>(v*100).toFixed(0)+'%'});
  pT.addBinding(TEL,'gaz',{...ro,label:'gaz',format:v=>v.toFixed(2)});
  pT.addBinding(TEL,'fren',{...ro,label:'fren',format:v=>v.toFixed(2)});
  pT.addBinding(TEL,'galeriSifirYuz',{...ro,label:'galeri 0–100 sn',format:v=>v.toFixed(2)});
@@ -111,7 +124,7 @@ function kur(Pane){
  pK.addButton({title:'Dışa aktar (indir + panoya kopyala)'}).on('click',disaAktar);
  pK.addButton({title:'İçe aktar (JSON yapıştır)'}).on('click',()=>iceAktar());
  pK.addButton({title:'Resmî değerlere dön'}).on('click',sifirla);
- Object.assign(D,{pane,kap,sayfa:pA});kilitUygula();}
+ Object.assign(D,{pane,kap,sayfa:[pA,pY]});kilitUygula();}
 
 async function ac(){
  if(D.acik)return;D.acik=true;

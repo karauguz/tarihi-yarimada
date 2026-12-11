@@ -1,6 +1,7 @@
 // Sürüş ayar paneli (surus-panel.js): yalnız ?surus=panel ile etkin, F8 açar, Tweakpane CDN'den yüklenir.
 // Denenenler: panel kurulur; ayar değişince "yerel ayar" işareti çıkar ve sürüşe işler; içe aktarma geçersiz değeri reddeder;
 // çevrimiçi yarışta ayarlar resmî değerlere döner ve panel kilitlenir; panelde yazılan tuş oyuna gitmez; bayraksız oyunda panel yoktur.
+// ?surus=yeni: oyuncunun arabası yeni modelle sürülür, F9 eskiye geçer, çevrimiçi yarışta eski model.
 const { test, expect } = require('@playwright/test');
 
 test.describe.configure({ mode: 'serial' });
@@ -23,13 +24,13 @@ test.afterAll(async () => { await page.close(); });
 test.beforeEach(() => { hatalar = []; });
 test.afterEach(() => { expect(hatalar, 'sayfada JavaScript hatası olmamalı').toEqual([]); });
 
-test('F8 paneli açar: Tweakpane yüklenir, üç sekme kurulur', async () => {
+test('F8 paneli açar: Tweakpane yüklenir, dört sekme kurulur', async () => {
   expect(await page.evaluate(() => SURUS_PANEL.etkin)).toBe(true);
   await page.keyboard.press('F8');
   await page.waitForFunction(() => SURUS_PANEL.durum.durum !== 'yukleniyor' && SURUS_PANEL.durum.durum !== 'kapali', null, { timeout: 60000 });
   expect(await page.evaluate(() => SURUS_PANEL.durum.hata)).toBe(null);
   await expect(page.locator('#surusPanel')).toBeVisible();
-  await expect(page.locator('#surusPanel .tp-tbiv_b')).toHaveCount(3);
+  await expect(page.locator('#surusPanel .tp-tbiv_b')).toHaveCount(4);
   await page.keyboard.press('F8');
   await expect(page.locator('#surusPanel')).toBeHidden();
   await page.keyboard.press('F8');
@@ -64,7 +65,7 @@ test('panelde yazılan tuş oyuna gitmez', async () => {
 test('çevrimiçi yarışta ayarlar resmî değerlere döner, panel kilitlenir', async () => {
   await page.evaluate(() => { surusUygula({ ivme: 2.6 }); window.YARIS = window.YARIS || { Y: {} }; YARIS.Y.yaris = { id: 1, oyuncular: [] }; });
   await page.waitForFunction(() => SURUS_PANEL.durum.kilit === true, null, { timeout: 10000 });
-  const r = await page.evaluate(() => ({ fark: surusFark().length, ivme: SURUS.ivme, ice: SURUS_PANEL.iceAktar('{"ivme":3}'), kapali: SURUS_PANEL.durum.sayfa.children.every(b => b.disabled) }));
+  const r = await page.evaluate(() => ({ fark: surusFark().length, ivme: SURUS.ivme, ice: SURUS_PANEL.iceAktar('{"ivme":3}'), kapali: SURUS_PANEL.durum.sayfa.every(p => p.children.every(b => b.disabled)) }));
   expect(r).toEqual({ fark: 0, ivme: 1.8, ice: null, kapali: true });
   await page.evaluate(() => { YARIS.Y.yaris = null; });
   await page.waitForFunction(() => SURUS_PANEL.durum.kilit === false, null, { timeout: 10000 });
@@ -77,5 +78,31 @@ test('bayraksız oyunda panel yoktur', async ({ browser }) => {
   await p.keyboard.press('F8');
   expect(await p.evaluate(() => SURUS_PANEL.etkin)).toBe(false);
   await expect(p.locator('#surusPanel')).toHaveCount(0);
+  await p.close();
+});
+
+test('?surus=yeni: oyuncunun arabası yeni modelle sürülür, F9 eskiye geçer, çevrimiçi yarışta eski model', async ({ browser }) => {
+  const p = await browser.newPage();
+  const hata = [];
+  p.on('pageerror', e => hata.push(e.message));
+  await p.goto('/?surus=yeni');
+  await p.waitForFunction(() => typeof MODE !== 'undefined' && MODE === 'title', null, { timeout: 240000 });
+  await p.evaluate(() => { Storage.prototype.setItem = function () {}; startGame(); if (window.FARE) FARE.kilit = () => true; });
+  await p.waitForFunction(() => MODE === 'world', null, { timeout: 240000 });
+  await p.evaluate(() => { window.requestAnimationFrame = () => 0; });
+  const adim = () => p.evaluate(() => { const c = player.car; carPhys(c, 1 / 60, 1, 0, false); return { model: c.model, etiket: SURUS_SECIM.etiket.textContent }; });
+  await p.evaluate(() => { const c = mkCar(player.x, player.y, 0, 'egea'); cars.push(c); player.car = c; player.hidden = true; });
+  const yeni = await adim();
+  await p.keyboard.press('F9');
+  const eski = await adim();
+  await p.keyboard.press('F9');
+  await p.evaluate(() => { window.YARIS = window.YARIS || { Y: {} }; YARIS.Y.yaris = { id: 1, oyuncular: [] }; });
+  await p.waitForTimeout(700);
+  const yaris = await adim();
+  await p.evaluate(() => { YARIS.Y.yaris = null; });
+  expect({ yeni, eski: eski.model, yaris }).toEqual({
+    yeni: { model: 'yeni', etiket: 'YENİ SÜRÜŞ · F9' }, eski: 'eski', yaris: { model: 'eski', etiket: 'ESKİ SÜRÜŞ (yarış) · F9' },
+  });
+  expect(hata).toEqual([]);
   await p.close();
 });

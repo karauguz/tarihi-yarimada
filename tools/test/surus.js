@@ -103,8 +103,65 @@ for (const [fps, t] of Object.entries(taban.kareHizi.fps)) {
   dogru(JSON.stringify(O.olc(kit).araclar) === JSON.stringify(simdi.araclar), 'resmî değerlere dönünce ölçüm aynı çıkmalı');
 }
 
+// yeni model (?surus=yeni, sürüş planı 3. adım): taban yok (ayarlanıyor), davranış sınırları denetlenir.
+let yeniOzet = '';
+{
+  const Y = O.olcYeni(kit), K = kit.SURUS.katalog, D = 180 / Math.PI;
+  dogru(!kit.SURUS_SECIM.yeni, 'olcYeni ölçümden sonra eski modele dönmeli');
+  for (const [mk, o] of Object.entries(Y.araclar)) {
+    const m = kit.MODELS[mk], buyuk = m.body === 'bus' || m.body === 'minibus';
+    for (const [k, v] of Object.entries(o)) if (k !== 'ad') dogru(v === null ? (k === 'sifirYuz' && m.vmax < 100 / 3.6) : Number.isFinite(v), `yeni model ${mk}.${k} sonlu değil: ${v}`);
+    dogru(o.donus50YanalG > 0.7 && o.donus50YanalG < 2.3, `yeni model ${mk}: 50 km/s tam direksiyonda yanal ivme 0,7–2,3 g olmalı (${o.donus50YanalG})`);
+    dogru(buyuk || o.elFreniAci >= 85, `yeni model ${mk}: el freni ve direksiyonla en az 85° dönmeli (${o.elFreniAci}°)`);
+    dogru(o.frenMesafesi > 20 && o.frenMesafesi < 45, `yeni model ${mk}: fren mesafesi 20–45 m olmalı (${o.frenMesafesi})`);
+  }
+  const fp = Object.values(Y.kareHizi.fps).map(f => f.senaryo);
+  for (const s of fp.slice(1)) for (const k of ['x', 'y', 'aci', 'hiz']) dogru(Math.abs(s[k] - fp[0][k]) <= 1e-3, `yeni model sabit adım: senaryo sonu ${k} kare hızına bağlı (${fp[0][k]} / ${s[k]})`);
+  // araç kimliği: Şahinci Egeya'dan yavaş kalkar ve geç durur, Ferrara virajda daha çok tutar
+  const A = Y.araclar;
+  dogru(A.dogan.sifirYuz > A.egea.sifirYuz + 2 && A.dogan.frenMesafesi > A.egea.frenMesafesi, 'yeni model: Şahinci Egeya\'dan yavaş kalkmalı ve geç durmalı');
+  kit.SURUS_SECIM.yeni = true;
+  const yap = (mk, vx = 0) => { const m = kit.MODELS[mk]; const c = { x: 0, y: 0, a: 0, vx, vy: 0, L: m.L, Wd: m.W, type: m.type || 'car', mk, m, hp: 100, steer: 0, thr: 0, wreck: false }; kit.ortam.player.car = c; return c; };
+  try {
+    // yalnız oyuncunun arabası ve motosiklet değilse
+    const o = yap('egea', 10), polis = { ...yap('police', 10) }; kit.ortam.player.car = o;
+    kit.carPhys(polis, 1 / 60, 1, 0, false); kit.carPhys(o, 1 / 60, 1, 0, false);
+    dogru(o.model === 'yeni' && polis.model === 'eski', 'yeni model yalnız oyuncunun arabasında olmalı (polis eski modelde)');
+    const mt = yap('spor', 10); kit.carPhys(mt, 1 / 60, 1, 0, false);
+    dogru(mt.model === 'eski', 'motosiklet eski modelde kalmalı');
+    // savrulmaz: 50 ve 80 km/s'ten gazsız ya da yarım gazla 3 sn tam direksiyon; arka kayabilir ama araç dönüp gitmez
+    // (arka lastik kayması 35°'nin altında kalır). Ayrıca araç virajda döner: 1 sn'de burun en az 35° (otobüs ve dolmuş 20°).
+    const donus1 = {};
+    for (const mk of Object.keys(A)) for (const [kms, gaz] of [[50, 0], [50, 0.5], [80, 0], [80, 0.5]]) {
+      const c = yap(mk, kms / 3.6); let enCok = 0, a1 = 0;
+      for (let i = 1; i <= 180; i++) { kit.carPhys(c, 1 / 60, gaz, 1, false); enCok = Math.max(enCok, Math.abs(c.kayma.arka) * D); if (i === 60) a1 = Math.abs(c.fs.a) * D; }
+      dogru(enCok < 35, `yeni model ${mk}: ${kms} km/s'te tam direksiyonla (gaz ${gaz}) savrulmamalı (arka kayma en çok ${enCok.toFixed(1)}°)`);
+      const enAz = ['bus', 'minibus'].includes(kit.MODELS[mk].body) ? 20 : 35;
+      dogru(a1 > enAz, `yeni model ${mk}: ${kms} km/s'te tam direksiyonla 1 sn'de en az ${enAz}° dönmeli (${a1.toFixed(0)}°)`);
+      if (kms === 80 && gaz === 0) donus1[mk] = a1;
+    }
+    dogru(donus1.ferro > donus1.egea + 5, `yeni model: Ferrara 80 km/s'te Egeya'dan çevik dönmeli (${donus1.ferro.toFixed(0)}° / ${donus1.egea.toFixed(0)}°)`);
+    // park hızı: 2 m/s'te tam direksiyonla dar döner (kinematik), kaymaz
+    { const c = yap('egea', 2); for (let t = 0; t < 2; t += 1 / 60) { kit.carPhys(c, 1 / 60, 0, 1, false); const s = Math.hypot(c.vx, c.vy) || 1; c.vx *= 2 / s; c.vy *= 2 / s; }
+      const R = 2 / Math.abs(c.yr); dogru(R > 2 && R < 6, `yeni model: park hızında dönüş yarıçapı 2–6 m olmalı (${R.toFixed(2)})`); }
+    // araç durumu: yeni alanlar dolu, geri vites çalışır
+    { const c = yap('dogan'); for (let i = 0; i < 180; i++) kit.carPhys(c, 1 / 60, 1, 0.5, false);
+      const d = kit.aracDurum(c);
+      dogru(d.model === 'yeni' && [d.kaymaOn, d.kaymaArka, d.onYuk, d.yanalG].every(Number.isFinite) && d.onYuk > 0.3 && d.onYuk < 0.7, 'yeni model aracDurum: model, kayma ve yük alanları dolu olmalı');
+      for (let i = 0; i < 20 * 60 && kit.aracDurum(c).vites !== -1; i++) kit.carPhys(c, 1 / 60, -1, 0, false);
+      for (let i = 0; i < 60; i++) kit.carPhys(c, 1 / 60, -1, 0, false);
+      dogru(kit.aracDurum(c).vites === -1 && c.fw < -0.5, 'yeni model: frene basılı tutunca durup geri gitmeli'); }
+    // yardımlar sıfıra çekilebilir (kapalı), aralık dışı reddedilir
+    const r = kit.surusUygula({ yeni: { yardim: { karsiDireksiyon: 0, abs: 2 } }, katalog: { arac: { egea: { cekisOn: 0 } } } });
+    dogru(r.uygulanan.sort().join() === 'katalog.arac.egea.cekisOn,yeni.yardim.karsiDireksiyon' && r.reddedilen.map(x => x.yol).join() === 'yeni.yardim.abs',
+      'yeni model ayarları: yardım ve çekiş payı sıfır olabilmeli, aralık dışı reddedilmeli: ' + JSON.stringify(r));
+    kit.surusSifirla();
+  } finally { kit.SURUS_SECIM.yeni = false; }
+  yeniOzet = ` Yeni model: ${Object.keys(A).length} araç sınırlar içinde (Egeya 0–100 ${A.egea.sifirYuz} sn, 50'de ${A.egea.donus50YanalG} g).`;
+}
+
 if (hata) {
   console.error(`\nSürüş testi: ${hata} hata. Değişiklik bilerek yapıldıysa: node tools/surus/olcum.js --yaz`);
   process.exit(1);
 }
-console.log(`Sürüş testi: ${Object.keys(simdi.araclar).length} araç tabanla aynı, fizik kare hızından bağımsız, araç durumu tutarlı, SURUS ayarları ve panel yardımcıları geçerli.`);
+console.log(`Sürüş testi: ${Object.keys(simdi.araclar).length} araç tabanla aynı, fizik kare hızından bağımsız, araç durumu tutarlı, SURUS ayarları ve panel yardımcıları geçerli.` + yeniOzet);

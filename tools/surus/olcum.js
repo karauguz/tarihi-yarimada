@@ -39,7 +39,7 @@ function yukle() {
   };
   vm.createContext(ortam);
   const kit = vm.runInContext(fizik + '\n' + modeller +   // surus.js başta: 'use strict' oyundaki gibi geçerli
-    '\n;({carPhys, sifirYuz, aracDurum, surusFark, surusUygula, surusSifirla, MODELS, SURUS: typeof SURUS === "undefined" ? null : SURUS})', ortam, { filename: 'surus.js' });
+    '\n;({carPhys, sifirYuz, aracDurum, SURUS_SECIM, surusFark, surusUygula, surusSifirla, MODELS, SURUS: typeof SURUS === "undefined" ? null : SURUS})', ortam, { filename: 'surus.js' });
   ortam.moveCar = (c, dt) => { c.x += c.vx * dt; c.y += c.vy * dt; };  // engelsiz (surus.js'teki çarpışmalı sürümün yerine)
   kit.ortam = ortam;
   return kit;
@@ -142,6 +142,28 @@ function kareHizi(kit, mk = 'egea') {
   return { arac: mk, fps: sonuc };
 }
 
+// Yeni model (?surus=yeni) ölçümü: aynı ölçütler ve bir his ölçütü. Gazla kayma: 40 km/s'te tam direksiyon ve tam gaz, 2 sn
+// içinde arka lastiğin en büyük kayma açısı (arkadan itişli araçta büyük). Motosikletler eski modelde kalır, ölçülmez.
+function gazlaKayma(kit, mk, dt) {
+  const c = arac(kit, mk); c.vx = 40 * KMS;
+  let enBuyuk = 0;
+  for (let t = 0; t < 2; t += dt) { kit.carPhys(c, dt, 1, 1, false); enBuyuk = Math.max(enBuyuk, Math.abs(c.kayma ? c.kayma.arka : 0)); }
+  return enBuyuk * 180 / Math.PI;
+}
+function olcYeni(kit = yukle()) {
+  kit.SURUS_SECIM.yeni = true;
+  try {
+    const araclar = {};
+    for (const [mk, m] of Object.entries(kit.MODELS)) {
+      if (m.type === 'moto') continue;
+      const o = aracOlc(kit, mk);
+      o.gazlaKayma = yuvarla(gazlaKayma(kit, mk, DT), 1);
+      araclar[mk] = o;
+    }
+    return { model: 'yeni', dt: +DT.toFixed(6), hz: kit.SURUS.adim.hz, araclar, kareHizi: kareHizi(kit) };
+  } finally { kit.SURUS_SECIM.yeni = false; }
+}
+
 function olc(kit = yukle()) {
   const araclar = {};
   for (const mk of Object.keys(kit.MODELS)) araclar[mk] = aracOlc(kit, mk);
@@ -164,7 +186,12 @@ function kareTablo(k) {
     ...Object.entries(k.fps).map(([f, v]) => `| ${f} | ${s(v.senaryo.x)}; ${s(v.senaryo.y)} | ${s(v.senaryo.aci)} | ${s(v.senaryo.hiz)} | ${s(v.sifirYuz)} | ${s(v.frenMesafesi)} | ${s(v.donus50Yaricap)} | ${s(v.elFreniAci)} |`)].join('\n');
 }
 
-if (require.main === module) {
+if (require.main === module && process.argv.includes('--yeni')) {
+  const o = olcYeni();
+  SUTUN.push(['gazlaKayma', 'Gazla kayma 40 (°)']);
+  console.log(tablo(o));
+  console.log('\nKare hızına bağlılık (' + o.kareHizi.arac + '):\n' + kareTablo(o.kareHizi));
+} else if (require.main === module) {
   const o = olc();
   console.log(tablo(o));
   console.log('\nKare hızına bağlılık (' + o.kareHizi.arac + '):\n' + kareTablo(o.kareHizi));
@@ -192,4 +219,4 @@ if (require.main === module) {
   }
 }
 
-module.exports = { yukle, olc, aracOlc, kareHizi, TABAN };
+module.exports = { yukle, olc, olcYeni, aracOlc, kareHizi, TABAN };
