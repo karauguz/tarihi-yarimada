@@ -232,6 +232,12 @@ Dokunmatik ekranlarda ekran düğmeleri otomatik çıkar. Silah varken **SİLAH*
 
 **Sokak donatısı** (`donati.js`): şehre kurallarla 11 bin donatı konur. Ana caddelerde çift kollu gri lamba, öteki yollarda ve yaya yollarında kıvrık kollu fenerli dökme lamba; yaya yollarında ve meydanlarda bank, çöp kutusu, meydan kenarında baba sırası, meydanlarda ve simge yapıların önünde simit arabası, camilerin önünde çini çeşme; ana caddede büfe ve otobüs durağı, mahalle sokaklarında çöp konteyneri. Cephelerde de klima, dükkân katında çizgili tente, düz çatıda uydu çanağı, eski semtlerde (Fatih, Fener, Balat) pastel ahşap cumba var. 15 low-poly model (toplam 1726 üçgen) `tools/blender/donati.py` ile Blender'da kurulur ve tek bir Higgsfield doku atlasını (`assets/donati.jpg`) paylaşır. Her model türü tek bir InstancedMesh'tir ve yalnız oyuncunun çevresi doldurulur (masaüstünde 150 m, mobilde 90 m; lambalar 240/150 m). Gece lamba camları yanar, etrafında hale, altında yerde ışık havuzu olur. Gerçek ışık kaynağı kullanılmaz. Büyük donatılar çarpışır.
 
+**İstanbul propları** (`semtler.js`): şehri İstanbul yapan 84 model (30.882 üçgen) Blender'da kuruldu ve ≈17.600 nesne olarak kurala göre yerleştirildi. Her sokakta görülenler: kedi, kedi evi, martı, sarı taksi durağı, dolmuş tabelası, İETT direği, biletmatik, yangın musluğu, PTT kutusu, tüp ve damacana yığını, cephede bayrak, pencerede sardunya, kapıda nazar boncuğu. Semte göre değişenler: çarşıda baharat, manav ve balık tezgâhı; Kapalıçarşı'da halı askısı ve mozaik lamba; eski mahallede evden eve çamaşır ipi ve kahvehane masası; meyhane sokağında bar masası ve ampul ipi; kıyıda oltacılar, rıhtım babası, sandal ve palmiye; cami çevresinde şadırvan, hazire ve musalla taşı. Anıtlar gerçek yerinde: Dikilitaş, Örme Dikilitaş, Yılanlı Sütun, Alman Çeşmesi, Çemberlitaş, III. Ahmet ve Tophane çeşmeleri, Beyazıt Kulesi, İstanbul Üniversitesi kapısı, Kıztaşı, Gotlar Sütunu, Dolmabahçe Saat Kulesi, Ahırkapı Feneri, Kadıköy Boğası, Beşiktaş Kartalı, Barbaros Anıtı; Eminönü'nde balık ekmek tekneleri, Ortaköy'de kumpirciler. Modeller tek bir Higgsfield atlasını (`assets/istanbul.jpg`) paylaşır, tabela yazıları tuvalde çizilir, her tür tek InstancedMesh'tir. Model listesi, yerleşim kuralları ve kaynaklar: `docs/istanbul-proplari.md`.
+
+![Sultanahmet Meydanı](docs/istanbul-sultanahmet.jpg)
+
+**Cephe derinliği** (`index.html` → `cepheMalzeme`): bina cepheleri düz bir doku olmaktan çıktı. Shader pencereyi duvarın 24 cm içine iter (parallax occlusion, 8 adım), söveler ortaya çıkar ve cama gölge düşürür; camın ardında her pencere bir odadır (interior mapping: tavan, taban, duvarlar, perde, gece ışığı). Ek doku ve üçgen yoktur; 150 m'den uzakta etki söner. Yalnız WebGL2'de ve YÜKSEK kalitede açıktır (`kalite.js` → `derin`).
+
 **Zemin malzemeleri** (`zemin.js`): zemin döşemesinin tuvali (metre başına 4 piksel) renk haritası olarak kalır; üstüne altı gerçek malzeme dokusu bindirilir: asfalt, kilit taşı kaldırım, Arnavut kaldırımı, çim, meydan taşı ve beton. Her döşeme için metre başına 2 piksellik iki ağırlık haritası hangi noktada hangi malzemenin olduğunu söyler. Shader dokuyu dünya koordinatıyla tekrarlar, ışık-gölgesini ve kısmen kendi rengini katar; uzakta doku söner (masaüstünde 150 m, mobilde 75 m). Dokular Higgsfield'da (GPT Image 2.6) üretilip `tools/zemin/dikissiz.ps1` ile dikişsiz hale getirildi ve 512 piksele indirildi (`assets/zemin/`).
 
 **Yol boyası** (`yolcizgi.js`): kenar çizgisi, kesik orta çizgi, yaya geçidi ve dur çizgisi artık zemin tuvaline çizilmiyor. Tuval metre başına 4 piksel olduğu için 24 cm'lik çizgi tek piksele düşüyor, yakından bulanık ve çift görünüyordu. Bunun yerine her zemin döşemesine, zeminin 3,5 cm üstünde ince şeritlerden tek bir mesh eklenir (döşeme başına tek çizim çağrısı). Şeritler Higgsfield'da (GPT Image 2.6, 2 kare, 14 kredi) üretilen yol boyası fotoğraflarıyla kaplanır: biri hafif aşınmış çizgi, biri tekerlek izli zebra boyası. `tools/zemin/cizgi.ps1` asfaltı saydam yapar, çizgiyi uzunlamasına dikişsiz hale getirir ve ikisini `assets/zemin/cizgi.png` atlasına (1024×256) dizer. Kenar çizgisi kavşakta öteki yolun asfaltı içinde kesilir; orta çizgi 3 m çizgi, 4 m boşluk. Bir kavşağa iki yol parçasından yaklaşınca üst üste düşen ikinci zebra atlanır. 2D haritada çizgiler yine tuvalden çizilir (`LAYERS` içinde `boya3` işaretli katmanlar). Yollar, değdikleri ilk döşeme kurulurken işlenir; döşeme başına hazırlık en çok ~16 ms.
@@ -299,6 +305,8 @@ Dokunmatik ekranlarda ekran düğmeleri otomatik çıkar. Silah varken **SİLAH*
 | `assets/ui/` | Arayüz görselleri: logo, kapak, yükleme sahneleri, simgeler (Higgsfield · GPT Image 2.6, Nano Banana 2.1) |
 | `donati.js` | Sokak donatısı ve cephe ayrıntıları: kuralla yerleşim, tür başına tek InstancedMesh, oyuncu çevresinde doldurma, gece ışık halesi |
 | `assets/donati.json`, `assets/donati.jpg` | Donatı modelleri (`tools/blender/donati.py` ile Blender'da) ve ortak doku atlası (Higgsfield · GPT Image 2.6) |
+| `semtler.js` | İstanbul propları: semt karakteri bölgeleri, anıt tablosu, yerleşim kuralları (yol kenarı, yaya sokağı, meydan, cami, iskele, kıyı), tuvalde çizilen tabela dokusu (bkz. `docs/istanbul-proplari.md`) |
+| `assets/istanbul.json`, `assets/istanbul.jpg` | 84 İstanbul modeli (`tools/blender/istanbul.py` → `ist_sokak.py`, `ist_semt.py`, `ist_anit.py`, ortak kitaplık `ist_ortak.py`) ve ortak doku atlası (Higgsfield · GPT Image 2.6) |
 | `assets/binalar/` | Bina cephe atlası (15 tip, 16 karo) ve gece camları: Higgsfield → `tools/binalar/cephe_atlas.ps1` (bkz. `docs/binalar.md`) |
 | `assets/kadikoy/` | Kadıköy (Yeldeğirmeni) cephe atlası (10 tip + sağır duvar), gece camları ve 12 özgün mural: Higgsfield → `tools/kadikoy/` (bkz. `docs/kadikoy.md`); `kadikoy.js` ile Kadıköy binalarında |
 | `zemin.js` | Zemin malzemeleri: döşeme başına ağırlık haritası, dünya koordinatıyla tekrarlanan dokular (shader), uzakta sönme |
@@ -316,7 +324,7 @@ Dokunmatik ekranlarda ekran düğmeleri otomatik çıkar. Silah varken **SİLAH*
 | `data.js` | Harita verisi (`window.MAPDATA`) — `tools/build_map.py` ile üretilir |
 | `tools/build_map.py` | OSM ham verisini `data.js`'e çeviren betik |
 | `osm_raw/q_*.txt` | Ham veriyi indirmek için Overpass sorguları |
-| `tests/duman.spec.js`, `tests/yaris.spec.js`, `playwright.config.js` | Tarayıcıda duman ve yarış testi (bkz. Testler) |
+| `tests/duman.spec.js`, `tests/yaris.spec.js`, `tests/semtler.spec.js`, `playwright.config.js` | Tarayıcıda duman ve yarış testi (bkz. Testler) |
 | `tools/test/` | Testlerin statik sunucusu ve söz dizimi denetimi |
 | `.github/workflows/test.yml` | Testleri iki günde bir ve elle çalıştıran GitHub Actions iş akışı |
 
@@ -338,7 +346,7 @@ Blender 3.3+ ile arayüzsüz:
 blender -b -P tools/blender/levhalar.py -- assets/levhalar.json
 ```
 
-Sokak donatısı için aynı yol: `blender -b -P tools/blender/donati.py -- assets/donati.json`; ağaçlar için `blender -b -P tools/blender/agaclar.py -- assets/agaclar.json`.
+Sokak donatısı için aynı yol: `blender -b -P tools/blender/donati.py -- assets/donati.json`; ağaçlar için `blender -b -P tools/blender/agaclar.py -- assets/agaclar.json`; İstanbul propları için `blender -b -P tools/blender/istanbul.py -- assets/istanbul.json` (önizleme sayfası: `tools/blender/ist_onizle.py`).
 
 Yeni levha türü eklemenin adımları `.claude/skills/levha-blender/SKILL.md` içinde.
 
@@ -399,6 +407,7 @@ Geliştirme kuralları (testler, fazlar, veri güvenliği) `docs/gelistirme-kura
 - **Koruma testi** (`tests/koruma.spec.js`): Levent, Maslak ve Kadıköy döşemelerinin kurulduğunu, gökdelenlerin 42 m'de kesilmediğini, vapurların ilerlediğini dener. `GEÇİCİ` işaretli balık satışı testi bugünkü istemci ekonomisini korur; Faz 2'de sunucu otoriteli ekonomi testiyle değiştirilecek.
 - **Performans ölçümü** (`tools/olcum/olcum.js`, `npm run olcum`): test değil, ölçüm. Üç kalite profilinde beş konumda açılış süresi, JS belleği, çizim çağrısı, üçgen ve kare süresini ölçer. Salt okunurdur: depolama yazmaları ve Supabase istekleri tarayıcıda engellenip sayılır. `--gpu` ile gerçek ekran kartıyla ölçer.
 - **Not testi** (`tests/notlar.spec.js`): oyunu `?notlar=deneme` ile açar. Notların şehirde kâğıt olarak durduğunu, yanına gelince kartın açıldığını, not yazıp yapıştırmayı, kısa metnin reddini, metnin HTML olarak yorumlanmadığını, iki basışla silmeyi ve gizlemeyi dener.
+- **Prop testi** (`tests/semtler.spec.js`): İstanbul modellerinin (`assets/istanbul.json`) yüklendiğini, kuralla şehre yerleştiğini (yol kenarı, sokak ipi, çarşı, cami, kıyı), anıtların OSM konumunda durduğunu, kaidelerine çarpıldığını, altlarındaki eski kayıtların gizlendiğini ve Sultanahmet'e gidilince çevrenin dolup çizildiğini dener.
 
 Yerelde çalıştırmak için (Node 22 gerekir):
 

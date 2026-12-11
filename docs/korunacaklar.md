@@ -23,6 +23,8 @@ Testler `tests/` altında. `GEÇİCİ` işaretli testler belirtilen fazda başka
 | İstiklal, nostaljik tramvay, Taksim | Otomatik | duman: "İstiklal: …" |
 | Galata Köprüsü | Otomatik | duman: "Galata Köprüsü: …" |
 | Şükrü Saraçoğlu Stadı | Otomatik | duman: "Şükrü Saraçoğlu: …" |
+| İstanbul propları: 84 model, semt kurallarıyla yerleşim, gerçek yerindeki anıtlar (`docs/istanbul-proplari.md`) | Otomatik | semtler: üç test (yükleme ve yerleşim, anıt konumları ve çarpışma, Sultanahmet'te çizim) |
+| Cephe derinliği (pencere girintisi, cam ardında oda; yalnız YÜKSEK kalite) | Elle | menü → GÖRÜNTÜ: YÜKSEK; bir binaya yandan bak: pencere duvardan içeride görünmeli. ORTA'ya alınca düz dokuya dönmeli. |
 | Viyadükler ve üst geçitler (Mecidiyeköy) | Elle | Mecidiyeköy Viyadüğü'ne arabayla çık, üstünden geç ve in; araç düşmemeli. Otomatik test henüz yok. |
 | Gece ışık parlaması (bloom) | Otomatik | duman: "gece ışık parlaması …" |
 | Kalite profilleri ve dinamik çözünürlük | Elle + ölçüm | menü → GÖRÜNTÜ: DÜŞÜK / ORTA / YÜKSEK; `tools/olcum/olcum.js` profilleri ayrı ayrı açar |

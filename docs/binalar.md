@@ -68,6 +68,11 @@ Haritadaki dağılım: yap-satçı apartman %30, erker %9, ahşap ev %8, modern 
   - Duvar rengi yalnız açık piksellere tam biner, cam koyu kalır.
   - Gece her pencerenin ışığı (aralık, kat, tohum) kurasıyla yanar; yaklaşık %60'ı yanık.
   - Hücre numarası ve tohum yuvarlanır. Sabit köşe değeri ara değerlemede 3,9999 olabilir; yuvarlanmazsa eğik bakışta komşu hücre kumlanır.
+- **Derinlik** (`CEPHE_DERIN`, yalnız WebGL2, `kalite.js` → `derin`: YÜKSEK'te açık):
+  - Gece atlası aynı zamanda cam maskesidir. Bulanık (yüksek mip) maske yükseklik haritası sayılır; bakış ışını duvarın içine 8 adım yürür (parallax occlusion). Pencere duvardan 24 cm içeride görünür, söveler ortaya çıkar.
+  - Güneş yönündeki söve camın üstüne gölge düşürür.
+  - Camın ardında her pencere aralığı × kat bir odadır (interior mapping): ışın oda kutusunun tavanı, tabanı, yan ve arka duvarıyla kesiştirilir. Oda rengi, perde ve gece ışığı bina tohumundan kurayla gelir.
+  - Ek doku ve üçgen yoktur. 150 m'den uzakta etki söner ve döngü çalışmaz.
 - **Sokak donatısı:** `donati.js` klimaları pencere aralarına, cumbayı bir pencere sütununa aynı kuralla koyar. Cumba yalnız cumbalı tiplerde çıkar. Klima sıklığı tipe göredir; tarihî tiplerde azdır.
 
 ## Kaynaklar
