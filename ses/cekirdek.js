@@ -97,6 +97,7 @@
     // Bağlam açıldığında çağrılır (hemen, açıksa). Uyarlayıcı eski AC adını böyle kurar.
     hazir(f) { hazirlar.push(f); if (ctx) f(ctx); },
     ayar: () => JSON.parse(JSON.stringify(ayar)),
+    secenek: k => ayar[k],   // kopyalamadan tek seçenek (her karede okunanlar için)
     // Ayarı kısmen değiştirir: { seviye: { muzik: 0.5 } } yalnız müziği değiştirir.
     ayarla(yeni) {
       const m = SES.ayar();

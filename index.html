@@ -196,6 +196,8 @@ body.touch #ytchase{bottom:auto;top:150px;left:12px;width:204px}body.touch .yt-f
 <script src="ses/hesap.js" charset="utf-8"></script>
 <script src="ses/cekirdek.js" charset="utf-8"></script>
 <script src="ses/baglanti.js" charset="utf-8"></script>
+<script src="ses/motor-tarifleri.js" charset="utf-8"></script>
+<script src="ses/arac.js" charset="utf-8"></script>
 <script>
 'use strict';
 // =============================================================== temel
@@ -3078,7 +3080,7 @@ function engineSound2(){const a=AC;if(!a)return;const t=a.currentTime,c=player.c
  const E=ENG2;
  // korna
  const hOn=MODE==='world'&&(t<HORN.stop||keys.KeyQ&&HORN.held);E.hg.gain.setTargetAtTime(hOn?0.11:0,t,hOn?0.008:0.03);
- if(!c||c.wreck||MODE!=='world'||!player.hidden){E.out.gain.setTargetAtTime(0,t,0.1);E.sg.gain.setTargetAtTime(0,t,0.05);return;}
+ if(!c||c.wreck||MODE!=='world'||!player.hidden){E.out.gain.setTargetAtTime(0,t,0.1);E.sg.gain.setTargetAtTime(0,t,0.05);SES.arac.guncelle({acik:false});return;}
  const m=c.m,moto=m.type==='moto',sup=m.body==='super'||m.body==='coupe',bus=m.body==='bus'||m.body==='minibus';
  const fw=Math.abs(c.vx*Math.cos(c.a)+c.vy*Math.sin(c.a)),gears=sup?7:bus?4:moto?6:5,top=m.vmax*0.97;
  // vites oranları: alt vitesler kısa
@@ -3091,7 +3093,10 @@ function engineSound2(){const a=AC;if(!a)return;const t=a.currentTime,c=player.c
  E.o1.frequency.setTargetAtTime(f*wob,t,0.03);E.o2.frequency.setTargetAtTime(f*1.006*wob,t,0.03);E.o3.frequency.setTargetAtTime(f*2.01,t,0.03);E.o4.frequency.setTargetAtTime(f*0.5,t,0.03);
  E.lp.frequency.setTargetAtTime(220+r*(sup?2600:1500)+c.thr*700,t,0.05);
  E.bp.frequency.setTargetAtTime(f*4,t,0.05);E.ng.gain.setTargetAtTime((bus?0.05:0.02)+c.thr*0.05*r,t,0.06);
- E.out.gain.setTargetAtTime((0.05+r*0.06+c.thr*0.04)*(moto?0.9:1),t,0.08);
+ // fiziksel motor modeli (ses/arac.js) hazırsa motoru o çalar, sentezin motor kısmı susar; lastik ve korna sentezde kalır.
+ // Vites ve devir şimdilik yukarıdaki geçici hesaptan gelir (sürüş fiziği vites/devir üretince oradan okunacak).
+ const modelde=SES.arac.guncelle({acik:true,mk:c.mk,m,oran:(r-0.08)/0.92,hizOrani:fw/top,gaz:c.shiftT>0?0:c.thr});
+ E.out.gain.setTargetAtTime(modelde?0:(0.05+r*0.06+c.thr*0.04)*(moto?0.9:1),t,0.08);
  // lastik
  const sk=c.skid||0;E.sg.gain.setTargetAtTime(sk*0.09,t,0.05);E.sq.frequency.setTargetAtTime(1200+sk*900+Math.sin(t*13)*120,t,0.05);}
 function hornSound(){const a=audio();if(!a)return;const moto=player.car&&player.car.type==='moto',bus=player.car&&player.car.m.body==='bus';engineSound2();
