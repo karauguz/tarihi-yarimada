@@ -69,7 +69,15 @@ function hazirla(i,j){if(!PARCA){PARCA=new Map();YT=new Map();
  const L=YT.get(j*TW+i);if(!L)return;
  for(const id of L){if(ISLENDI.has(id))continue;ISLENDI.add(id);const r=ROADS[id],w=RW[r.c],P=mkPath(r.pts);if(P.len<2)continue;
   const d=(w-1.075)/2;serit(P,d,KENAR_G,id,false);serit(P,-d,KENAR_G,id,false);
-  if(r.o===0)serit(P,0,ORTA_G,id,true,[3,4]);}}
+  // şerit ayırıcı (kesik): şeritler kenar çizgileri arasına eşit bölünür, şerit ~3,2-3,4 m.
+  // Trafik çift yönlüde eksenden 1,9 m'de, tek yönlüde eksende gider (index.html EDGES lane): tek yönlüde şerit sayısı tektir,
+  // araç orta şeridin ortasında kalır, çizginin üstünde değil. 20 m'de 5, 12-14 m'de 3, 10 m'de 3 şerit; çift yönlüde yön başına.
+  const ic=w-1.075;
+  if(r.o===0){serit(P,0,ORTA_G,id,true,[3,4]);
+   const nl=Math.round(ic/2/3.2),lw=ic/2/nl;
+   for(let k=1;k<nl;k++){serit(P,k*lw,KENAR_G,id,true,[3,5]);serit(P,-k*lw,KENAR_G,id,true,[3,5]);}}
+  else{let nl=Math.round(ic/3.4);if(nl%2===0)nl--;const lw=ic/nl;
+   for(let k=1;k<nl;k++)serit(P,-ic/2+k*lw,KENAR_G,id,true,[3,5]);}}}
 // zebra ve dur çizgileri window.YOLBOYA'ya sonradan eklenir (levhalar.js, isiklar.js; ikisi de etkilenen zemin
 // döşemelerini yeniden kurdurur): her döşeme kurulurken yeni gelenler işlenir
 const ISLENEN={zebra:0,dur:0};
