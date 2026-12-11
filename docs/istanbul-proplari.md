@@ -98,7 +98,7 @@ blender -b -P tools/blender/ist_onizle.py -- assets/istanbul.json <çıktı klas
 
 ## Yerleşim (`semtler.js`)
 
-Yerleşim rastgele değil, kurala bağlıdır ve her oyuncuda aynıdır (konumdan türetilen kura). Şehir açılırken bir kez hesaplanır (≈0,2 sn), ≈15.900 nesne konur.
+Yerleşim rastgele değil, kurala bağlıdır ve her oyuncuda aynıdır (konumdan türetilen kura). Şehir açılırken bir kez hesaplanır (≈0,2 sn), ≈17.600 nesne konur.
 
 - **Semt karakteri:** 35 bölge (merkez, yarıçap) on iki özellikten birkaçını taşır: çarşı, turistik, eski mahalle, gece, modern, balık, Boğaz, kafe, baharat, halı, nargile, palmiye. Kurallar konumun özelliğine bakar.
 - **Anıtlar:** tablodaki koordinata konur, yönü komşu anıta ya da meydana çevrilir. O noktadaki eski OSM kaydı (mavi silindir, gri kutu) gizlenir, çarpışması silinir; çeşmeler eski kaydın kenarına hizalanır.
