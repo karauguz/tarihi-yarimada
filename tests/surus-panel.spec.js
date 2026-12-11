@@ -97,7 +97,8 @@ test('?surus=yeni: oyuncunun arabası yeni modelle sürülür, F9 eskiye geçer,
   const eski = await adim();
   await p.keyboard.press('F9');
   await p.evaluate(() => { window.YARIS = window.YARIS || { Y: {} }; YARIS.Y.yaris = { id: 1, oyuncular: [] }; });
-  await p.waitForTimeout(700);
+  // etiket 500 ms'lik zamanlayıcıyla yazılır: sabit beklemek yavaş makinede yetişmiyordu; yazılana dek bekle (yazılmazsa test kırılır)
+  await p.waitForFunction(() => /yarış/.test(SURUS_SECIM.etiket.textContent), null, { timeout: 15000 }).catch(() => {});
   const yaris = await adim();
   await p.evaluate(() => { YARIS.Y.yaris = null; });
   // lastik izi yeni modelde gerçek kaymadan: arka kayınca iz var, kayma yokken (hız yüksek olsa da) yok
@@ -122,6 +123,25 @@ test('?surus=yeni: oyuncunun arabası yeni modelle sürülür, F9 eskiye geçer,
     for (const o of [c, e]) cars.splice(cars.indexOf(o), 1); player.car = eski; return sonuc;
   });
   expect(hd).toEqual({ yeniHp: true, eskiHp: 100, anim: 'it', bindi: false, dogruldu: true });
+  // görünen hasar: iki sert önden çarpmada tampon ve kaput kopar (yere düşen iki enkaz, motor bölmesi görünür), ön cam çatlar ve
+  // kırıntı serpilir (üçüncü enkaz); tamirde hepsi yerine döner
+  await p.evaluate(() => ARAC.yukle('egea'));
+  await p.waitForFunction(() => !!ARAC.modeller.egea, null, { timeout: 60000 });
+  const parca = await p.evaluate(() => {
+    const c = mkCar(player.x + 8, player.y, 0, 'egea'); c.model = 'yeni';
+    hasarIsle(c, 14, c.L / 2, 0.3); hasarIsle(c, 14, c.L / 2, -0.3);
+    const D = ARAC.hasarDurum(c), o = carMesh(c); R3.scene.add(o); o.userData.yakin(true);
+    slopeSet(o, c.x, c.y, c.a, Math.max(1.4, c.L * 0.8), c.Wd / 2);   // sync3 gibi: grup aracın yerinde (enkaz oradan düşer)
+    const n0 = ARAC.enkazlar.length, I0 = ARAC.geo('egea').govde.index.count; ARAC.hasarGoster(o, c); const u = o.userData.lod;
+    const sonra = { bolme: !!u.parcaG && u.parcaG.children.length > 0, gizli: u.hasar.index.count < I0, enkaz: ARAC.enkazlar.length - n0, cam: o.userData.camK };
+    // enkaz yere düşer ve yatar (oyunun saatinden bağımsız: enkaz(T) kendi adımını T farkından alır)
+    let t = 1000; for (let i = 0; i < 240; i++) ARAC.enkaz(t += 1 / 60);
+    const e = ARAC.enkazlar.slice(n0).find(k => k.kok); const yerde = !!e && e.yat && Math.abs(e.kok.position.y - hAt(e.kok.position.x, e.kok.position.z)) < 0.8;
+    c.dents = []; ARAC.hasarGoster(o, c);
+    const tamir = { sarkan: !!u.parcaG, hasar: !!u.hasar, cam: o.userData.camK };
+    R3.scene.remove(o); return { durum: [D.p.onTampon, D.p.kaput >= 1, D.cam & 1], sonra, yerde, tamir };
+  });
+  expect(parca).toEqual({ durum: [2, true, 1], sonra: { bolme: true, gizli: true, enkaz: 3, cam: 1 }, yerde: true, tamir: { sarkan: false, hasar: false, cam: 0 } });
   expect({ yeni, eski: eski.model, yaris }).toEqual({
     yeni: { model: 'yeni', etiket: 'YENİ SÜRÜŞ · F9' }, eski: 'eski', yaris: { model: 'eski', etiket: 'ESKİ SÜRÜŞ (yarış) · F9' },
   });

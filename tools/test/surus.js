@@ -205,6 +205,7 @@ let yeniOzet = '';
       dogru(kit.aracDurum(c).vites === -1 && c.fw < -0.5, 'yeni model: frene basılı tutunca durup geri gitmeli'); }
     // devrilme: sedan ve süper arabalar virajda devrilmez; Doblu 80 km/s'te tam direksiyonla devrilir. Yan kayarken çarpma devirir.
     // Devrik araç sürülemez ve sürtünerek durur; yavaş devrilip yan yatan durunca kendi tekerine düşer, tavanındaki itilmeden düzelmez.
+    // (hedef: yuvarlanmanın oturacağı açı, π/2 yan, π tavan)
     for (const mk of ['egea', 'dogan', 'bemve', 'porsa', 'ferro', 'bugi']) { const c = yap(mk, 80 / 3.6); for (let i = 0; i < 180; i++) kit.carPhys(c, 1 / 60, 0, 1, false);
       dogru(!c.devrik, `devrilme: ${mk} 80 km/s'te tam direksiyonla devrilmemeli`); }
     { const c = yap('doblu', 80 / 3.6); let d = null; for (let i = 0; i < 180 && !d; i++) { kit.carPhys(c, 1 / 60, 0, 1, false); d = c.devrik; }
@@ -222,6 +223,20 @@ let yeniOzet = '';
       dogru(c.devrik && Math.hypot(c.vx, c.vy) < 0.01, 'devrilme: tavanındaki araç gazla gitmemeli, durmalı ve kendiliğinden düzelmemeli');
       kit.devrikDogrult(c); for (let i = 0; i < 120; i++) kit.carPhys(c, 1 / 60, 0, 0, false);
       dogru(!c.devrik, 'devrilme: itilen araç doğrulmalı'); }
+    // yuvarlanma: hız arttıkça araç daha çok yüz döner (yan → tavan → öbür yan → teker), tahmin edilen yüze oturur, tam turda tekerine düşer
+    { const sonlar = [];
+      for (const v of [9, 15, 22, 32]) { const c = yap('egea', v); kit.carPhys(c, 1 / 60, 0, 0, false); kit.devrilmeDenetle(c, v);
+        const tahmin = Math.round(c.devrik.hedef / (Math.PI / 2)); let enCok = 0, t = 0;
+        for (; t < 10 && c.devrik && !c.devrik.oturdu; t += 1 / 60) { kit.carPhys(c, 1 / 60, 0, 0, false); if (c.devrik) enCok = Math.max(enCok, c.devrik.aci); }
+        const son = c.devrik ? Math.round(c.devrik.aci / (Math.PI / 2)) : 4; sonlar.push(son);
+        dogru(son === tahmin, `yuvarlanma: ${v} m/s'te tahmin edilen yüze (${tahmin}) oturmalı, oturduğu ${son}`);
+        dogru(t > 0.3 && t < 6, `yuvarlanma: ${v} m/s'te yuvarlanma 0,3–6 sn sürmeli (${t.toFixed(1)} sn)`);
+        if (v === 32) dogru(!c.devrik && enCok > 1.5 * Math.PI, '32 m/s\'lik yan çarpmada araç tam tur atıp tekerine düşmeli'); }
+      dogru(sonlar.join() === '1,2,3,4', `yuvarlanma: 9/15/22/32 m/s → yan/tavan/öbür yan/teker olmalı (${sonlar.join()})`); }
+    { const c = yap('egea'); c.devrik = { aci: 0, yon: 1 };
+      const k = a => { c.devrik.aci = a; return kit.devrikKalkma(c); };
+      dogru(Math.abs(k(0)) < 1e-9 && Math.abs(k(Math.PI / 2) - c.Wd / 2) < 1e-9 && k(Math.PI) > 1.2 && k(Math.PI) < 1.7 && Math.abs(k(2 * Math.PI)) < 1e-9,
+        'devrik görünüm: tekerde 0, yanda iz/2, tavanda gövde boyu kadar kalkmalı'); c.devrik = null; }
     // yardımlar sıfıra çekilebilir (kapalı), aralık dışı reddedilir
     const r = kit.surusUygula({ yeni: { yardim: { karsiDireksiyon: 0, abs: 2 } }, katalog: { arac: { egea: { cekisOn: 0 } } } });
     dogru(r.uygulanan.sort().join() === 'katalog.arac.egea.cekisOn,yeni.yardim.karsiDireksiyon' && r.reddedilen.map(x => x.yol).join() === 'yeni.yardim.abs',

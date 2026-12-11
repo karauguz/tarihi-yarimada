@@ -736,7 +736,7 @@ function damage(c,amt,lx,ly){if(c.wreck||amt<=0)return;amt*=100/c.m.hp;if(c===pl
  return; // hasar kapalı: sadece sarsıntı ve ses
 
  if(c===player.car&&amt>4){shake=Math.min(1,amt/25);noise(0.18,Math.min(0.4,amt/60));}}
-// Yeni sürüş modelinin hasarı: can düşer, çarpılan yerde göçük. Can 45'in altında duman, 20'nin altında yangın, 0'da araç pert
+// Yeni sürüş modelinin hasarı: can düşer, çarpılan yerde göçük. Can 30'un altında duman, 12'nin altında koyu duman, 0'da araç pert ve alev alır
 // (sürülemez, 5 sn sonra patlar: updateParticles, explode). Eşiklerde bir kez uyarı. Tamirhane onarır.
 function hasarIsle(c,amt,lx,ly){if(amt<=0)return;const h0=c.hp;c.hp=Math.max(0,c.hp-amt);
  if(amt>1&&c.dents.length<14){c.dents.push([lx||0,ly||0,Math.min(1,amt/12)]);
@@ -966,8 +966,10 @@ function emit(x,y,z,type,n=1){for(let i=0;i<n;i++)parts_.push({x,y,z,vx:R(-0.6,0
 function updateParticles(dt){
  for(const c of cars){if(Math.abs(c.x-CX)>150||Math.abs(c.y-CY)>150)continue;const fx=Math.cos(c.a),fy=Math.sin(c.a),hx=c.x+fx*c.L*0.35,hy=c.y+fy*c.L*0.35;
   if(c.wreck){if(rnd()<dt*6)emit(c.x,c.y,1.5,'smokeD');continue;}
-  if(c.hp<45&&rnd()<dt*(c.hp<20?14:5))emit(hx,hy,1.2,c.hp<20?'smokeD':'smoke');
-  if(c.hp<20&&rnd()<dt*18)emit(hx+R(-0.4,0.4),hy+R(-0.4,0.4),1.2,'fire');
+  // yeni modelde duman geç başlar, alev yalnız pert olunca (SURUS.yeni.hasar); eski model eski eşiklerle
+  const Hy=c.model==='yeni'?SURUS.yeni.hasar:null,dE=Hy?Hy.duman:45,kE=Hy?Hy.koyuDuman:20,aE=Hy?0.001:20;
+  if(c.hp<dE&&rnd()<dt*(c.hp<kE?14:5))emit(hx,hy,1.2,c.hp<kE?'smokeD':'smoke');
+  if(c.hp<aE&&rnd()<dt*18)emit(hx+R(-0.4,0.4),hy+R(-0.4,0.4),1.2,'fire');
   if(c.hp<=0){c.burn+=dt;if(c.burn>(c.model==='yeni'?SURUS.yeni.hasar.yanma:5))explode(c);}}
  for(let i=parts_.length-1;i>=0;i--){const p=parts_[i];p.life+=dt;if(p.life>p.max){parts_.splice(i,1);continue;}p.x+=p.vx*dt;p.y+=p.vy*dt;p.z+=p.vz*dt;if(p.type==='boom'){p.vx*=0.94;p.vy*=0.94;p.vz-=6*dt;}}
  if(parts_.length>600)parts_.splice(0,parts_.length-600);}
@@ -2866,11 +2868,12 @@ function sync3(){const sc=R3.scene,used=S3.used,G=R3.G,pc=player.car,px=pc?pc.x:
    o.rotation.z=ud.pit+(c.dive||0);o.rotation.x=ud.rol-ud.yat;}
   if(ud.tick)ud.tick(c);
   for(const w of ud.wheels)w.rotation.y=-(c.steer||0)*0.45;ud.tail.emissiveIntensity=c.kirikStop?0:c.brk?1.4:(DARK>0.35?0.6:0.15);ud.head.emissiveIntensity=c.kirikFar?0:DARK>0.35?1.2:0.25;
-  if(c.dents.length&&window.ARAC&&ARAC.hasarGoster)ARAC.hasarGoster(o,c);   // görünen hasar: gövde göçükleri (araclar.js)
+  if(c.dents&&(c.dents.length||ud.lod&&ud.lod.gocuk)&&window.ARAC&&ARAC.hasarGoster)ARAC.hasarGoster(o,c);   // görünen hasar: göçük, kopan parça, kırık cam (araclar.js); göçükler silinince (tamir) gövde düzelir
   if(ud.lb){const on=((T*7)|0)%2;ud.lb[0].material.emissiveIntensity=c.siren&&on?2:0;ud.lb[1].material.emissiveIntensity=c.siren&&!on?2:0;}
   if(ud.door){ud.door.visible=c.door>0.01;ud.door.rotation.y=c.door*1.15;}
   if(ud.rider)ud.rider.visible=c===player.car;}
  for(const[c,o]of R3.dyn)if(!used.has(c)&&c!=='ferry'){if(!o.userData.keepObj){sc.remove(o);R3.dyn.delete(c);}}
+ if(window.ARAC&&ARAC.enkaz)ARAC.enkaz(T);   // kopan parçalar ve cam kırıntısı yere düşer (araclar.js)
  // insanlar (hep zeminde)
  KAT=0;const usedP=S3.usedP;usedP.clear();
  for(const p of peds){const pdx=Math.abs(p.x-px),pdy=Math.abs(p.y-py);if(pdx>150||pdy>150||((pdx>IR||pdy>IR)&&!p.quest&&!p.story))continue;let o=R3.peds.get(p);if(!o){o=pedMesh(p);sc.add(o);R3.peds.set(p,o);}usedP.add(p);
@@ -2889,10 +2892,9 @@ function sync3(){const sc=R3.scene,used=S3.used,G=R3.G,pc=player.car,px=pc?pc.x:
  KAT=player.kat|0;
  lekeler(!!KP&&!KP.insanGolge,!!KP&&!!KP.golgeDuragan);
  hook('sync3',sc);
- // devrik araç (surus.js devrilme): gövde, uzun ekseni çevresinde devrilme açısı kadar döner ve kenarının üstünde yükselir.
+ // devrik araç (surus.js devrilme): gövde, uzun ekseni çevresinde yuvarlanma açısı kadar döner, en alt köşesi yere değecek kadar kalkar.
  // Kancalardan sonra: süspansiyon ve diğer kancalar gövdeyi yazdıktan sonra uygulanır.
- for(const c of cars){if(!c.devrik)continue;const o=R3.dyn.get(c);if(!o)continue;const d=c.devrik,f=d.aci,H=1.45;
-  o.rotateX(d.yon*f);o.position.y+=c.Wd/2*Math.sin(Math.min(f,Math.PI/2))+(f>Math.PI/2?H*(1-Math.cos(f-Math.PI/2))-c.Wd/2*(1-Math.sin(f)):0);}
+ for(const c of cars){if(!c.devrik)continue;const o=R3.dyn.get(c);if(!o)continue;o.rotateX(c.devrik.yon*c.devrik.aci);o.position.y+=devrikKalkma(c);}
  // oyuncu
  if(!R3.player){R3.player=pedMesh(PLAYERLOOK,true);sc.add(R3.player);}
  R3.player.visible=!player.hidden;if(!player.hidden){poseHuman(R3.player,player);}
