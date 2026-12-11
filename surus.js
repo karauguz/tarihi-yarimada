@@ -56,6 +56,8 @@ const SURUS={
   yardim:{                                     // arcade yardımları (0 kapalı)
    direksiyonSinir:1,                         // ön teker kayma açısı tepeyi geçmez (klavye: tuş ya tam ya hiç; 1 tam yardım)
    karsiDireksiyon:0.4,                       // savrulmada tekerleri kayma yönüne çevirme oranı
+   yanalTutus:1,                              // virajda lastiğin boyuna tutuşa göre fazladan tuttuğu kat (arcade; 1 gerçekçi)
+   yonOnceligi:0.8,                           // direksiyon kırıkken gazın kısılma oranı (tam direksiyonda gücün %20'si): gaz basılıyken de araç döner
    cekisKontrol:0.6,                          // patinajı önleme (1: çekiş tutuşun %65'inde kesilir) ve virajda arka kayınca arkaya giden gücü kısma
    abs:1,                                     // frende tekerlek kilitlenmez, direksiyon tutar
    denge:0.6,                                 // arka kayarken savrulmayı büyüten dönüşü frenler (ESP benzeri; el freninde kapalı)
@@ -123,7 +125,7 @@ function surusFark(){return surusYapraklar(SURUS_RESMI).map(([yol,resmi])=>({yol
 // yollara sonlu sayı yazılır; resmîde pozitif olan değer sıfır ya da negatif olamaz (bölme, adım sayısı). Döner: {uygulanan, reddedilen}.
 // Elle verilmiş aralıklar: oranlar ve yardımlar sıfır olabilir (yardım kapalı, arkadan itiş). Diğerleri değerin kendisinden (panel).
 const SURUS_ARALIK=[
- [/^yeni\.yardim\.savrulmaSinir$/,5,90,1],[/^yeni\.yardim\.savrulmaGuc$/,0,20,0.5],[/^yeni\.yardim\.yonTutma$/,0,12,0.25],[/^yeni\.yardim\./,0,1.5,0.05],
+ [/^yeni\.yardim\.savrulmaSinir$/,5,90,1],[/^yeni\.yardim\.savrulmaGuc$/,0,20,0.5],[/^yeni\.yardim\.yonTutma$/,0,12,0.25],[/^yeni\.yardim\.yanalTutus$/,1,2,0.05],[/^yeni\.yardim\./,0,1.5,0.05],
  [/\.(cekisOn|frenOn|onAgirlik)$/,0,1,0.01],[/^katalog\..*\.denge$/,0.5,1.5,0.01],[/^yeni\.yuk\.oran$/,0,1.5,0.05],[/^yeni\.elFreni\./,0,1,0.01],
 ];
 function surusAralik(yol){for(const[re,min,max,step]of SURUS_ARALIK)if(re.test(yol))return{min,max,step};return null;}
@@ -206,7 +208,7 @@ function carAdimYeni(c,dt,acc,steer,hb){
  if(Ya.direksiyonSinir>0&&u>1){const yf=Math.atan2(v+a*r,u),tp=Y.lastik.tepeAci*DER,ws=clamp((u-1)/3,0,1)*Math.min(1,Ya.direksiyonSinir);
   // tutuş sınırındaki dönüşün kinematik teker açısı: bunun altı sınırlanmaz (yavaşta direksiyon tam, virajın girişi çabuk).
   // Arka kaymaya başlayınca bu pay kalkar, ön teker yine kayma yönüne göre sınırlanır (savrulmayı büyütmesin).
-  const arP=c.kayma?Math.abs(c.kayma.arka):0,dg=Math.atan(wb*K.tutus*g/(u*u))*clamp(1-arP/tp,0,1);
+  const arP=c.kayma?Math.abs(c.kayma.arka):0,dg=Math.atan(wb*K.tutus*Math.max(1,Ya.yanalTutus||1)*g/(u*u))*clamp(1-arP/tp,0,1);
   delta+=(clamp(delta,Math.min(yf-tp,-dg),Math.max(yf+tp,dg))-delta)*ws;}
  const beta=au>1?Math.atan2(v,au):0;
  // karşı direksiyon yardımı (yakalama): arka kayarken oyuncu direksiyonu bırakır ya da ters çevirirse ön teker kayma yönüne döner.
@@ -218,7 +220,7 @@ function carAdimYeni(c,dt,acc,steer,hb){
  const ax=c.ax||0,dF=M*ax*h/wb*Y.yuk.oran,Fz0f=M*g*b/wb,Fz0r=M*g*a/wb;
  const Fzf=Math.max(0.15*M*g,Fz0f-dF),Fzr=Math.max(0.15*M*g,Fz0r+dF);
  const dn=Math.sqrt(K.denge),muF=K.tutus*dn*(1-Y.lastik.yukDuyar*(Fzf/Fz0f-1)),muR=K.tutus/dn*(1-Y.lastik.yukDuyar*(Fzr/Fz0r-1));
- const capF=muF*Fzf,capR=muR*Fzr;
+ const capF=muF*Fzf,capR=muR*Fzr,yk=Math.max(1,Ya.yanalTutus||1),muY=K.tutus*yk;   // yk: arcade yanal tutuş (virajda lastik boyunadan çok tutar)
  // boyuna istek: gaz, fren, geri vites, boşta yavaşlama (eski modelle aynı mantık)
  let surus=0,fren=0,bosta=0;
  if(acc>=0)c.revT=0;
@@ -226,6 +228,8 @@ function carAdimYeni(c,dt,acc,steer,hb){
  else if(acc<0){if(u>S.yonEsik){c.bp=Math.min(1,(c.bp||0)+dt*F.artis);fren=K.fren*g*(F.ilk+(1-F.ilk)*c.bp);c.revT=0;}
   else{c.bp=0;c.revT=(c.revT||0)+dt;if(c.revT<G.bekle)fren=G.durdur;else if(u>-Math.min(G.azami,m.vmax*G.azamiOran))surus=-m.acc*Y.ivme*G.ivmeOran;}}
  else{c.bp=0;const B=S.bosta;bosta=Math.min(B.tavan,B.taban+au*B.egim)+au*B.hava;}
+ // yön önceliği (arcade): direksiyon kırıkken gaz kısılır, lastik tutuşu çekişe değil dönüşe gider (klavyede gaz basılı viraj alınır)
+ if(surus>0&&u>5)surus*=Math.max(0.1,1-clamp(Ya.yonOnceligi,0,1)*Math.abs(c.steer||0));
  const yon=u>=0?1:-1,fd=M*surus,fb=M*fren,cek=clamp(K.cekisOn,0,1);
  let FxF=fd*cek-yon*fb*K.frenOn,FxR=fd*(1-cek)-yon*fb*(1-K.frenOn);
  // çekiş kontrolü: çekiş aksın tutuşunun bir payıyla sınırlı; arka kaymaya başlayınca (virajda gaz) arkaya giden güç de kesilir,
@@ -240,7 +244,7 @@ function carAdimYeni(c,dt,acc,steer,hb){
  const cd=Math.cos(delta),sd=Math.sin(delta),vfy=v+a*r,vry=v-b*r;
  const wfx=u*cd+vfy*sd,wfy=-u*sd+vfy*cd;
  const af=au>0.05||Math.abs(vfy)>0.05?Math.atan2(wfy,Math.abs(wfx)):0,ar=au>0.05||Math.abs(vry)>0.05?Math.atan2(vry,au):0;
- const FyF=clamp(-capF*lastikEgri(af,Y),-on.yanal,on.yanal),FyR=clamp(-capR*lastikEgri(ar,Y),-ark.yanal,ark.yanal);
+ const FyF=clamp(-capF*yk*lastikEgri(af,Y),-on.yanal*yk,on.yanal*yk),FyR=clamp(-capR*yk*lastikEgri(ar,Y),-ark.yanal*yk,ark.yanal*yk);
  // gövdeye kuvvet ve tork
  let Fx=on.Fx*cd-FyF*sd+ark.Fx-yon*M*bosta,Fy=on.Fx*sd+FyF*cd+FyR;
  let Mz=a*(on.Fx*sd+FyF*cd)-b*FyR;
@@ -265,8 +269,8 @@ function carAdimYeni(c,dt,acc,steer,hb){
  if(w<1){const rk=u*Math.tan(delta)/wb;r=w*r+(1-w)*rk;v=w*v+(1-w)*rk*b;const s2=Math.hypot(u,v);if(s2>1e-6){u*=sp/s2;v*=sp/s2;}}   // karışım hızı büyütmez
  // yön tutma ve dönüş hızı sınırı (arcade): araç direksiyonun istediği kadar ve tutuşun izin verdiğinden hızlı dönmez;
  // kısa direksiyon basışı ve gazla kayma aracı fırlatmaz, direksiyon bırakılınca araç düzelir
- if(Ya.yonTutma>0&&!hb&&u>3){const rh=u*Math.tan(delta)/wb,rm=K.tutus*g/u;r+=(clamp(rh,-rm,rm)-r)*Math.min(1,dt*Ya.yonTutma);}
- if(Ya.donusSinir>0&&!hb&&Math.abs(u)>5){const rm=K.tutus*g/Math.abs(u)*Ya.donusSinir,fz=Math.abs(r)-rm;if(fz>0)r-=Math.sign(r)*fz*Math.min(1,dt*15);}
+ if(Ya.yonTutma>0&&!hb&&u>3){const rh=u*Math.tan(delta)/wb,rm=muY*g/u;r+=(clamp(rh,-rm,rm)-r)*Math.min(1,dt*Ya.yonTutma);}
+ if(Ya.donusSinir>0&&!hb&&Math.abs(u)>5){const rm=muY*g/Math.abs(u)*Ya.donusSinir,fz=Math.abs(r)-rm;if(fz>0)r-=Math.sign(r)*fz*Math.min(1,dt*15);}
  // durum: ağırlık aktarımı için boyuna ivme (yaylanma gecikmeli), telemetri ve ses için kayma ve yük
  c.ax=ax+(Fx/M-ax)*Math.min(1,dt*Y.yuk.yumusak);c.ay=Fy/M;
  c.kayma={on:af,arka:ar,govde:beta,patinajOn:on.patinaj,patinajArka:ark.patinaj};c.yuk={on:Fzf,arka:Fzr};

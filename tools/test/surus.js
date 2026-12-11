@@ -158,6 +158,11 @@ let yeniOzet = '';
       if (kms === 80 && gaz === 0) donus1[mk] = a1;
     }
     dogru(donus1.ferro > donus1.egea + 5, `yeni model: Ferrara 80 km/s'te Egeya'dan çevik dönmeli (${donus1.ferro.toFixed(0)}° / ${donus1.egea.toFixed(0)}°)`);
+    // gaz basılıyken viraj: 50 km/s'te tam gaz ve tam direksiyonla 1 sn'de yol en az 55° döner (otobüs ve dolmuş 35°).
+    // Yön önceliği yardımı gazı kısar; kapalıyken önden çekişli araç burun kaçırıp dönemiyordu.
+    for (const mk of Object.keys(A)) { const c = yap(mk, 50 / 3.6); for (let i = 0; i < 60; i++) kit.carPhys(c, 1 / 60, 1, 1, false);
+      const yol = Math.abs(Math.atan2(c.vy, c.vx)) * D, enAz = ['bus', 'minibus'].includes(kit.MODELS[mk].body) ? 35 : 55;
+      dogru(yol >= enAz, `yeni model ${mk}: gaz basılıyken 50 km/s'te tam direksiyonla 1 sn'de yol en az ${enAz}° dönmeli (${yol.toFixed(0)}°)`); }
     // çekiş kontrolü gücü keser, tekerleği kaydırmaz: tam gazla 0'dan 10 sn düz giderken hiçbir araçta patinaj olmaz
     for (const mk of Object.keys(A)) { const c = yap(mk); let p = 0; for (let i = 0; i < 600; i++) { kit.carPhys(c, 1 / 60, 1, 0, false); p += c.kayma.patinajOn + c.kayma.patinajArka; }
       dogru(p === 0, `yeni model ${mk}: çekiş kontrolü açıkken tam gazda tekerlek kaymamalı (${p} adım patinaj)`); }

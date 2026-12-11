@@ -143,12 +143,16 @@ function kareHizi(kit, mk = 'egea') {
 }
 
 // Yeni model (?surus=yeni) ölçümü: aynı ölçütler ve bir his ölçütü. Gazla kayma: 40 km/s'te tam direksiyon ve tam gaz, 2 sn
-// içinde arka lastiğin en büyük kayma açısı (arkadan itişli araçta büyük). Motosikletler eski modelde kalır, ölçülmez.
+// içinde arka lastiğin en büyük kayma açısı (arkadan itişli araçta büyük; yön önceliği yardımı kapalı). Motosikletler eski modelde kalır, ölçülmez.
+// Aracın kendi karakteri ölçülür: yön önceliği yardımı (direksiyon kırıkken gazı kısar) ölçüm süresince kapalı.
 function gazlaKayma(kit, mk, dt) {
-  const c = arac(kit, mk); c.vx = 40 * KMS;
-  let enBuyuk = 0;
-  for (let t = 0; t < 2; t += dt) { kit.carPhys(c, dt, 1, 1, false); enBuyuk = Math.max(enBuyuk, Math.abs(c.kayma ? c.kayma.arka : 0)); }
-  return enBuyuk * 180 / Math.PI;
+  const Ya = kit.SURUS.yeni.yardim, yo = Ya.yonOnceligi; Ya.yonOnceligi = 0;
+  try {
+    const c = arac(kit, mk); c.vx = 40 * KMS;
+    let enBuyuk = 0;
+    for (let t = 0; t < 2; t += dt) { kit.carPhys(c, dt, 1, 1, false); enBuyuk = Math.max(enBuyuk, Math.abs(c.kayma ? c.kayma.arka : 0)); }
+    return enBuyuk * 180 / Math.PI;
+  } finally { Ya.yonOnceligi = yo; }
 }
 function olcYeni(kit = yukle()) {
   kit.SURUS_SECIM.yeni = true;
