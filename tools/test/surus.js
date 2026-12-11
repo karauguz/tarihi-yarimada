@@ -111,7 +111,7 @@ let yeniOzet = '';
   for (const [mk, o] of Object.entries(Y.araclar)) {
     const m = kit.MODELS[mk], buyuk = m.body === 'bus' || m.body === 'minibus';
     for (const [k, v] of Object.entries(o)) if (k !== 'ad') dogru(v === null ? (k === 'sifirYuz' && m.vmax < 100 / 3.6) : Number.isFinite(v), `yeni model ${mk}.${k} sonlu değil: ${v}`);
-    dogru(o.donus50YanalG > 0.7 && o.donus50YanalG < 2.6, `yeni model ${mk}: 50 km/s tam direksiyonda yanal ivme 0,7–2,6 g olmalı (${o.donus50YanalG})`);
+    dogru(o.donus50YanalG > 0.7 && o.donus50YanalG < 4, `yeni model ${mk}: 50 km/s tam direksiyonda yanal ivme 0,7–4 g olmalı (${o.donus50YanalG})`);
     dogru(buyuk || o.elFreniAci >= 85, `yeni model ${mk}: el freni ve direksiyonla en az 85° dönmeli (${o.elFreniAci}°)`);
     dogru(o.frenMesafesi > 20 && o.frenMesafesi < 45, `yeni model ${mk}: fren mesafesi 20–45 m olmalı (${o.frenMesafesi})`);
   }

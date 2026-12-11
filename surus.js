@@ -56,7 +56,7 @@ const SURUS={
   yardim:{                                     // arcade yardımları (0 kapalı)
    direksiyonSinir:1,                         // ön teker kayma açısı tepeyi geçmez (klavye: tuş ya tam ya hiç; 1 tam yardım)
    karsiDireksiyon:0.4,                       // savrulmada tekerleri kayma yönüne çevirme oranı
-   yanalTutus:1,                              // virajda lastiğin boyuna tutuşa göre fazladan tuttuğu kat (arcade; 1 gerçekçi)
+   yanalTutus:1.35,                           // virajda lastiğin boyuna tutuşa göre fazladan tuttuğu kat (arcade; 1 gerçekçi, 1,35 eski modelin çevikliği)
    yonOnceligi:0.8,                           // direksiyon kırıkken gazın kısılma oranı (tam direksiyonda gücün %20'si): gaz basılıyken de araç döner
    cekisKontrol:0.6,                          // patinajı önleme (1: çekiş tutuşun %65'inde kesilir) ve virajda arka kayınca arkaya giden gücü kısma
    abs:1,                                     // frende tekerlek kilitlenmez, direksiyon tutar
