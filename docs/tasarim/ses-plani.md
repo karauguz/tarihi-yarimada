@@ -39,8 +39,8 @@ Satır numaraları 2026-12-11 okumasıdır; kaymış olabilir, bölüm başlıkl
 2. **Ses durumu üretmez, tüketir.** Ses modülü oyun nesnelerine yazmaz. Devir, vites, kayma, konum ve hız oyundan okunur ve tek bir uyarlayıcıdan (`ses/baglanti.js`) verilir.
 3. **Bağımsız modül.** Çekirdek dosyalar oyunun global değişkenlerini (`player`, `MODE`, `R3`) okumaz. Bugün klasik betik olarak `window.SES` ad alanını kurar; ES modüllerine geçilince yalnız dışa aktarma satırları ve uyarlayıcı değişir.
 4. **Kademeli göç.** `audio()`, `tone()`, `noise()` ve `AC` aynı imzayla kalır, yalnız iç yüzleri yeni çekirdeğe yönlenir. 140 çağrı noktası bir seferde değiştirilmez; konumsal olması gerekenler (silah, helikopter, siren) sırayla taşınır.
-5. **Sentez yedek olarak kalır.** Kayıt tabanlı sesler gelse de sentez motoru silinmez: dosya yüklenmeden önce, yüklenemezse ve DÜŞÜK kalite kademesinde çalar.
-6. **Telifli içerik depoya girmez.** Her ses dosyasının kaynağı ve lisansı `assets/ses/LISANS.md`'de yazılı olur.
+5. **Önce üret, sonra kaydet.** Sesler öncelikle kodla üretilir (fiziksel modelli sentez). Kodla iyi olmayan canlı sesler (martı, kalabalık) yapay zekâyla üretilir. Kayıt yalnız bu ikisinin doğru olmadığı yerde kullanılır (ezan). Böylece dosya boyutu küçük, lisans sorunu yok, her araç parametreyle ayrı seslendirilebilir.
+6. **Telifli içerik depoya girmez.** Her ses dosyasının (üretilmiş olanlar dahil) kaynağı ve lisansı `assets/ses/LISANS.md`'de yazılı olur.
 
 ## Mimari
 
@@ -70,10 +70,11 @@ Satır numaraları 2026-12-11 okumasıdır; kaymış olabilir, bölüm başlıkl
 | `ses/cekirdek.js` | Bağlam, kilit açma, bus'lar, sınırlayıcı, ayarlar (cihaza kaydedilir), arka planda askıya alma, `tone`/`noise` yeni sürümü | Hayır |
 | `ses/havuz.js` | Ses havuzu: en fazla etkin ses sayısı, öncelik, en uzak/en sessizi susturma, düğüm yeniden kullanımı | Hayır |
 | `ses/konum.js` | Dinleyici, konumsal kaynak (`PannerNode` + mesafe süzgeci), elle Doppler | Hayır |
-| `ses/arac.js` | Motor sesi: sentez (bugünkü `engineSound2`'nin taşınmış hali) ve kayıt tabanlı sürüm aynı arayüzle | Hayır |
+| `ses/arac.js` | Motor sesi: fiziksel model (oyuncu aracı), pişirilmiş döngüler (trafik, DÜŞÜK kademe) ve bugünkü `engineSound2` (yedek) aynı arayüzle | Hayır |
+| `ses/arac-islemci.js` | Motor modelinin AudioWorklet işlemcisi | Hayır |
 | `ses/yanki.js` | Yankı bölgeleri, yapay darbe yanıtı (IR) üretimi, iki Convolver arasında geçiş | Hayır |
 | `ses/ortam.js` | Ortam katmanları ve tek seferlik ortam sesleri | Hayır |
-| `ses/yukle.js` | Dosya bildirimi (manifest) okuma, tembel yükleme, biçim seçimi | Hayır |
+| `ses/yukle.js` | Az sayıdaki ses dosyası için bildirim (manifest), tembel yükleme, biçim seçimi | Hayır |
 | `ses/baglanti.js` | **Tek uyarlayıcı:** her kare `player`, `MODE`, kamera, polisler, helikopterler, vapurlar ve semt bilgisini okuyup çekirdeğe verir; eski `audio/tone/noise/AC` adlarını kurar | Evet |
 | `ses/ayar.js` | Menüde SES sekmesi (`HOOK.tabs`, GÖRÜNTÜ sekmesinin yanında) | Evet (menü) |
 
@@ -98,20 +99,22 @@ Ses modülü her kare şu veriyi alır, kendisi hesaplamaz:
 
 Sürüş fiziği vites ve devri henüz üretmiyor. Geçiş adımı: bugünkü vites/devir hesabı `engineSound2`'den çıkarılıp `arac.js`'in yanında küçük bir **geçici** "aktarma hesabı" işlevine taşınır (araca yazmadan, kendi tablosunda). Sürüş fiziği vites eklediğinde o işlev silinir ve uyarlayıcı fizikten okur. Bu, ana oturumdaki sürüş planıyla birlikte karar verilecek bir arayüzdür.
 
-### Sentez mi, kayıt mı
+### Yöntem: fiziksel modelli sentez
 
-| | Bugünkü sentez | Devir bantlı döngüler (crossfade) | Granüler (AudioWorklet) |
-|---|---|---|---|
-| Nasıl | Osilatör + doyum + süzgeç | Her sınıf için 4–6 devirde, yüklü ve yüksüz kayıt döngüsü; araya `playbackRate` ile esneterek iki komşu döngü karıştırılır | Uzun bir devir taramasından küçük taneler seçilip üst üste bindirilir |
-| Gerçekçilik | Düşük-orta, "oyuncak" tınısı | Yüksek (yarış oyunlarının çoğu bunu kullanır) | Yüksek, devir geçişleri en pürüzsüz |
-| Dosya | 0 | Sınıf başına ~8–12 döngü ≈ 250–400 KB | Sınıf başına bir tarama ≈ 300–600 KB |
-| İşlem yükü | Düşük | Düşük: ana iş parçacığında 2–4 `AudioBufferSourceNode` | Orta-yüksek: AudioWorklet, mobilde riskli |
-| Kayıt zorluğu | Yok | Sabit devirlerde temiz, döngülenebilir kayıt gerekir | Kesintisiz bir devir taraması (dinamometre ya da güvenli yolda) |
-| Araç çeşitliliği | Parametreyle sonsuz | Sınıf başına kayıt | Sınıf başına kayıt |
+| | Bugünkü sentez | **Fiziksel model (öneri)** | Devir bantlı kayıt döngüleri | Granüler kayıt |
+|---|---|---|---|---|
+| Nasıl | Osilatör + doyum + süzgeç | Her silindirin ateşleme darbesi, egzoz manifoldu, toplayıcı ve ana boru için gecikme hatlı rezonatörler (waveguide), susturucu, emme ve mekanik gürültü | Her sınıf için 4–6 devirde, yüklü ve yüksüz kayıt döngüsü, komşu iki döngü `playbackRate` ile esnetilip karıştırılır | Uzun bir devir taramasından küçük taneler seçilip bindirilir |
+| Gerçekçilik | Düşük-orta, "oyuncak" tınısı | Orta-yüksek; düzensiz ateşleme (V8 "gurultusu"), gaz kesince patlama, devir kesici doğal çıkar | Yüksek | Yüksek |
+| Dosya | 0 | **0** (mobil için önceden pişirilmiş döngüler seçeneği ≈ 100–200 KB/sınıf) | ≈ 250–400 KB/sınıf | ≈ 300–600 KB/sınıf |
+| İşlem yükü | Düşük | Orta: AudioWorklet, kaynak başına birkaç gecikme hattı (oyuncu aracı için yeterli, trafik için değil) | Düşük | Orta-yüksek |
+| Kayıt gerekir mi | Hayır | **Hayır** | Evet, sabit devirlerde temiz kayıt | Evet, kesintisiz tarama |
+| Araç çeşitliliği | Parametreyle | Parametreyle: silindir sayısı, ateşleme sırası, boru boyları, susturucu; her model ayrı ses | Kayıt başına | Kayıt başına |
 
-**Öneri:** devir bantlı döngüler. Önce bir sınıfta (binek) prototip yapılır, ayar menüsünden sentezle A/B karşılaştırılır; ses kalitesi beğenilirse diğer sınıflara geçilir. Granüler yöntem, döngü yöntemi yetmezse ikinci adım olarak ele alınır. Sentez DÜŞÜK kademede ve dosya yüklenene kadar çalar. Yük (gaz/motor freni) için iki ayrı döngü seti olması "gaz kesince" sesinin gerçekçi olmasını sağlar; ilk prototipte tek set ile başlanabilir.
+**Öneri:** fiziksel model. Oyuncu aracı AudioWorklet'te gerçek zamanlı çalışır; her araç modeline (`MODELS`) bir motor tarifi eklenir (`{silindir, sira, banklar, manifold, boru, susturucu, emme, mekanik, kesme}`). Trafik araçları için aynı model önceden kısa döngülere pişirilir (`OfflineAudioContext`, açılışta ya da boşta, ya da dosya olarak) ve ucuz `AudioBufferSourceNode` ile çalınır; DÜŞÜK kademede oyuncu aracı da pişirilmiş döngüleri kullanır. Bugünkü sentez, AudioWorklet desteklenmeyen tarayıcıda yedek kalır.
 
-Lastik sesi için kayıt (asfaltta kayma döngüsü, kayma şiddetine göre perde ve ses), korna için sınıf başına bir kayıt aynı yükleyiciyle gelir. Ek olarak: vites geçişinde kısa kesinti, rölantide titreşim, düşük hızda süspansiyon/çarpma sesleri (Rapier süspansiyonundan sıkışma hızı), çarpışma şiddetine göre metal sesi.
+Dinleme prototipi: `tools/ses/motor-deneme.html` (oyundan bağımsız; hazır motor tarifleri, kaydırıcılar, basit sürüş simülasyonu ve bugünkü sentezle A/B). Kayıt tabanlı yöntemler, prototip kulakla yetersiz bulunursa yeniden ele alınır.
+
+Lastik (kayma: süzülmüş gürültü + kayma hızına bağlı perde; asfalt/parke taşı farkı), korna (iki ton, doyum) ve çarpışma (rezonans süzgeçli darbe, şiddete göre metal tınısı) da sentezle yapılır. Ek olarak: vites geçişinde ateşleme kesintisi, rölantide titreşim, süspansiyon sıkışma sesleri (Rapier'den sıkışma hızı).
 
 ## Konumsal ses
 
@@ -126,7 +129,7 @@ Lastik sesi için kayıt (asfaltta kayma döngüsü, kayma şiddetine göre perd
 
 - Etkin ses tavanı: masaüstü 32, ORTA 20, DÜŞÜK/mobil 12 (sürekli ve tek seferlik birlikte).
 - Öncelik puanı = kategori ağırlığı × duyulan seviye (mesafe sonrası). Sıra: oyuncu aracı ve arayüz > silah ve patlama > siren > helikopter > trafik > ortam tek seferlikleri.
-- Trafik: yalnız en yakın N araç (masaüstü 6, mobil 2) ses alır, ucuz sentez sürümüyle (1 osilatör + süzgeç; ya da kayıt geldiyse tek döngü). Uzaktaki trafik tek bir "şehir uğultusu" katmanına karışır.
+- Trafik: yalnız en yakın N araç (masaüstü 6, mobil 2) ses alır, kendi motor tarifinden pişirilmiş tek döngüyle (devre göre `playbackRate`). Uzaktaki trafik tek bir "şehir uğultusu" katmanına karışır.
 - Tavan dolunca en düşük puanlı ses 50 ms'de kısılarak susturulur; yeni ses ondan düşükse hiç başlamaz.
 - Düğümler yeniden kullanılır: sürekli sesler (motor, siren, rotor) havuzdaki "yuvalara" bağlanır, araç uzaklaşınca yuva başka araca geçer.
 
@@ -147,40 +150,40 @@ Lastik sesi için kayıt (asfaltta kayma döngüsü, kayma şiddetine göre perd
 
 | Katman | Ne zaman | Kaynak |
 |---|---|---|
-| Şehir uğultusu | Her zaman; semt yoğunluğu ve trafik sayısıyla | Kayıt döngüsü (2 katman: gündüz, gece) |
-| Deniz ve rıhtım | Kıyıya yakınlık (`su()` örneklemesi) | Dalga döngüsü + konumsal iskele sesleri |
-| Martılar | Gündüz, kıyıda; rastgele tek seferlik | 6–8 kısa kayıt, konumsal |
-| Vapur düdüğü | Vapur iskeleden kalkarken, konumsal | 2 kayıt (bugün sinemada sentezle taklit ediliyor) |
-| Gece | `DARK` yükselince: köpek, uzaktan siren, cırcır böceği | Kısa kayıtlar |
-| Ezan | Vakitlerde, oyun saatine göre (`state.min`), cami konumlarından, camiler arası birkaç saniye kaymayla | Kayıt; **ayrı onay gerekir** (aşağıda) |
-| Kalabalık | İstiklal, Eminönü, stat çevresi | Döngü, konumsal alan kaynağı |
+| Şehir uğultusu | Her zaman; semt yoğunluğu ve trafik sayısıyla | Sentez: süzülmüş gürültü katmanları + uzak trafik (pişirilmiş motor döngüleri) |
+| Rüzgâr | Yükseklik, hız, köprü üstü | Sentez |
+| Deniz ve rıhtım | Kıyıya yakınlık (`su()` örneklemesi) | Sentez: dalga zarfı ile şekillenen gürültü; iskele gıcırtısı üretilir |
+| Martılar | Gündüz, kıyıda; rastgele tek seferlik | Yapay zekâ ile üretim, 6–8 kısa ses, konumsal |
+| Vapur düdüğü | Vapur iskeleden kalkarken, konumsal | Sentez (birkaç harmonikli düşük ton + boru rezonansı; sinemadaki taklidin gelişmişi) |
+| Gece | `DARK` yükselince: köpek, uzaktan siren, cırcır böceği | Cırcır ve siren sentez; köpek yapay zekâ ile |
+| Ezan | Vakitlerde, oyun saatine göre (`state.min`), cami konumlarından (`data.js` `camiKilise`), camiler arası birkaç saniye kaymayla | **Yalnız gerçek kayıt** (izinli ya da kendi kaydımız); sentezlenmez, yapay zekâyla üretilmez. **Ayrı onay gerekir** (aşağıda) |
+| Kalabalık | İstiklal, Eminönü, stat çevresi | Yapay zekâ ile üretilmiş döngü, konumsal alan kaynağı |
 
 Ortam sesleri araç içindeyken kabin süzgecinden (lowpass) geçer; cam açık/kapalı ileride eklenebilir.
 
 ## Kaynaklar, lisans ve boyut
 
 **Kaynak sırası:**
-1. **Kendi kaydımız.** Motor döngüleri için en iyi yol: sabit devirlerde (rölanti, 1500, 2500 … kesme) yüklü ve yüksüz kayıt, egzoz ve motor bölmesi iki mikrofon, OBD'den devir eşlemesi. Ortam (Eminönü, vapur, martı, ezan) şehirde kaydedilebilir; projenin yerel oluşu burada avantaj.
-2. **CC0 ve ticari kullanıma açık paketler:** Freesound (yalnız CC0 süzgeciyle; CC-BY atıf ister, CC-BY-NC ticari kullanımı yasaklar, alınmaz), Sonniss GDC paketleri (telifsiz, atıfsız; lisans metni dosya başına kontrol edilir).
-3. **Üretken sesler:** sinema seslendirmesi ve müziği zaten ElevenLabs ile üretildi (Higgsfield üzerinden). Efekt üretimi de mümkün; hizmetin kullanım şartları depoya ham dosya koymaya izin veriyor mu kontrol edilir.
+1. **Kodla üretim (sentez).** Motor, lastik, korna, siren, rüzgâr, deniz, şehir uğultusu, vapur düdüğü, çarpışma, silah. Dosya yok, lisans yok.
+2. **Yapay zekâ ile üretim.** Sentezle inandırıcı olmayan canlı sesler: martı, köpek, kalabalık, ileride NPC sesleri. Sinema seslendirmesi ve müziği zaten ElevenLabs ile üretildi (Higgsfield üzerinden). Efekt üretiminin Higgsfield'da olup olmadığı ve kullanım şartlarının dosyaları herkese açık depoya koymaya izin verip vermediği kontrol edilir (henüz doğrulanmadı).
+3. **Kayıt.** Yalnız ilk ikisinin uygun olmadığı yerde: ezan (kendi kaydımız ya da izinli kayıt). Gerekirse CC0 kaynaklar: Freesound (yalnız CC0 süzgeciyle; CC-BY atıf ister, CC-BY-NC ticari kullanımı yasaklar, alınmaz), Sonniss GDC paketleri.
 4. **Alınmaz:** telifli müzik ve oyun ses kayıtları, lisansı belirsiz YouTube kesitleri. Pixabay gibi "ham dosya olarak yeniden dağıtım yasak" şartı olan kaynaklar, depo herkese açık olacaksa alınmaz.
 
 Her dosya `assets/ses/LISANS.md`'ye satır olarak girer: dosya, kaynak bağlantısı, lisans, yazar, tarih, değişiklik.
 
-**Biçim:** dağıtım için Ogg Opus (küçük, döngüye uygun) ve Safari yedeği AAC (`.m4a`); yükleyici `canPlayType` ile seçer. Döngü noktaları dosyada değil bildirimde (`loopStart`/`loopEnd`, örnek cinsinden) tutulur; böylece kodlayıcının başa eklediği dolgu döngüde tık yapmaz. Ham WAV kayıtları depoya girmez (ayrı arşiv). Tek biçimle (yalnız AAC) yetinmek ayrı bir karar olabilir.
+**Biçim** (yalnız dosya olarak gelen sesler için): Ogg Opus ve Safari yedeği AAC (`.m4a`); yükleyici `canPlayType` ile seçer. Döngü noktaları dosyada değil bildirimde (`loopStart`/`loopEnd`, örnek cinsinden) tutulur; böylece kodlayıcının başa eklediği dolgu döngüde tık yapmaz. Dosya sayısı az kalacağı için tek biçimle (yalnız AAC) yetinmek de mümkün.
 
 **Boyut bütçesi (ilk sürüm):**
 
 | Grup | Hedef | Ne zaman yüklenir |
 |---|---|---|
-| Açılışta zorunlu | **0 KB** (sentez çalar) | — |
-| Binek motor seti | ≤ 400 KB | Oyuncu ilk araca binince |
-| Diğer motor sınıfları (spor, süper, otobüs, moto) | ≤ 400 KB her biri | O sınıfa ilk binişte |
-| Siren, korna, lastik, çarpma | ≤ 300 KB | Dünyaya girişten sonra boşta |
-| Ortam katmanları | ≤ 1,2 MB | Dünyaya girişten sonra boşta, yakındaki semt önce |
-| **Toplam** | **≤ 4 MB** (bugünkü sinema sesleri 2,7 MB hariç) | |
+| Açılışta zorunlu | **0 KB** | — |
+| Motor, lastik, korna, siren, çarpma, rüzgâr, deniz, uğultu | **0 KB** (sentez; pişirilmiş döngüler bellekte üretilir) | — |
+| Yapay zekâ ile üretilmiş canlı sesler (martı, köpek, kalabalık) | ≤ 600 KB | Dünyaya girişten sonra boşta |
+| Ezan (onaylanırsa) | ≤ 600 KB | Vakitten önce boşta |
+| **Toplam** | **≤ 1,5 MB** (bugünkü sinema sesleri 2,7 MB hariç) | |
 
-Yüklenemeyen dosya oyunu durdurmaz, sentez yedeği çalar; konsola hata yazmaz (duman testi konsol hatasını yakalar).
+Yüklenemeyen dosya oyunu durdurmaz, o ses çalmaz; konsola hata yazmaz (duman testi konsol hatasını yakalar).
 
 ## Performans ve mobil
 
@@ -195,7 +198,7 @@ Yüklenemeyen dosya oyunu durdurmaz, sentez yedeği çalar; konsola hata yazmaz 
   | Ses alan trafik aracı | 2 | 4 | 6 |
   | Panlama | equalpower | equalpower | en yakın 4'ü HRTF |
   | Yankı | kapalı | açık | açık |
-  | Motor | sentez | kayıt | kayıt |
+  | Oyuncu motoru | pişirilmiş döngüler | fiziksel model (AudioWorklet) | fiziksel model (AudioWorklet) |
 - **Ölçüm:** `docs/olcum/` tabanına ses açık/kapalı kare süresi karşılaştırması eklenir (masaüstü ve bir orta seviye telefon).
 
 ## Uygulama sırası
@@ -208,11 +211,11 @@ Her adım ayrı dalda ya da en azından ayrı commit'lerde; her biri onayla baş
 | **S2 · Ses ayarları** | SES sekmesi, kaydırıcılar, sessiz, kalıcı kovalamaca müziği tercihi | S1 | Evet (yeni menü) |
 | **S3 · Konumsal ses ve havuz** | `konum.js`, `havuz.js`; polis başına siren, helikopter rotoru döngüsü, silah sesleri konumla, vapur | S1 | Evet |
 | **S4 · Trafik sesleri** | En yakın N trafik aracına ucuz motor sesi, Doppler | S3 | Evet |
-| **S5 · Kayıt tabanlı motor (prototip)** | `yukle.js`, binek sınıfı döngüleri, A/B ayarı; vites/devir arayüzü | S1; sürüş fiziği planı (devir/vites); kayıtların elde edilmesi | Evet (A/B ile) |
+| **S5 · Fiziksel motor modeli** | Prototip (`tools/ses/motor-deneme.html`) kulakla onaylanınca: işlemci `ses/arac-islemci.js`'e taşınır, `MODELS`'e motor tarifleri, trafik için pişirme, oyunda A/B ayarı; vites/devir arayüzü | S1; sürüş fiziği planı (devir/vites) | Evet (A/B ile) |
 | **S6 · Yankı bölgeleri** | `yanki.js`, sokak/köprü altı/tünel | S1 | Evet |
-| **S7 · Ortam sesleri** | `ortam.js`, katmanlar ve tek seferlikler | S1, S3; kayıtlar | Evet |
+| **S7 · Ortam sesleri** | `ortam.js`, sentez katmanları; sonra üretilmiş canlı sesler | S1, S3; martı/kalabalık için üretim | Evet |
 
-S1 ve S2 kayıt gerektirmez ve hemen yapılabilir. S5 ve S7 kayıt kaynağı kararına bağlı.
+S7'nin üretilmiş ses kısmı ve ezan dışında hiçbir adım dosya gerektirmez.
 
 ## Testler
 
@@ -230,7 +233,7 @@ S1 ve S2 kayıt gerektirmez ve hemen yapılabilir. S5 ve S7 kayıt kaynağı kar
   - hiçbir `tone/noise` çağrısının `destination`'a doğrudan bağlanmadığı;
   - konsol hatası olmadığı.
 - **S3'ten sonra:** polis aracı yaklaşırken siren kaynağının kazancının arttığı, havuz tavanının aşılmadığı.
-- **S5'ten sonra:** ses dosyası yüklenemezse sentezin çaldığı (dosya isteği engellenerek).
+- **S5'ten sonra:** AudioWorklet yoksa bugünkü sentezin çaldığı; motor işlemcisinin sessiz/patlak (NaN, kırpılma) çıktı vermediği (`OfflineAudioContext` ile birkaç saniye üretip tepe ve RMS ölçülür); her araç modelinin bir motor tarifi olduğu.
 
 Ses kulakla değerlendirilir; testler yalnız grafiğin kurulduğunu ve kuralların bozulmadığını gösterir. Her adımın sonunda kısa bir ses kaydı (ekran kaydı) faz raporuna eklenir.
 
@@ -241,10 +244,10 @@ Ses kulakla değerlendirilir; testler yalnız grafiğin kurulduğunu ve kurallar
 ## Onay gereken kararlar
 
 1. **Öncelik sırası:** önerilen S1 → S2 → S3 → S5 → S4 → S6 → S7 mi, yoksa motor sesi (S5) daha mı önce?
-2. **Motor sesi yöntemi:** devir bantlı döngüler (öneri) mi, granüler mi, sentezi geliştirmek mi?
-3. **Kayıt kaynağı:** kendi kaydımız mı (hangi araçlar, kim kaydedecek), CC0 paketleri mi, üretken ses mi; karışık mı?
+2. **Motor sesi yöntemi:** fiziksel model (öneri; prototiple kulakla karar verilir) mi, kayıt tabanlı döngüler mi?
+3. **Kaynak sırası:** sentez → yapay zekâ ile üretim → kayıt (yalnız ezan) sırası kabul mü; yapay zekâ ile üretim için hangi hizmet.
 4. **Ezan:** oyunda olsun mu, hangi biçimde (yalnız uzaktan, düşük seviyede, kapatılabilir), suç ve çatışma anlarında kısılsın mı. Kültürel hassasiyeti olan bir karar; ekip ve proje sahibi verir.
-5. **Dosya biçimi:** Opus + AAC iki biçim mi, yalnız AAC mi.
-6. **Boyut bütçesi:** toplam ≤ 4 MB (sinema hariç) uygun mu.
+5. **Dosya biçimi:** Opus + AAC iki biçim mi, yalnız AAC mi (az dosya olacağı için yalnız AAC yeterli olabilir).
+6. **Boyut bütçesi:** toplam ≤ 1,5 MB (sinema hariç) uygun mu.
 7. **Vites/devir arayüzü:** sürüş fiziği planıyla birlikte; geçici aktarma hesabının ses tarafında durması kabul mü.
 8. **Modül yükleme:** mimari karar gelene kadar `ses/` dosyaları klasik betik olarak `index.html`'e eklenir (44.–50. betikler); ES modüllerine geçişte uyarlanır.
