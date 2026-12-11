@@ -39,7 +39,7 @@ function yukle() {
   };
   vm.createContext(ortam);
   const kit = vm.runInContext(fizik + '\n' + modeller +   // surus.js başta: 'use strict' oyundaki gibi geçerli
-    '\n;({carPhys, sifirYuz, aracDurum, MODELS, SURUS: typeof SURUS === "undefined" ? null : SURUS})', ortam, { filename: 'surus.js' });
+    '\n;({carPhys, sifirYuz, aracDurum, surusFark, surusUygula, surusSifirla, MODELS, SURUS: typeof SURUS === "undefined" ? null : SURUS})', ortam, { filename: 'surus.js' });
   ortam.moveCar = (c, dt) => { c.x += c.vx * dt; c.y += c.vy * dt; };  // engelsiz (surus.js'teki çarpışmalı sürümün yerine)
   kit.ortam = ortam;
   return kit;

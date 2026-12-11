@@ -40,6 +40,7 @@ Testler `tests/` altında. `GEÇİCİ` işaretli testler belirtilen fazda başka
 | Keskin nişancı, mermi kamerası | Otomatik | duman: "keskin nişancı: …" |
 | Araca binme | Otomatik | duman: "oyuncu yanındaki araca biner" |
 | Sürüş hissi: her aracın 0–100, azami hız, fren mesafesi, dönüş yarıçapı, yanal g, el freni açısı; fiziğin kare hızından bağımsızlığı (120 Hz sabit adım) | Otomatik | `node tools/test/surus.js`: `docs/olcum/surus-taban.json` ile karşılaştırır (%0,5 pay). Bilerek değişirse `node tools/surus/olcum.js --yaz` |
+| Sürüş ayar paneli yalnız `?surus=panel` ile; çevrimiçi yarışta resmî ayarlar ve kilit; panelde yazılan tuş oyuna gitmez | Otomatik | `tests/surus-panel.spec.js` |
 | Polis, aranma yıldızları, barikat, asker, helikopter | Elle | bir suç işle, yıldızları 5'e çıkar; polis, barikat ve askerî helikopter gelmeli |
 | Çeteler ve semt riskleri, reis, semt hâkimiyeti | Elle | riskli bir semtte çeteyi yen, reisi çıkar |
 | 2D dövüş ekranı | Elle | F ile dururken kavga |

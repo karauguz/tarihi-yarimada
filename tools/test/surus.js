@@ -88,8 +88,23 @@ for (const [fps, t] of Object.entries(taban.kareHizi.fps)) {
   dogru(kit.aracDurum(null) === null, 'aracDurum(null) null dönmeli');
 }
 
+// ayar paneli yardımcıları: fark, uygula (yalnız bilinen yollar, sonlu ve işareti korunan sayılar), resmî değerlere dönüş
+{
+  dogru(kit.surusFark().length === 0, 'yüklenince SURUS resmî değerlerde olmalı');
+  const r = kit.surusUygula({ ivme: 2.2, elFreni: { sert: 8 }, 'direksiyon.araba': 11, yok: 1, fren: { moto: 'x' }, kayma: { araba: -2 }, dalis: { fren: -0.05 } });
+  dogru(r.uygulanan.sort().join() === 'dalis.fren,direksiyon.araba,elFreni.sert,ivme', 'surusUygula bilinen ve geçerli yolları uygulamalı: ' + r.uygulanan.join());
+  dogru(r.reddedilen.map(x => x.yol).sort().join() === 'fren.moto,kayma.araba,yok', 'surusUygula bilinmeyeni, sayı olmayanı ve işaret değiştireni reddetmeli: ' + JSON.stringify(r.reddedilen));
+  dogru(kit.surusFark().length === 4 && kit.SURUS.elFreni.sert === 8, 'surusFark değişen 4 ayarı göstermeli');
+  dogru(kit.sifirYuz(kit.MODELS.egea) < taban.araclar.egea.galeriSifirYuz - 0.3, 'ivme ayarı galerideki 0–100 süresine canlı işlemeli');
+  kit.surusUygula({ ivme: 1.8 + 1e-15 });
+  dogru(!kit.surusFark().some(f => f.yol === 'ivme'), 'kayan nokta artığı fark sayılmamalı');
+  kit.surusSifirla();
+  dogru(kit.surusFark().length === 0, 'surusSifirla bütün ayarları resmî değerlere döndürmeli');
+  dogru(JSON.stringify(O.olc(kit).araclar) === JSON.stringify(simdi.araclar), 'resmî değerlere dönünce ölçüm aynı çıkmalı');
+}
+
 if (hata) {
   console.error(`\nSürüş testi: ${hata} hata. Değişiklik bilerek yapıldıysa: node tools/surus/olcum.js --yaz`);
   process.exit(1);
 }
-console.log(`Sürüş testi: ${Object.keys(simdi.araclar).length} araç tabanla aynı, fizik kare hızından bağımsız, araç durumu tutarlı, SURUS ayarları geçerli.`);
+console.log(`Sürüş testi: ${Object.keys(simdi.araclar).length} araç tabanla aynı, fizik kare hızından bağımsız, araç durumu tutarlı, SURUS ayarları ve panel yardımcıları geçerli.`);

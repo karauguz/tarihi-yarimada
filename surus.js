@@ -5,6 +5,7 @@
 //   moveCar      konumu ilerletir, binalara ve direklere çarptırır (ulasim.js sarar: batan araç kımıldamaz)
 //   sanziman     hızdan vites ve devir türetir (yalnız ses, kamera ve gösterge için)
 //   aracDurum    aracın anlık durumu, birimli: ses, kamera, ağ ve panel bunu okur, araç nesnesinin iç alanlarını değil
+//   surusFark, surusUygula, surusSifirla   ayar panelinin kullandığı kayıt yardımcıları (SURUS_RESMI: depodaki değerler)
 // Çekirdekten (index.html) kullandıkları: player, PERK, TOPO3, R3, hAt, walk, pushCircle, damage, clamp, lerp. Bunlar ancak
 // çağrı anında gerekir; bu dosya çekirdekten önce yüklenir ki SURUS çekirdeğin ilk satırından itibaren tanımlı olsun.
 // Tarayıcısız ölçüm ve test: tools/surus/olcum.js, tools/test/surus.js (bu dosyayı olduğu gibi yükler).
@@ -46,6 +47,27 @@ const SURUS={
  },
 };
 const GUC=r=>Math.max(0,1-Math.pow(Math.max(0,r),SURUS.gucUs));
+// Resmî ayarlar: depodaki değerler (yüklenirken alınan kopya). Ayar paneli SURUS'u canlı değiştirir; değişiklik ancak dışa
+// aktarılıp bu dosyaya PR ile girerse kalıcı olur. Çevrimiçi yarışta panel ayarları resmî değerlere döndürür.
+const SURUS_RESMI=JSON.parse(JSON.stringify(SURUS));
+// ayar ağacının yaprakları: [['elFreni.sert', 9], ...]
+function surusYapraklar(o,on){const r=[];for(const k of Object.keys(o)){const v=o[k],y=(on?on+'.':'')+k;if(v&&typeof v==='object')r.push(...surusYapraklar(v,y));else r.push([y,v]);}return r;}
+function surusOku(o,yol){for(const k of yol.split('.')){if(!o||typeof o!=='object'||!Object.prototype.hasOwnProperty.call(o,k))return undefined;o=o[k];}return o;}
+// resmî değerden ayrılan ayarlar: [{yol, resmi, simdi}]
+// (kaydırıcı adımına yuvarlamadan kalan kayan nokta artığı, ör. 2,5000000000000004, fark sayılmaz)
+function surusFark(){return surusYapraklar(SURUS_RESMI).map(([yol,resmi])=>({yol,resmi,simdi:surusOku(SURUS,yol)}))
+ .filter(f=>!(typeof f.simdi==='number'&&Math.abs(f.simdi-f.resmi)<=1e-9*Math.max(1,Math.abs(f.resmi))));}
+// Ayarları uygular. Girdi iç içe nesne ({elFreni:{sert:8}}) ya da düz yollar ({'elFreni.sert':8}) olabilir. Yalnız bilinen
+// yollara sonlu sayı yazılır; resmîde pozitif olan değer sıfır ya da negatif olamaz (bölme, adım sayısı). Döner: {uygulanan, reddedilen}.
+function surusUygula(girdi){
+ const duz=girdi&&typeof girdi==='object'?surusYapraklar(girdi):[],uygulanan=[],reddedilen=[];
+ for(const[yol,v]of duz){const resmi=surusOku(SURUS_RESMI,yol);
+  if(typeof resmi!=='number'){reddedilen.push({yol,neden:'bilinmeyen ayar'});continue;}
+  if(typeof v!=='number'||!Number.isFinite(v)){reddedilen.push({yol,neden:'sonlu sayı değil'});continue;}
+  if(resmi>0&&v<=0){reddedilen.push({yol,neden:'pozitif olmalı'});continue;}
+  const p=yol.split('.'),son=p.pop();let o=SURUS;for(const k of p)o=o[k];o[son]=v;uygulanan.push(yol);}
+ return{uygulanan,reddedilen};}
+function surusSifirla(){surusUygula(SURUS_RESMI);}
 // vitrinde gösterilen 0-100 km/s süresi: carPhys'in aynı eğrisiyle adım adım
 function sifirYuz(m){let v=0,t=0;const h=Math.min(27.8,m.vmax*0.98);while(v<h&&t<60){v+=m.acc*SURUS.ivme*GUC(v/m.vmax)*0.01;t+=0.01;}return t;}
 function carAdim(c,dt,acc,steer,hb){
