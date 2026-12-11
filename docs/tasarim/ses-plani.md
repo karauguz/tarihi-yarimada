@@ -1,6 +1,6 @@
 # Ses planı: mimari, araç sesleri, konumsal ses ve ortam
 
-Durum: **taslak.** S1 (ses çekirdeği) ve öne alınan S5 (fiziksel motor modeli) onaylandı ve uygulandı (2026-12-11, dal `claude/ses-plani-8d1335`); diğer adımlar onay bekliyor. Ekonomi fazlarından (Faz 2–8) bağımsız bir hattır: sunucuya, Supabase'e ve kayıt şemasına dokunmaz. İki iş başka hatlara bağlıdır:
+Durum: **S1–S7 uygulandı** (2026-12-11, dal `claude/ses-plani-8d1335`; S5 kullanıcı kararıyla öne alındı). Açık kalanlar: yapay zekâyla üretilecek canlı ortam sesleri (martı, köpek, kalabalık) ve ezan; ikisi de aşağıdaki onay gereken kararlara bağlı. Ekonomi fazlarından (Faz 2–8) bağımsız bir hattır: sunucuya, Supabase'e ve kayıt şemasına dokunmaz. İki iş başka hatlara bağlıdır:
 - Motor sesinin devir ve vites bilgisi **sürüş fiziği planından** gelecek (aşağıda "Sürüş fiziğiyle sınır").
 - Modül yapısı **mimari analizdeki** ES modülü ve derleme adımı kararına uyacak biçimde yazılır, ama o karara bağlı değildir.
 
@@ -219,7 +219,17 @@ S7'nin üretilmiş ses kısmı ve ezan dışında hiçbir adım dosya gerektirme
 
 **S1 sonucu (2026-12-11):** `ses/hesap.js`, `ses/cekirdek.js`, `ses/baglanti.js` ana betikten önce yüklenir. Eski `AC/audio/tone/noise` adları aynı imzayla çalışır; hoparlöre yalnız ana sınırlayıcı bağlı. Sınırlayıcı eşiğin (-1 dB) altında seviyeyi değiştirmez (DynamicsCompressor'ın kendiliğinden eklediği yükseltme telafi kazancıyla geri alınır). Tasarımdan farklar: `ses/konum.js`, `havuz.js` vb. sonraki adımlarda; uyarlayıcı (`baglanti.js`) bu adımda yalnız eski adları kurar, motor/siren/radyo kodu `index.html`'de kalıp bus'a bağlandı (taşınması S3/S5'te). Ayarlar bellekte tutulur, kalıcı kayıt ve menü S2'de.
 
-**S5 sonucu (2026-12-11, kullanıcı kararıyla S2–S4'ten önce):** fiziksel model `ses/arac-islemci.js` (AudioWorklet, işlemci adı `arac-motoru`), tarifler `ses/motor-tarifleri.js` (18 tarif, 24 araç modelinin her biri bağlı; Tokk için elektrik kipi), yönetici `ses/arac.js` (`SES.arac.guncelle/durum`). `engineSound2` her karede aracın modelini, devir oranını (0 rölanti .. 1 vites noktası) ve gazı verir; model hazırsa sentezin motor kısmı susar, lastik ve korna sentezde kalır. Yedek: model yüklenene kadar, AudioWorklet yoksa ya da `SES.ayarla({motorModeli:false})` ile bugünkü sentez çalar. Vites/devir hâlâ `engineSound2`'nin geçici hesabından geliyor; sürüş fiziği vites ve devir ürettiğinde `oran` oradan okunacak (aracın üstüne `c.gear/c.shiftT/c.rpmS` yazımı da o zaman kalkar). Henüz yapılmayanlar: trafik araçları için pişirilmiş döngüler (S4), DÜŞÜK kademede pişirilmiş döngüyle çalma, oyunda dinleme yeri (kabin kamerası yok; şimdilik hep dışarıda).
+**S5 sonucu (2026-12-11, kullanıcı kararıyla S2–S4'ten önce):** fiziksel model `ses/arac-islemci.js` (AudioWorklet, işlemci adı `arac-motoru`), tarifler `ses/motor-tarifleri.js` (18 tarif, 24 araç modelinin her biri bağlı; Tokk için elektrik kipi), yönetici `ses/arac.js` (`SES.arac.guncelle/durum`). `engineSound2` her karede aracın modelini, devir oranını (0 rölanti .. 1 vites noktası) ve gazı verir; model hazırsa sentezin motor kısmı susar, lastik ve korna sentezde kalır. Yedek: model yüklenene kadar, AudioWorklet yoksa ya da `SES.ayarla({motorModeli:false})` ile bugünkü sentez çalar. Vites/devir: sürüş fiziği (`surus.js`, sürüş dalları) `aracDurum(c)` ile vites ve devri 120 Hz adımda üretiyor; `engineSound2` bu işlev varsa `devirOrani`, `ileri` ve `gaz`/`vitesGecisi`'ni okur, yoksa (dallar birleşene kadar bu dalda) geçici hesaba düşer. Dallar birleşince geçici hesap ve aracın üstüne `c.gear/c.shiftT/c.rpmS` yazımı kaldırılabilir. Henüz yapılmayanlar: trafik araçları için pişirilmiş döngüler (S4), DÜŞÜK kademede pişirilmiş döngüyle çalma, oyunda dinleme yeri (kabin kamerası yok; şimdilik hep dışarıda).
+
+**S2 sonucu (2026-12-11):** `ses/ayar.js` menüye SES sekmesini ekler: dokuz bus için kaydırıcı, sessiz, arka planda sustur, kovalamaca müziği ve fiziksel motor modeli düğmeleri. Ayarlar cihaza kaydedilir (`localStorage`, `istanbulmaca_ses`), oyuncu kaydına değil. Tasarımdan fark: ses kalitesi seçimi ayrı bir düğme değil, görüntü kalitesi kademesini (`KALITE.etkin()`) izler.
+
+**S3 sonucu (2026-12-11):** `ses/konum.js` dinleyiciyi (3D'de kamera), konumlu kaynağı (`Kaynak`: hava emilimi süzgeci + `PannerNode`, elle Doppler ±%15) ve konumlu tek seferlik sesi kurar. Konumlu olanlar: her polis aracının kendi sireni (en yakın 1–3), helikopter pervanesi (sürekli döngü, kesik gürültü kalktı), vapur uğultusu ve kalkış düdüğü, polis ve çete atışları, bomba, tramvay zili. Ölçüm: 150 m'deki siren 10 m'dekinin ≈0,1 katı; Doppler yaklaşırken 1,14, uzaklaşırken 0,88. Tasarımdan fark: ayrı `havuz.js` yok; tavanlar kalite kademesine göre `SES_HESAP.sesTavani` içinde, seçim `enOnemliler` ile, her ses türü kendi yuvalarını yeniden kullanır.
+
+**S4 sonucu (2026-12-11):** `ses/trafik.js` her motor tarifinden bir kez, OfflineAudioContext'te 1 sn'lik döngü pişirir (orta devir, orta gaz; uçlar 0,12 sn çapraz geçişle birleşir, tık yok). Oyuncunun 90 m çevresindeki hareketli araçlardan en yakın 2/4/6'sı (kademeye göre) bu döngüyü konumlu çalar; devir hızdan kestirilir, `playbackRate` = devir oranı × Doppler. Duran araç ses almaz. Ölçüm: dört yakın araçla `dunya` bus'ında RMS ≈0,03. DÜŞÜK kademede (az bellekli ya da az çekirdekli dokunmatik cihaz) oyuncu motoru da gerçek zamanlı model yerine aynı pişirilmiş döngüyle çalar (`SES_HESAP.sesTavani(0).motor = 'pismis'`); ORTA ve YÜKSEK'te fiziksel model (V12'nin işlemci yükü gerçek zamanın %1,4'ü).
+
+**S6 sonucu (2026-12-11):** `ses/yanki.js` üç bölgenin darbe yanıtını açılışta üretir (sokak 0,45 sn, viyadük altı 1,1 sn, tünel 2,6 sn) ve iki Convolver arasında geçer; `dunya`, `arac`, `efekt` yankıya gönderilir. Bölge 4 Hz'de seçilir (`yankiBolgesi()`): Avrasya Tüneli geçişi → tünel; viyadük güvertesi başın 3–30 m üstündeyse → viyadük altı; 8 yöne 18 m'ye kadar çarpışma ızgarasına yoklama, karşılıklı iki yön de kapalı en az iki eksen varsa → dar sokak (şiddet eksen sayısıyla). Yoklama 0,006 ms. DÜŞÜK kademede yankı kapalı. Tasarımdan fark: köprü altı yalnız viyadüklerde; Galata Köprüsü alt katı ve öteki köprülerin altı henüz algılanmıyor.
+
+**S7 sonucu (2026-12-11, sentez kısmı):** `ses/ortam.js` dört katmanı koddan üretir: şehir uğultusu, rüzgâr, deniz (dalga zarfıyla), gece cırcır böceği; araçtayken (motosiklet dışında) kabin süzgecinden geçer. Şiddetler 2 Hz'de hesaplanır (`ortamSesi()`): deniz, oyuncunun çevresinde üç halkada 24 noktanın su payı; şehir karada ve gündüz daha güçlü; rüzgâr denizde ve yükseklikte; cırcır `DARK` ile ve kıyıdan uzakta. Martı, köpek, kalabalık (yapay zekâyla üretim, hizmet seçimi bekliyor) ve ezan (ekip kararı) yok.
 
 ## Testler
 
@@ -247,11 +257,11 @@ Ses kulakla değerlendirilir; testler yalnız grafiğin kurulduğunu ve kurallar
 
 ## Onay gereken kararlar
 
-1. **Öncelik sırası:** önerilen S1 → S2 → S3 → S5 → S4 → S6 → S7 mi, yoksa motor sesi (S5) daha mı önce?
-2. **Motor sesi yöntemi:** fiziksel model (öneri; prototiple kulakla karar verilir) mi, kayıt tabanlı döngüler mi?
+1. ~~**Öncelik sırası**~~ — karar verildi: S1 → S5 → S2 → S3 → S4 → S6 → S7 (motor sesi öne alındı).
+2. ~~**Motor sesi yöntemi**~~ — karar verildi: fiziksel model (Model 2), prototipte kulakla seçildi.
 3. **Kaynak sırası:** sentez → yapay zekâ ile üretim → kayıt (yalnız ezan) sırası kabul mü; yapay zekâ ile üretim için hangi hizmet.
 4. **Ezan:** oyunda olsun mu, hangi biçimde (yalnız uzaktan, düşük seviyede, kapatılabilir), suç ve çatışma anlarında kısılsın mı. Kültürel hassasiyeti olan bir karar; ekip ve proje sahibi verir.
 5. **Dosya biçimi:** Opus + AAC iki biçim mi, yalnız AAC mi (az dosya olacağı için yalnız AAC yeterli olabilir).
 6. **Boyut bütçesi:** toplam ≤ 1,5 MB (sinema hariç) uygun mu.
-7. **Vites/devir arayüzü:** sürüş fiziği planıyla birlikte; geçici aktarma hesabının ses tarafında durması kabul mü.
+7. ~~**Vites/devir arayüzü**~~ — sürüş hattı `aracDurum(c)` arayüzünü verdi; ses tarafı onu okur, yoksa geçici hesaba düşer.
 8. **Modül yükleme:** mimari karar gelene kadar `ses/` dosyaları klasik betik olarak `index.html`'e eklenir (44.–50. betikler); ES modüllerine geçişte uyarlanır.
