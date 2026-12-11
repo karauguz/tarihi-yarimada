@@ -50,13 +50,13 @@ const SURUS={
  // tutuşu düşer (sin(egri·atan(B·α))). Boyuna ivme yükü akslar arasında kaydırır: frende ön, gazda arka yüklenir.
  // Her aks tutuş dairesiyle sınırlı: gaz ya da fren aksın yanal tutuşunu yer. Aracın kimliği katalogdan (aşağıda).
  yeni:{
-  ivme:1.1,                                   // MODELS.acc çarpanı (eski modelde 1,8): Egeya 0–100 ≈ 7 sn
+  ivme:1.8,                                   // MODELS.acc çarpanı, eski modelle aynı (Egeya 0–100 ≈ 4,1 sn; 1,1 denendi, kullanıcıya göre araçlar kalkmıyordu)
   lastik:{tepeAci:8,egri:1.2,yukDuyar:0.12},   // tepe kayma açısı (°); eğri biçimi (1,2: tepeden sonra tutuş %5 düşer, kayma tutulabilir); yük arttıkça tutuş katsayısının düşüşü
   direksiyon:{aci:45,hiz:12,hizOlcek:16,ortala:18}, // en büyük teker açısı (°; arcade: gerçeğinden geniş); kırılma hızı (1/sn), hız arttıkça hiz/(1+v/hizOlcek) ile yavaşlar (yüksek hızda kısa basış küçük düzeltme olur); ortalanma hızı
   yardim:{                                     // arcade yardımları (0 kapalı)
    direksiyonSinir:1,                         // ön teker kayma açısı tepeyi geçmez (klavye: tuş ya tam ya hiç; 1 tam yardım)
    karsiDireksiyon:0.4,                       // savrulmada tekerleri kayma yönüne çevirme oranı
-   cekisKontrol:0.6,                          // patinajı önleme (1: çekiş tutuşun %65'inde kesilir)
+   cekisKontrol:0.6,                          // patinajı önleme (1: çekiş tutuşun %65'inde kesilir) ve virajda arka kayınca arkaya giden gücü kısma
    abs:1,                                     // frende tekerlek kilitlenmez, direksiyon tutar
    denge:0.6,                                 // arka kayarken savrulmayı büyüten dönüşü frenler (ESP benzeri; el freninde kapalı)
    yonTutma:3,                                // burnun dönüşü direksiyonun istediğine (v·tan(teker)/aks) bu hızla (1/sn) yaklaşır: bırakınca araç düzelir, kısa basış aracı savurmaz
@@ -102,7 +102,7 @@ const SURUS={
    porsa: {kutle:1640,onAgirlik:0.38,aks:0.54,agirlikMerkezi:0.45,cekisOn:0.3, tutus:2.25,fren:1.55,frenOn:0.58,atalet:0.66,denge:0.95}, // 9-Bir-Bir Turbo, motor arkada: çıkışta çok çeker, kalkışta burnu hafif
    ferro: {kutle:1430,onAgirlik:0.41,aks:0.59,agirlikMerkezi:0.4, cekisOn:0,   tutus:2.3, fren:1.5, frenOn:0.6, atalet:0.62,denge:0.97}, // Rosso F8, ortadan motorlu arkadan itişli: çok tutar, sınırı keskin
    lambo: {kutle:1420,onAgirlik:0.43,aks:0.57,agirlikMerkezi:0.4, cekisOn:0.35,tutus:2.35,fren:1.55,frenOn:0.6, atalet:0.62,denge:0.95}, // Toro, ortadan motorlu dört çeker: çevik ve güvenli
-   bugi:  {kutle:1995,onAgirlik:0.43,aks:0.6, agirlikMerkezi:0.42,cekisOn:0.45,tutus:2.3, fren:1.55,frenOn:0.6, atalet:0.7, denge:0.93}, // Şiron: ağır dört çeker, düz yolda roket, virajda kütlesini hissettirir
+   bugi:  {kutle:1995,onAgirlik:0.43,aks:0.6, agirlikMerkezi:0.42,cekisOn:0.35,tutus:2.3, fren:1.55,frenOn:0.6, atalet:0.7, denge:0.95}, // Şiron: ağır dört çeker, düz yolda roket, virajda kütlesini hissettirir
    dolmus:{kutle:2600,onAgirlik:0.5, aks:0.64,agirlikMerkezi:0.85,cekisOn:0,   tutus:1.45,fren:0.95,frenOn:0.66,atalet:1,   denge:0.88}, // Fort Tranzit dolmuş: yüksek ve ağır, erken burun kaçırır
    bus:   {kutle:12000,onAgirlik:0.38,aks:0.5,agirlikMerkezi:1.2, cekisOn:0,   tutus:1.25,fren:0.75,frenOn:0.6, atalet:1,   denge:0.94}, // İETT otobüsü: 12 m, ağır, geniş döner
   },
@@ -182,8 +182,12 @@ function aracKatalog(c){const K=SURUS.katalog,m=c.m,g=K.govde[m.body]||K.govde.s
 const DER=Math.PI/180;
 // Lastik: yanal kuvvet oranı kayma açısına göre (Pacejka'nın sade biçimi). Tepe açısında 1, sonra azalır.
 function lastikEgri(al,Y){const C=Y.lastik.egri,B=Math.tan(Math.PI/(2*C))/(Y.lastik.tepeAci*DER);return Math.sin(C*Math.atan(B*al));}
-// Aks: istenen boyuna kuvveti tutuş dairesine sığdırır, kalan yanal tutuşu verir. patinaj: tekerlek kayıyor (dönüyor ya da kilitli).
-function aksKuvvet(Fx,cap,limit){const sinir=cap*limit;if(Math.abs(Fx)<=sinir)return{Fx,yanal:Math.sqrt(Math.max(0,cap*cap-Fx*Fx)),patinaj:0};
+// Aks: istenen boyuna kuvveti tutuş dairesine sığdırır, kalan yanal tutuşu verir. limit < 1: yardım (çekiş kontrolü, ABS) kuvveti
+// tutuşun bu payında keser, tekerlek kaymaz. limit ≥ 1 (yardım kapalı): tutuşu aşan kuvvet tekerleği kaydırır (patinaj ya da
+// kilitlenme): boyuna tutuşun %90'ı kalır, yanal tutuş %30'a düşer.
+function aksKuvvet(Fx,cap,limit){
+ if(limit<1)Fx=clamp(Fx,-cap*limit,cap*limit);
+ if(Math.abs(Fx)<=cap)return{Fx,yanal:Math.sqrt(Math.max(0,cap*cap-Fx*Fx)),patinaj:0};
  return{Fx:Math.sign(Fx)*cap*0.9,yanal:cap*0.3,patinaj:1};}
 function carAdimYeni(c,dt,acc,steer,hb){
  const S=SURUS,Y=S.yeni,Ya=Y.yardim,m=c.m,K=aracKatalog(c),g=S.yokus.g,F=S.fren,G=S.geri;
@@ -224,11 +228,14 @@ function carAdimYeni(c,dt,acc,steer,hb){
  else{c.bp=0;const B=S.bosta;bosta=Math.min(B.tavan,B.taban+au*B.egim)+au*B.hava;}
  const yon=u>=0?1:-1,fd=M*surus,fb=M*fren,cek=clamp(K.cekisOn,0,1);
  let FxF=fd*cek-yon*fb*K.frenOn,FxR=fd*(1-cek)-yon*fb*(1-K.frenOn);
- const tcl=1-0.35*clamp(Ya.cekisKontrol,0,1),absl=Ya.abs>0?0.92:1.2;
- const lim=(Fx)=>Fx*yon<0?absl:tcl;   // frenlerken ABS, çekerken çekiş kontrolü sınırı
- let on=aksKuvvet(FxF,capF,lim(FxF)),ark;
+ // çekiş kontrolü: çekiş aksın tutuşunun bir payıyla sınırlı; arka kaymaya başlayınca (virajda gaz) arkaya giden güç de kesilir,
+ // gaz aracı fırlatmaz. ABS: fren tutuşun %92'sini geçmez, tekerlek kilitlenmez.
+ const tk=clamp(Ya.cekisKontrol,0,1),tcl=1-0.35*tk,absl=Ya.abs>0?0.92:1.2;
+ const arK=c.kayma?Math.abs(c.kayma.arka)/(Y.lastik.tepeAci*DER):0,tclR=tcl*clamp(1-tk*1.5*Math.max(0,arK-0.4),0.15,1);
+ const lim=(Fx,arka)=>Fx*yon<0?absl:arka?tclR:tcl;
+ let on=aksKuvvet(FxF,capF,lim(FxF,false)),ark;
  if(hb&&au>0.3)ark={Fx:-yon*capR*Y.elFreni.kilit,yanal:capR*Y.elFreni.yanal,patinaj:1};
- else ark=aksKuvvet(FxR,capR,lim(FxR));
+ else ark=aksKuvvet(FxR,capR,lim(FxR,true));
  // yanal: tekerin kayma açısı (teker eksenine göre), kuvvet tutuş dairesinde kalanla sınırlı
  const cd=Math.cos(delta),sd=Math.sin(delta),vfy=v+a*r,vry=v-b*r;
  const wfx=u*cd+vfy*sd,wfy=-u*sd+vfy*cd;

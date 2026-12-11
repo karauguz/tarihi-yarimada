@@ -158,6 +158,9 @@ let yeniOzet = '';
       if (kms === 80 && gaz === 0) donus1[mk] = a1;
     }
     dogru(donus1.ferro > donus1.egea + 5, `yeni model: Ferrara 80 km/s'te Egeya'dan çevik dönmeli (${donus1.ferro.toFixed(0)}° / ${donus1.egea.toFixed(0)}°)`);
+    // çekiş kontrolü gücü keser, tekerleği kaydırmaz: tam gazla 0'dan 10 sn düz giderken hiçbir araçta patinaj olmaz
+    for (const mk of Object.keys(A)) { const c = yap(mk); let p = 0; for (let i = 0; i < 600; i++) { kit.carPhys(c, 1 / 60, 1, 0, false); p += c.kayma.patinajOn + c.kayma.patinajArka; }
+      dogru(p === 0, `yeni model ${mk}: çekiş kontrolü açıkken tam gazda tekerlek kaymamalı (${p} adım patinaj)`); }
     // yüksek hızda kısa direksiyon basışı küçük düzeltmedir: tam gazla 120 km/s'te (yetişemeyen azami hızında) 0,15 sn basış
     // burnu en çok 18° çevirir (Porşa 160'ta 10°); sağa sola art arda düzeltmeler aracı kaydırmaz ve yolundan çıkarmaz.
     const dokun = (mk, kms, sure) => { const c = yap(mk); for (let t = 0; t < 60 && Math.hypot(c.vx, c.vy) * 3.6 < kms; t += 1 / 60) kit.carPhys(c, 1 / 60, 1, 0, false);
