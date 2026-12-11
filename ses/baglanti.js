@@ -169,12 +169,40 @@ function yankiSesi(zorla) {
   const [b, s] = yankiBolgesi(); SES.yanki.bolge(b, s);
 }
 
+// Ortam (S7, sentez): deniz kıyıya yakınlıkla, şehir uğultusu karada, rüzgâr yükseklikle ve denizde, cırcır gece.
+// Deniz: oyuncunun çevresinde üç halkada 8'er nokta; su olanların ağırlıklı payı (yakın halka daha ağır).
+// Su: ulaşım katmanı kurulduysa onun su sınaması (maske biti 8, kara + iskele, yoksa su; harita kenarı su sayılmaz),
+// kurulmadıysa kara biti 1 yoksa su.
+function denizPayi(x, y) {
+  const U = window.ULASIM, suMu = U && U.U && U.U.kur && U.su ? U.su : (px, py) => px > 8 && py > 8 && !(mb(px, py) & 1);
+  let top = 0, su = 0;
+  for (const [r, w] of [[25, 3], [60, 2], [130, 1]]) for (let k = 0; k < 8; k++) {
+    const a = k * Math.PI / 4 + r; top += w; if (suMu(x + Math.cos(a) * r, y + Math.sin(a) * r)) su += w;
+  }
+  return su / top;
+}
+const ORTAM = { son: -1 };
+function ortamSesi(zorla) {
+  if (!AC || !SES.ortam) return;
+  const t = AC.currentTime; if (!zorla && t - ORTAM.son < 0.5) return; ORTAM.son = t;
+  if (MODE !== 'world') { SES.ortam.guncelle({}); return; }
+  const deniz = denizPayi(player.x, player.y), gece = Math.max(0, Math.min(1, (DARK - 0.3) / 0.7));
+  const yuks = yer(player.x, player.y), c = player.car;
+  SES.ortam.guncelle({
+    deniz,
+    sehir: (1 - 0.7 * deniz) * (1 - 0.4 * gece),
+    ruzgar: Math.min(1, 0.2 + 0.4 * deniz + 0.4 * Math.max(0, Math.min(1, (yuks - 20) / 60))),
+    gece: gece * (1 - 0.6 * deniz),
+    kabin: c && player.hidden && c.type !== 'moto' ? 1 : 0,
+  });
+}
+
 // Her karede bir kez (index.html döngüsü): kalite kademesi, dinleyici ve sürekli konumlu sesler.
 function sesKaresi() {
   if (!AC) return;
   try {
     if (window.KALITE && KALITE.etkin) SES.konum.kalite(KALITE.etkin());
-    sesDinleyici(); sirenSound(); heliSesi(); vapurSesi(); trafikSesi(); yankiSesi();
+    sesDinleyici(); sirenSound(); heliSesi(); vapurSesi(); trafikSesi(); yankiSesi(); ortamSesi();
   } catch (e) { console.error(e); }
 }
 

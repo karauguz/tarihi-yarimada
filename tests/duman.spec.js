@@ -413,6 +413,27 @@ test('yankı: bölge seçilir, ıslak ses açılır; tünel geçişinde tünel y
   }
 });
 
+// Ortam sesleri (S7, sentez kısmı): denize yakınken deniz, gece cırcır böcekleri, araçta kabin süzgeci.
+test('ortam sesleri: deniz kıyısında deniz, gece cırcır, araçta kabin süzgeci', async () => {
+  const s = await page.evaluate(async () => {
+    const asil = window.sesKaresi; window.sesKaresi = () => {};
+    const eski = { x: player.x, y: player.y, DARK };
+    try {
+      const f = ferries[0];
+      player.x = f.x; player.y = f.y; DARK = 1; ortamSesi(true);
+      const denizde = SES.ortam.durum();
+      Object.assign(player, { x: eski.x, y: eski.y }); DARK = 0; ortamSesi(true);
+      const karada = SES.ortam.durum();
+      return { denizde, karada, aracta: !!(player.car && player.hidden) };
+    } finally { Object.assign(player, { x: eski.x, y: eski.y }); DARK = eski.DARK; window.sesKaresi = asil; }
+  });
+  expect(s.denizde.kurulu).toBe(true);
+  expect(s.denizde.deniz, 'vapurun yerinde deniz sesi').toBeGreaterThan(0.5);
+  expect(s.denizde.gece, 'gece cırcır böcekleri').toBeGreaterThan(0.2);
+  expect(s.karada.gece, 'gündüz cırcır yok').toBe(0);
+  if (s.aracta) expect(s.karada.kabin, 'araçta kabin süzgeci').toBeGreaterThan(0.5);
+});
+
 test('Avrasya Tüneli: araçla Avrupa ağzına girilir, ücret düşer, araç Asya çıkışında belirir', async () => {
   const r = await page.evaluate(() => {
     const c = window.__testAraci, A = TUNEL.AGIZ[0];
