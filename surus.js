@@ -34,14 +34,21 @@ const SURUS={
  tutus:{taban:0.45,olcekAraba:32,olcekMoto:40}, // tutuş = max(taban, 1/(1+v/olcek))
  altAdim:{boy:0.7,enCok:5},      // çarpışma için alt adım: en çok boy m yol, en çok enCok adım
  adim:{hz:120,enCok:12},         // sabit fizik adımı: saniyede hz adım, bir karede en çok enCok adım (gerisi atılır)
- // Şanzıman: vites ve devir. Bugünkü fizik vites bilmez; bunlar hızdan türetilir ve yalnız ses, kamera, gösterge içindir
- // (sürüşü etkilemez). Yeni araç modelinde (sürüş planı 3. adım) gerçek şanzımandan gelecek, aracDurum arayüzü aynı kalır.
+ // Şanzıman: tek otomatik şanzıman (vites ve devir), ses dalındaki geçici şanzımandan (ses/hesap.js vitesOranlari, vitesAdimi)
+ // buraya taşındı. Vites dizisi aracın kendi tam gaz hız-zaman eğrisinden kurulur; klavyede gaz ya tam ya hiç olduğundan
+ // büyütme anlık tuşa değil yumuşatılmış gaza bakar, kısa basıp bırakmak vitesi oynatmaz. Eski modelde yalnız ses, kamera ve
+ // gösterge içindir; yeni modelde vites atarken çekiş kısa süre kesilir (yeni.vitesKesinti).
  sanziman:{
-  vites:{araba:5,super:7,otobus:4,moto:6},        // vites sayısı, araç sınıfına göre
-  tepe:0.97,egri:0.85,                          // son vitesin üst hızı vmax·tepe; k. vitesin üst hızı tepe·(k/n)^egri (alt vitesler kısa)
-  altOran:0.62,                                 // vites atınca devir, bir önceki vitesin üst hızının bu oranından başlar
-  taban:0.08,rolantiGaz:0.38,                   // devir oranı: hareket hâlinde en az taban; dururken gaza basınca en çok rolantiGaz
-  gecis:0.12,gecisDusus:0.8,                    // vites geçişi sn; geçiş sırasında devir oranı çarpanı
+  vites:{araba:5,super:7,otobus:4,moto:6},        // en çok vites sayısı, araç sınıfına göre (en kısa vites enKisa sn'ye sığmazsa azalır, en az 3)
+  tepe:0.97,                                    // son vitesin üst hızı vmax·tepe
+  uzama:1.4,bir:1.3,enKisa:1.3,                 // her vites bir öncekinden uzama kat uzun sürer; birinci vites ikinciden bir kat; en kısa vites en az enKisa sn
+  tamGaz:0.92,                                  // tam gazda büyütme devri (dizi kurulurken)
+  buyut:0.56,buyutGaz:0.36,                     // büyütme devri: buyut + buyutGaz·gaz² (gazsız 0,56: gaz bırakınca üst vitese geçer; tam gazda 0,92)
+  kucult:0.26,kickdown:0.33,                    // küçültme: devir kucult'un altında ya da gaz uzun süre tam basılı ve devir kickdown'un altında
+  bekle:1,                                      // iki vites değişimi arasında en az bekleme (sn)
+  gazYukari:0.35,gazAsagi:0.9,                  // gazın yumuşatılma süresi (sn): basınca ve bırakınca
+  taban:0.08,rolantiGaz:0.3,                    // rölanti devir oranı (ses tarafındaki 0,08); dururken gaza basınca devir artışı
+  gecis:0.15,gecisDusus:0.8,                    // gazdayken vites atma süresi sn; geçiş sırasında devir oranı çarpanı
   yumusak:12,                                   // devirin hedefe yaklaşma hızı (1/sn)
   devir:{araba:{rolanti:800,kesme:6500},super:{rolanti:950,kesme:8500},otobus:{rolanti:600,kesme:2600},moto:{rolanti:1300,kesme:10500}}, // d/dk
  },
@@ -50,6 +57,7 @@ const SURUS={
  // tutuşu düşer (sin(egri·atan(B·α))). Boyuna ivme yükü akslar arasında kaydırır: frende ön, gazda arka yüklenir.
  // Her aks tutuş dairesiyle sınırlı: gaz ya da fren aksın yanal tutuşunu yer. Aracın kimliği katalogdan (aşağıda).
  yeni:{
+  vitesKesinti:0.5,                           // gazdayken vites atma süresince (sanziman.gecis) çekişin kesilen payı: vites hissi
   ivme:1.8,                                   // MODELS.acc çarpanı, eski modelle aynı (Egeya 0–100 ≈ 4,1 sn; 1,1 denendi, kullanıcıya göre araçlar kalkmıyordu)
   lastik:{tepeAci:8,egri:1.2,yukDuyar:0.12},   // tepe kayma açısı (°); eğri biçimi (1,2: tepeden sonra tutuş %5 düşer, kayma tutulabilir); yük arttıkça tutuş katsayısının düşüşü
   direksiyon:{aci:45,hiz:12,hizOlcek:16,ortala:18}, // en büyük teker açısı (°; arcade: gerçeğinden geniş); kırılma hızı (1/sn), hız arttıkça hiz/(1+v/hizOlcek) ile yavaşlar (yüksek hızda kısa basış küçük düzeltme olur); ortalanma hızı
@@ -128,7 +136,7 @@ function surusFark(){return surusYapraklar(SURUS_RESMI).map(([yol,resmi])=>({yol
 // Elle verilmiş aralıklar: oranlar ve yardımlar sıfır olabilir (yardım kapalı, arkadan itiş). Diğerleri değerin kendisinden (panel).
 const SURUS_ARALIK=[
  [/^yeni\.yardim\.savrulmaSinir$/,5,90,1],[/^yeni\.yardim\.savrulmaGuc$/,0,20,0.5],[/^yeni\.yardim\.yonTutma$/,0,12,0.25],[/^yeni\.yardim\.yanalTutus$/,1,2,0.05],[/^yeni\.kamera\.(kayma|ivme)$/,0,1,0.01],[/^yeni\.yardim\./,0,1.5,0.05],
- [/\.(cekisOn|frenOn|onAgirlik)$/,0,1,0.01],[/^katalog\..*\.denge$/,0.5,1.5,0.01],[/^yeni\.yuk\.oran$/,0,1.5,0.05],[/^yeni\.elFreni\./,0,1,0.01],
+ [/\.(cekisOn|frenOn|onAgirlik)$/,0,1,0.01],[/^katalog\..*\.denge$/,0.5,1.5,0.01],[/^yeni\.yuk\.oran$/,0,1.5,0.05],[/^yeni\.vitesKesinti$/,0,1,0.05],[/^yeni\.elFreni\./,0,1,0.01],
 ];
 function surusAralik(yol){for(const[re,min,max,step]of SURUS_ARALIK)if(re.test(yol))return{min,max,step};return null;}
 function surusUygula(girdi){
@@ -232,6 +240,7 @@ function carAdimYeni(c,dt,acc,steer,hb){
  else{c.bp=0;const B=S.bosta;bosta=Math.min(B.tavan,B.taban+au*B.egim)+au*B.hava;}
  // yön önceliği (arcade): direksiyon kırıkken gaz kısılır, lastik tutuşu çekişe değil dönüşe gider (klavyede gaz basılı viraj alınır)
  if(surus>0&&u>5)surus*=Math.max(0.1,1-clamp(Ya.yonOnceligi,0,1)*Math.abs(c.steer||0));
+ if(surus>0&&(c.vitesT||0)>0)surus*=1-clamp(Y.vitesKesinti,0,1);   // vites atarken çekiş kısa süre kesilir (şanzıman gecis sn)
  const yon=u>=0?1:-1,fd=M*surus,fb=M*fren,cek=clamp(K.cekisOn,0,1);
  let FxF=fd*cek-yon*fb*K.frenOn,FxR=fd*(1-cek)-yon*fb*(1-K.frenOn);
  // çekiş kontrolü: çekiş aksın tutuşunun bir payıyla sınırlı; arka kaymaya başlayınca (virajda gaz) arkaya giden güç de kesilir,
@@ -307,16 +316,39 @@ function moveCar(c,dt){
 
 // araç sınıfı: şanzıman ve devir ayarlarının anahtarı
 function aracSinifi(m){return m.type==='moto'?'moto':m.body==='bus'||m.body==='minibus'?'otobus':m.body==='super'||m.body==='coupe'?'super':'araba';}
-// Hızdan vites ve devir (her fizik adımında). Bugünkü ses kodundaki (engineSound2) geçici hesabın aynısı, sürüş tarafına alındı:
-// vitesler hızla dolar, vites atınca devir düşer, geçiş sırasında kısa bir devir kaybı olur. Sürüşü etkilemez.
+// Vites dizisi: her vitesin kırmızı çizgi hızı (m/s), artan, sonuncusu azami hız. Aracın tam gaz hız-zaman eğrisinden: ikinci
+// vitesten sonra her vites bir öncekinden uzama kat uzun sürer (gerçek arabada da üst vitesler uzundur), birinci vites
+// ikinciden bir kat uzun (yoksa kalkıştaki 1→2 büyütmesinde devir çöker). Büyütmeden sonra devir ≈ 0,55, 0,65, 0,7, 0,8.
+// Ayar ya da ivme değişince yeniden kurulur.
+const VITES_DIZI=new WeakMap();
+function vitesDizisi(m,ivme){
+ const Z=SURUS.sanziman,s=aracSinifi(m),top=m.vmax*Z.tepe,ana=[ivme,SURUS.gucUs,Z.uzama,Z.bir,Z.enKisa,Z.tamGaz,Z.vites[s],top].join();
+ const e=VITES_DIZI.get(m);if(e&&e.ana===ana)return e.vg;
+ const dt=0.02,hiz=[0];let v=0,t=0;
+ while(v<0.95*top&&t<60){v+=Math.max(0,m.acc*ivme*GUC(v/m.vmax))*dt;t+=dt;hiz.push(v);}
+ const w=k=>k===0?Z.bir:Math.pow(Z.uzama,k-1),pay=n=>{let q=0;for(let k=0;k<n;k++)q+=w(k);return q;};
+ let n=Math.max(1,Z.vites[s]|0);while(n>3&&t/pay(n)<Z.enKisa)n--;
+ const d0=t/pay(n),vg=[];let tk=0;
+ for(let k=0;k<n-1;k++){tk+=d0*w(k);vg.push(Math.min(top*0.98,Math.max(hiz[Math.min(hiz.length-1,Math.round(tk/dt))]/Z.tamGaz,(vg[k-1]||0)+0.5)));}
+ vg.push(top);VITES_DIZI.set(m,{ana,vg});return vg;}
+// Şanzımanın bir adımı (her fizik adımında): vites ve devir. Büyütme yumuşatılmış gaza bakar (tam gazda devir 0,92'de, gazsızda
+// 0,56'da: gaz bırakınca bir saniye içinde üst vites, şehirde düşük devir); küçültme devir 0,26'nın altına inince ya da gaz uzun
+// süre tam basılı ve devir düşükse (kickdown). Her değişimden sonra 1 sn yeni değişim yok: vites avı yok.
 function sanziman(c,dt){
- const Z=SURUS.sanziman,m=c.m,s=aracSinifi(m),n=Z.vites[s],top=m.vmax*Z.tepe,fw=c.fw||0,v=Math.abs(fw),ust=k=>top*Math.pow(k/n,Z.egri);
- let g=1;while(g<n&&v>ust(g))g++;
- if(c.vites>0&&g>c.vites)c.vitesT=Z.gecis;c.vitesT=Math.max(0,(c.vitesT||0)-dt);
- const lo=g>1?ust(g-1)*Z.altOran:0,hi=ust(g);
- let o=v<SURUS.durHiz?(c.thr||0)*Z.rolantiGaz:Z.taban+(1-Z.taban)*clamp((v-lo)/(hi-lo),0,1);if(c.vitesT>0)o*=Z.gecisDusus;
+ const Z=SURUS.sanziman,vg=vitesDizisi(c.m,c.model==='yeni'?SURUS.yeni.ivme:SURUS.ivme),n=vg.length,fw=c.fw||0,hiz=Math.abs(fw),gaz=clamp(c.thr||0,0,1);
+ const d=c.sz||(c.sz={vites:0,bekle:0,gazS:gaz,gecis:0});
+ d.gazS+=(gaz-d.gazS)*(1-Math.exp(-dt/(gaz>d.gazS?Z.gazYukari:Z.gazAsagi)));
+ d.bekle=Math.max(0,d.bekle-dt);d.gecis=Math.max(0,d.gecis-dt);
+ let v=clamp(d.vites|0,0,n-1);const dv=k=>hiz/vg[k];
+ if(hiz<SURUS.durHiz)v=0;
+ else if(!d.bekle){
+  if(v<n-1&&dv(v)>Z.buyut+Z.buyutGaz*d.gazS*d.gazS){v++;d.bekle=Z.bekle;if(gaz>0.2)d.gecis=Z.gecis;}
+  else if(v>0&&(dv(v)<Z.kucult||(d.gazS>0.9&&gaz>0.5&&dv(v)<Z.kickdown&&dv(v-1)<0.7))){v--;d.bekle=Z.bekle;}}
+ d.vites=v;
+ const r=Math.min(1,Math.max(Z.taban+0.07*clamp(hiz/3,0,1)+(v===0?gaz*Z.rolantiGaz:0),dv(v)));
+ let o=clamp((r-Z.taban)/(1-Z.taban),0,1);if(d.gecis>0)o*=Z.gecisDusus;   // devir oranı: 0 rölanti, 1 kesme
  c.devirO=c.devirO===undefined?o:c.devirO+(o-c.devirO)*(1-Math.exp(-Z.yumusak*dt));
- c.vites=fw<-SURUS.yonEsik?-1:g;}
+ c.vitesT=d.gecis;c.vitesSayisi=n;c.vites=fw<-SURUS.yonEsik?-1:v+1;}
 // Aracın anlık durumu. Ses, kamera, ağ ve panel aracı bu arayüzden okur; alan adları ve birimleri sözleşmedir, değişirse
 // okuyanlar da değişir. Yeni araç modeli (sürüş planı 3. adım) aynı alanları gerçek değerlerle doldurur, tekerlek başına
 // yük ve kayma da o zaman eklenir. Hızlar m/s, ivmeler g, açılar derece, devir d/dk, oranlar 0–1.
@@ -336,7 +368,7 @@ function aracDurum(c){
  return{hiz:v,kms:v*3.6,ileri:fw,yanal:lt,kaymaAcisi:v>1?Math.atan2(lt,Math.abs(fw))*180/Math.PI:0,donus:c.yr||0,
   boyunaG:(c.ivme||0)/9.81,yanalG:yeni?c.ay/9.81:fw*(c.yr||0)/9.81,egim:c.egim||0,
   gaz:c.thr||0,fren:c.bp||0,elFreni:!!c.hb,stop:!!c.brk,direksiyon:c.steer||0,
-  vites:c.vites||1,vitesSayisi:Z.vites[s],vitesGecisi:(c.vitesT||0)>0,devir:D.rolanti+(D.kesme-D.rolanti)*o,devirOrani:o,rolanti:D.rolanti,kesme:D.kesme,
+  vites:c.vites||1,vitesSayisi:c.vitesSayisi||vitesDizisi(m,c.model==='yeni'?SURUS.yeni.ivme:SURUS.ivme).length,vitesGecisi:(c.vitesT||0)>0,devir:D.rolanti+(D.kesme-D.rolanti)*o,devirOrani:o,rolanti:D.rolanti,kesme:D.kesme,
   sinif:s,can:c.hp,pert:!!c.wreck||c.hp<=0,
   model:yeni?'yeni':'eski',kaymaOn:yeni?k.on/DER:0,kaymaArka:yeni?k.arka/DER:0,patinaj:yeni&&!!(k.patinajOn||k.patinajArka),
   onYuk:yeni?c.yuk.on/(c.yuk.on+c.yuk.arka):0};}

@@ -88,6 +88,20 @@ for (const [fps, t] of Object.entries(taban.kareHizi.fps)) {
   dogru(kit.aracDurum(null) === null, 'aracDurum(null) null dönmeli');
 }
 
+// şanzıman: klavyede gaz ya tam ya hiç; gaza aralıklı basmak vitesi oynatmaz, sabit hızda vites değişmez, her araçta en az 3 vites
+{
+  for (const mk of Object.keys(kit.MODELS)) {
+    const m = kit.MODELS[mk], yap = (vx = 0) => { const c = { x: 0, y: 0, a: 0, vx, vy: 0, L: m.L, Wd: m.W, type: m.type || 'car', mk, m, hp: 100, steer: 0, thr: 0, wreck: false }; kit.ortam.player.car = c; return c; };
+    let c = yap(), deg = 0, o = 1;
+    for (let i = 0; i < 40 * 60; i++) { kit.carPhys(c, 1 / 60, (i % 36) < 18 ? 1 : 0, 0, false); const v = kit.aracDurum(c).vites; if (v !== o) deg++; o = v; }
+    dogru(deg <= 6, `${mk}: gaza 0,3 sn aralıklarla basınca 40 sn'de en çok 6 vites değişimi olmalı (${deg})`);
+    const hz = Math.min(60 / 3.6, m.vmax * 0.6); c = yap(hz); let deg2 = 0, o2 = null;
+    for (let i = 0; i < 20 * 60; i++) { kit.carPhys(c, 1 / 60, 0.3, 0, false); const s = Math.hypot(c.vx, c.vy); c.vx *= hz / s; c.vy *= hz / s; const v = kit.aracDurum(c).vites; if (i > 180 && o2 !== null && v !== o2) deg2++; o2 = v; }
+    dogru(deg2 === 0, `${mk}: sabit hızda vites değişmemeli (${deg2} değişim)`);
+    dogru(kit.aracDurum(c).vitesSayisi >= 3, `${mk}: en az 3 vites olmalı`);
+  }
+}
+
 // ayar paneli yardımcıları: fark, uygula (yalnız bilinen yollar, sonlu ve işareti korunan sayılar), resmî değerlere dönüş
 {
   dogru(kit.surusFark().length === 0, 'yüklenince SURUS resmî değerlerde olmalı');
