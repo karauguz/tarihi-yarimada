@@ -3068,7 +3068,7 @@ function skids3D(){if(!SKID.dirty)return;SKID.dirty=false;
  R3.skidDone=SKID.n;geo.attributes.position.needsUpdate=true;geo.attributes.color.needsUpdate=true;geo.setDrawRange(0,Math.min(SKID.n,SKID.max)*6);}
 
 // =============================================================== sesler: motor, lastik, korna
-let NOISEBUF=null;function noiseBuf(a){if(!NOISEBUF){NOISEBUF=a.createBuffer(1,a.sampleRate*2,a.sampleRate);const d=NOISEBUF.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1;}return NOISEBUF;}
+function noiseBuf(a){return SES.gurultuTamponu();} // ortak 2 sn beyaz gürültü (ses/cekirdek.js): motor, lastik, radyo davulları, noise()
 function shaperCurve(k){const n=1024,c=new Float32Array(n);for(let i=0;i<n;i++){const x=i/(n-1)*2-1;c[i]=(1+k)*x/(1+k*Math.abs(x));}return c;}
 let ENG2=null,HORN={stop:0};
 function engineSound2(){const a=AC;if(!a)return;const t=a.currentTime,c=player.car;

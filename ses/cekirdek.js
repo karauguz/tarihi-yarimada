@@ -63,13 +63,20 @@
   }
 
   // Kısa gürültü patlaması (vuruş, çarpma, düşme): eski noise() ile aynı ses.
+  // Eskiden her çağrı yeni bir tampon üretip Math.random ile dolduruyordu (M16 saniyede ~10 kez, bomba ~53.000 örnek).
+  // Şimdi ortak tamponun rastgele bir yerinden çalar; aynı (1 - t)^2 sönüm kazanç eğrisiyle uygulanır.
+  const ZARF = H.gurultuZarfi(64), zarf = new Float32Array(ZARF.length);
   function noise(dur, vol = 0.3, busAd = 'efekt') {
-    const a = baglam(); if (!a) return;
-    const n = (a.sampleRate * dur) | 0, b = a.createBuffer(1, Math.max(1, n), a.sampleRate), d = b.getChannelData(0);
-    for (let i = 0; i < n; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / n, 2);
+    const a = baglam(); if (!a || !(dur > 0)) return;
+    const tampon = gurultuTamponu(), t = a.currentTime;
     const s = a.createBufferSource(), gn = a.createGain(), f = a.createBiquadFilter();
-    f.type = 'lowpass'; f.frequency.value = 700; gn.gain.value = vol; s.buffer = b;
-    s.connect(f); f.connect(gn); gn.connect(busAl(busAd)); s.start();
+    f.type = 'lowpass'; f.frequency.value = 700; s.buffer = tampon;
+    for (let i = 0; i < ZARF.length; i++) zarf[i] = ZARF[i] * vol;
+    gn.gain.setValueCurveAtTime(zarf, t, dur);
+    const bas = H.gurultuBaslangic(tampon.duration, dur, Math.random());
+    if (dur > tampon.duration) s.loop = true;
+    s.connect(f); f.connect(gn); gn.connect(busAl(busAd));
+    s.start(t, bas); s.stop(t + dur);
   }
 
   let gurTampon = null;
