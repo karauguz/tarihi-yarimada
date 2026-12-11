@@ -141,12 +141,40 @@ function trafikSesi() {
   SES.trafik.guncelle(aday);
 }
 
+// Yankı bölgesi (S6): [bölge, şiddet]. Tünel geçişi > viyadük altı > bina arası (dar sokak) > açık alan.
+// Dar sokak: 8 yönde 18 m'ye kadar çarpışma ızgarasına (binalar) yoklama atılır; karşılıklı iki yönün ikisi de kapalıysa
+// o eksen "duvarlı" sayılır. En az iki duvarlı eksen sokak demektir, şiddet duvarlı eksen sayısıyla artar.
+function yankiBolgesi() {
+  const x = player.x, y = player.y;
+  if (window.TUNEL && TUNEL.gecis && TUNEL.gecis()) return ['tunel', 1];
+  if (typeof VIYAH === 'function' && !(player.kat | 0) && typeof hAt0 === 'function') {
+    const h0 = hAt0(x, y), ust = VIYAH(x, y, h0) - h0;
+    if (ust > 3 && ust < 30) return ['koprualti', 1];
+  }
+  if (typeof pushCircle !== 'function') return ['acik', 0];
+  const kapali = [];
+  for (let k = 0; k < 8; k++) {
+    const a = k * Math.PI / 4, cx = Math.cos(a), cy = Math.sin(a); let d = 0;
+    for (const s of [5, 10, 18]) { const q = pushCircle(x + cx * s, y + cy * s, 1.5); if (Math.abs(q[0]) + Math.abs(q[1]) > 1e-3) { d = s; break; } }
+    kapali.push(d);
+  }
+  let eksen = 0; for (let k = 0; k < 4; k++) if (kapali[k] && kapali[k + 4]) eksen++;
+  return eksen >= 2 ? ['sokak', Math.min(1, eksen / 3)] : ['acik', 0];
+}
+const YANKI = { son: -1 };
+function yankiSesi(zorla) {
+  if (!AC || !SES.yanki) return;
+  const t = AC.currentTime; if (!zorla && t - YANKI.son < 0.25) return; YANKI.son = t;
+  if (!SES.konum.tavan().yanki || MODE !== 'world') { SES.yanki.bolge('acik'); return; }
+  const [b, s] = yankiBolgesi(); SES.yanki.bolge(b, s);
+}
+
 // Her karede bir kez (index.html döngüsü): kalite kademesi, dinleyici ve sürekli konumlu sesler.
 function sesKaresi() {
   if (!AC) return;
   try {
     if (window.KALITE && KALITE.etkin) SES.konum.kalite(KALITE.etkin());
-    sesDinleyici(); sirenSound(); heliSesi(); vapurSesi(); trafikSesi();
+    sesDinleyici(); sirenSound(); heliSesi(); vapurSesi(); trafikSesi(); yankiSesi();
   } catch (e) { console.error(e); }
 }
 

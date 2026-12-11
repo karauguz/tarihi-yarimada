@@ -387,6 +387,32 @@ test('trafik sesleri: yakındaki hareketli araçlar pişirilmiş motor döngüs�
   expect(s.rms, 'trafik duyulur').toBeGreaterThan(0.001);
 });
 
+// Yankı (S6): bölgeye göre yankı açılır; tünel geçişinde tünel yankısı seçilir.
+test('yankı: bölge seçilir, ıslak ses açılır; tünel geçişinde tünel yankısı', async () => {
+  const s = await page.evaluate(async () => {
+    const bekle = ms => new Promise(r => setTimeout(r, ms));
+    const asil = window.sesKaresi; window.sesKaresi = () => {};
+    const tunel = window.TUNEL && TUNEL.gecis;
+    try {
+      const acik = yankiBolgesi();
+      if (window.TUNEL) TUNEL.gecis = () => true;
+      const tunelde = yankiBolgesi();
+      yankiSesi(true); await bekle(600);
+      const d = SES.yanki.durum();
+      if (window.TUNEL) TUNEL.gecis = tunel;
+      yankiSesi(true); await bekle(600);
+      return { acik, tunelde, durum: d, sonra: SES.yanki.durum(), kalite: SES.konum.tavan().yanki };
+    } finally { if (window.TUNEL) TUNEL.gecis = tunel; window.sesKaresi = asil; }
+  });
+  expect(['acik', 'sokak', 'koprualti']).toContain(s.acik[0]);
+  expect(s.tunelde[0], 'tünel geçişinde tünel bölgesi').toBe('tunel');
+  if (s.kalite) {
+    expect(s.durum.bolge).toBe('tunel');
+    expect(Math.max(...s.durum.islak), 'tünelde ıslak ses açık').toBeGreaterThan(0.1);
+    expect(s.sonra.bolge, 'tünelden çıkınca yankı tünel olmaz').not.toBe('tunel');
+  }
+});
+
 test('Avrasya Tüneli: araçla Avrupa ağzına girilir, ücret düşer, araç Asya çıkışında belirir', async () => {
   const r = await page.evaluate(() => {
     const c = window.__testAraci, A = TUNEL.AGIZ[0];
