@@ -1,0 +1,19 @@
+[out:json][timeout:240];
+(
+ relation["type"="route"]["route"~"^(subway|light_rail|tram|train|funicular|monorail|aerialway|ferry)$"](40.975,28.915,41.125,29.066);
+ relation["type"="route"]["route"="bus"]["network"~"etrob",i](40.975,28.915,41.125,29.066);
+ relation["type"="route"]["route"="bus"]["name"~"etrob",i](40.975,28.915,41.125,29.066);
+);
+out geom;
+(
+ relation["type"="route_master"]["route_master"~"^(subway|light_rail|tram|train|funicular|monorail|aerialway|ferry|bus)$"](40.975,28.915,41.125,29.066);
+);
+out tags;
+(
+ node["amenity"="ferry_terminal"](40.975,28.915,41.125,29.066);
+ way["amenity"="ferry_terminal"](40.975,28.915,41.125,29.066);
+ node["railway"="station"](40.975,28.915,41.125,29.066);
+ node["public_transport"="station"](40.975,28.915,41.125,29.066);
+ node["aerialway"="station"](40.975,28.915,41.125,29.066);
+);
+out center tags;
