@@ -324,7 +324,7 @@ HOOK.tick.push(dt=>{kur();if(!U.kur)return;
   const b=U.arac&&U.arac.tur==='tekne'?U.arac:null;
   const pa=U.arac&&U.arac.tur==='parasut'?U.arac:null;
   if(pa&&pa.faz==='serbest'){U.sesT=0.06;noise(0.09,Math.min(0.09,-pa.vz*0.0018));}
-  else if(best>0.02){U.sesT=1/(5+best*13);noise(0.05,0.11*best);}
+  // helikopter pervanesi sürekli ve konumlu çalar (ses/baglanti.js heliSesi)
   else if(b){U.sesT=0.11;tone([48+Math.abs(b.v)*3.2],0.13,'sawtooth',0.012+Math.abs(b.v)*0.0005);}
   else U.sesT=0.2;}});
 

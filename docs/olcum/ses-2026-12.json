@@ -1,0 +1,367 @@
+{
+ "tarih": "2026-12-11T13:14:44.848Z",
+ "commit": "a67b6d6",
+ "kip": "gercek-gpu",
+ "tarayici": "159.0.8154.6",
+ "kare": 120,
+ "serbest_sn": 5,
+ "sonuclar": [
+  {
+   "profil": "DÜŞÜK",
+   "kurulum": {
+    "kurulumKaresi": 0,
+    "aracta": true,
+    "kalite": "DÜŞÜK",
+    "motor": {
+     "hazir": false,
+     "yukleniyor": false,
+     "hata": null,
+     "tarif": "binek",
+     "acik": false,
+     "devir": 2313,
+     "etkin": false,
+     "kip": "pismis",
+     "pismisCaliyor": true
+    },
+    "bagimsiz": "running"
+   },
+   "evreler": [
+    {
+     "acik": false,
+     "kare_ms": {
+      "medyan": 1.2,
+      "p95": 1.7,
+      "ort": 1.25
+     },
+     "ses_ms": null,
+     "dongu_ms": {
+      "medyan": 8.3,
+      "p95": 9.7,
+      "ort": 8.35
+     },
+     "dongu_kare": 601,
+     "dusenKare": "yok"
+    },
+    {
+     "acik": true,
+     "kare_ms": {
+      "medyan": 1.3,
+      "p95": 1.8,
+      "ort": 1.32
+     },
+     "ses_ms": {
+      "medyan": 0,
+      "p95": 0.1,
+      "ort": 0.02
+     },
+     "dongu_ms": {
+      "medyan": 8.3,
+      "p95": 9.4,
+      "ort": 8.33
+     },
+     "dongu_kare": 601,
+     "dusenKare": "yok",
+     "durum": {
+      "trafik": 1,
+      "yanki": "acik",
+      "ortam": true,
+      "motor": "pismis",
+      "engelSorgusu": 0
+     }
+    },
+    {
+     "acik": false,
+     "kare_ms": {
+      "medyan": 1.1,
+      "p95": 1.7,
+      "ort": 1.17
+     },
+     "ses_ms": null,
+     "dongu_ms": {
+      "medyan": 8.3,
+      "p95": 9.3,
+      "ort": 8.33
+     },
+     "dongu_kare": 601,
+     "dusenKare": "yok"
+    },
+    {
+     "acik": true,
+     "kare_ms": {
+      "medyan": 1.2,
+      "p95": 1.6,
+      "ort": 1.22
+     },
+     "ses_ms": {
+      "medyan": 0,
+      "p95": 0.1,
+      "ort": 0.02
+     },
+     "dongu_ms": {
+      "medyan": 8.3,
+      "p95": 9.6,
+      "ort": 8.33
+     },
+     "dongu_kare": 601,
+     "dusenKare": "yok",
+     "durum": {
+      "trafik": 1,
+      "yanki": "acik",
+      "ortam": true,
+      "motor": "pismis",
+      "engelSorgusu": 0
+     }
+    }
+   ],
+   "yazmaGirisimi": {
+    "storage": 11,
+    "anahtarlar": [
+     "tarihiyarimada_v2",
+     "lswt-0.372094373613351740.467005328001174"
+    ],
+    "idb": 0,
+    "cerez": 0
+   },
+   "supabaseEngellenen": 5,
+   "sayfaHatalari": []
+  },
+  {
+   "profil": "ORTA",
+   "kurulum": {
+    "kurulumKaresi": 0,
+    "aracta": true,
+    "kalite": "ORTA",
+    "motor": {
+     "hazir": true,
+     "yukleniyor": false,
+     "hata": null,
+     "tarif": "eski4",
+     "acik": true,
+     "devir": 2378,
+     "etkin": true,
+     "kip": "model",
+     "pismisCaliyor": false
+    },
+    "bagimsiz": "running"
+   },
+   "evreler": [
+    {
+     "acik": false,
+     "kare_ms": {
+      "medyan": 1.6,
+      "p95": 2.5,
+      "ort": 1.72
+     },
+     "ses_ms": null,
+     "dongu_ms": {
+      "medyan": 8.3,
+      "p95": 9.2,
+      "ort": 8.33
+     },
+     "dongu_kare": 601,
+     "dusenKare": "yok"
+    },
+    {
+     "acik": true,
+     "kare_ms": {
+      "medyan": 1.8,
+      "p95": 2.7,
+      "ort": 1.86
+     },
+     "ses_ms": {
+      "medyan": 0,
+      "p95": 0.1,
+      "ort": 0.03
+     },
+     "dongu_ms": {
+      "medyan": 8.3,
+      "p95": 9.4,
+      "ort": 8.33
+     },
+     "dongu_kare": 601,
+     "dusenKare": "yok",
+     "durum": {
+      "trafik": 3,
+      "yanki": "acik",
+      "ortam": true,
+      "motor": "model",
+      "engelSorgusu": 265
+     }
+    },
+    {
+     "acik": false,
+     "kare_ms": {
+      "medyan": 1.7,
+      "p95": 2.3,
+      "ort": 1.69
+     },
+     "ses_ms": null,
+     "dongu_ms": {
+      "medyan": 8.3,
+      "p95": 9.2,
+      "ort": 8.33
+     },
+     "dongu_kare": 602,
+     "dusenKare": "yok"
+    },
+    {
+     "acik": true,
+     "kare_ms": {
+      "medyan": 1.7,
+      "p95": 2.3,
+      "ort": 1.7
+     },
+     "ses_ms": {
+      "medyan": 0,
+      "p95": 0.1,
+      "ort": 0.03
+     },
+     "dongu_ms": {
+      "medyan": 8.3,
+      "p95": 9.1,
+      "ort": 8.33
+     },
+     "dongu_kare": 601,
+     "dusenKare": "yok",
+     "durum": {
+      "trafik": 1,
+      "yanki": "acik",
+      "ortam": true,
+      "motor": "model",
+      "engelSorgusu": 415
+     }
+    }
+   ],
+   "yazmaGirisimi": {
+    "storage": 11,
+    "anahtarlar": [
+     "tarihiyarimada_v2",
+     "lswt-0.49749350061347720.8848942964897543"
+    ],
+    "idb": 0,
+    "cerez": 0
+   },
+   "supabaseEngellenen": 5,
+   "sayfaHatalari": []
+  },
+  {
+   "profil": "YÜKSEK",
+   "kurulum": {
+    "kurulumKaresi": 0,
+    "aracta": true,
+    "kalite": "YÜKSEK",
+    "motor": {
+     "hazir": true,
+     "yukleniyor": false,
+     "hata": null,
+     "tarif": "eski4",
+     "acik": true,
+     "devir": 2352,
+     "etkin": true,
+     "kip": "model",
+     "pismisCaliyor": false
+    },
+    "bagimsiz": "running"
+   },
+   "evreler": [
+    {
+     "acik": false,
+     "kare_ms": {
+      "medyan": 2.7,
+      "p95": 3.4,
+      "ort": 2.81
+     },
+     "ses_ms": null,
+     "dongu_ms": {
+      "medyan": 8.3,
+      "p95": 9.5,
+      "ort": 8.33
+     },
+     "dongu_kare": 601,
+     "dusenKare": "yok"
+    },
+    {
+     "acik": true,
+     "kare_ms": {
+      "medyan": 2.8,
+      "p95": 3.4,
+      "ort": 2.8
+     },
+     "ses_ms": {
+      "medyan": 0,
+      "p95": 0.1,
+      "ort": 0.03
+     },
+     "dongu_ms": {
+      "medyan": 8.3,
+      "p95": 9.6,
+      "ort": 8.33
+     },
+     "dongu_kare": 601,
+     "dusenKare": "yok",
+     "durum": {
+      "trafik": 5,
+      "yanki": "acik",
+      "ortam": true,
+      "motor": "model",
+      "engelSorgusu": 378
+     }
+    },
+    {
+     "acik": false,
+     "kare_ms": {
+      "medyan": 2.7,
+      "p95": 3.1,
+      "ort": 2.73
+     },
+     "ses_ms": null,
+     "dongu_ms": {
+      "medyan": 8.3,
+      "p95": 9.5,
+      "ort": 8.33
+     },
+     "dongu_kare": 601,
+     "dusenKare": "yok"
+    },
+    {
+     "acik": true,
+     "kare_ms": {
+      "medyan": 2.6,
+      "p95": 3.1,
+      "ort": 2.65
+     },
+     "ses_ms": {
+      "medyan": 0,
+      "p95": 0.1,
+      "ort": 0.04
+     },
+     "dongu_ms": {
+      "medyan": 8.3,
+      "p95": 9.5,
+      "ort": 8.33
+     },
+     "dongu_kare": 601,
+     "dusenKare": "yok",
+     "durum": {
+      "trafik": 3,
+      "yanki": "acik",
+      "ortam": true,
+      "motor": "model",
+      "engelSorgusu": 591
+     }
+    }
+   ],
+   "yazmaGirisimi": {
+    "storage": 11,
+    "anahtarlar": [
+     "tarihiyarimada_v2",
+     "lswt-0.77835103306577780.8036977746797811"
+    ],
+    "idb": 0,
+    "cerez": 0
+   },
+   "supabaseEngellenen": 5,
+   "sayfaHatalari": []
+  }
+ ]
+}

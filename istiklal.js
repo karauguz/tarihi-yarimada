@@ -63,7 +63,7 @@ function tramvay(dt){
   // önündeki oyuncu ya da araç: dur ve zil çal
   const onde=(x,y,gen)=>{const dx=x-TR.x,dy=y-TR.y,ah=dx*fx+dy*fy;return ah>0&&ah<TL/2+7&&Math.abs(-dx*fy+dy*fx)<gen;};
   let engel=false;if(!player.hidden&&!player.car&&onde(player.x,player.y,TW/2+0.5))engel=true;if(player.car&&onde(player.car.x,player.car.y,TW/2+1.2))engel=true;
-  if(engel){hedef=0;if(TR.zil<=0&&Math.hypot(player.x-TR.x,player.y-TR.y)<40){TR.zil=2.6;try{tone([1568,1175],0.22,'triangle',0.05);setTimeout(()=>{try{tone([1568,1175],0.22,'triangle',0.05);}catch(e){}},260);}catch(e){}}}
+  if(engel){hedef=0;if(TR.zil<=0&&Math.hypot(player.x-TR.x,player.y-TR.y)<40){TR.zil=2.6;try{const zil=()=>{if(!(typeof konumluSes==='function'&&konumluSes(TR.x,TR.y,2.5,h=>tone([1568,1175],0.22,'triangle',0.05,h),{ref:12,sure:0.3})))tone([1568,1175],0.22,'triangle',0.05);};zil();setTimeout(()=>{try{zil();}catch(e){}},260);}catch(e){}}}
   TR.zil-=dt;
   TR.v+=clamp(hedef-TR.v,-1.6*dt,0.7*dt);TR.s+=TR.v*TR.dir*dt;
   if(kalan<0.35||(TR.dir>0&&TR.s>=d.s)||(TR.dir<0&&TR.s<=d.s)){TR.s=d.s;TR.v=0;TR.bekle=d===DURAK[0]||d===DURAK[DURAK.length-1]?14:8;if(d.s>=HAT1)TR.dir=-1;else if(d.s<=HAT0)TR.dir=1;}}

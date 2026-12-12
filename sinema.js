@@ -43,21 +43,22 @@ const SOZ=[
  [109,'sen','Hadi kalk. Manzara kaçmaz; biz kaçarız.']];
 const KIM={sen:'Sen',defne:'Defne'};
 
-// ------------------------------------------------------------ ses: Türkçe seslendirme (assets/sinema/sozNN.mp3, SOZ ile aynı sırada) ve arabanın radyosundan hüzünlü müzik
+// ------------------------------------------------------------ ses: Türkçe seslendirme ('konusma' bus'ı) (assets/sinema/sozNN.mp3, SOZ ile aynı sırada) ve arabanın radyosundan hüzünlü müzik ('muzik' bus'ı). Genel ses çekirdeği window.SES (ses/cekirdek.js);
+// bu dosyanın kendi yükleme durumu SAHNE_SES.
 // Sesler Higgsfield'da üretildi: sözler ElevenLabs v4 (iki hazır ses), müzik ElevenLabs Music v2.5 (bağlama ve piyano, sözsüz, 2 dk).
-const SES={yuk:false,soz:[],muzik:null,kaynak:[],mg:null,mf:null};
-function sesYukle(){if(SES.yuk)return;const a=audio();if(!a)return;SES.yuk=true;
+const SAHNE_SES={yuk:false,soz:[],muzik:null,kaynak:[],mg:null,mf:null};
+function sesYukle(){if(SAHNE_SES.yuk)return;const a=audio();if(!a)return;SAHNE_SES.yuk=true;
  const al=(u,f)=>fetch(u).then(r=>r.ok?r.arrayBuffer():Promise.reject(r.status)).then(b=>a.decodeAudioData(b)).then(f).catch(()=>{});
- SOZ.forEach((_,i)=>al('assets/sinema/soz'+String(i).padStart(2,'0')+'.mp3',b=>{SES.soz[i]=b;}));al('assets/sinema/muzik.mp3',b=>{SES.muzik=b;});}
-function sesCal(b,hedef,kazanc,bas=0){const a=audio();if(!a||!b)return null;const s=a.createBufferSource(),g=a.createGain();s.buffer=b;g.gain.value=kazanc;s.connect(g);g.connect(hedef||a.destination);
- s.start(a.currentTime+0.02,bas);SES.kaynak.push(s);return{s,g};}
+ SOZ.forEach((_,i)=>al('assets/sinema/soz'+String(i).padStart(2,'0')+'.mp3',b=>{SAHNE_SES.soz[i]=b;}));al('assets/sinema/muzik.mp3',b=>{SAHNE_SES.muzik=b;});}
+function sesCal(b,hedef,kazanc,bas=0){const a=audio();if(!a||!b)return null;const s=a.createBufferSource(),g=a.createGain();s.buffer=b;g.gain.value=kazanc;s.connect(g);g.connect(hedef||window.SES.bus('konusma'));
+ s.start(a.currentTime+0.02,bas);SAHNE_SES.kaynak.push(s);return{s,g};}
 // müzik arabadan gelir: kapılar kapalıyken boğuk (alçak geçiren süzgeç), kamera arabaya yaklaştıkça yükselir, sessizce başlar ve biter
-function muzikBasla(A){const a=audio();if(!a||!SES.muzik||A.muzik)return;const f=a.createBiquadFilter();f.type='lowpass';f.frequency.value=1600;f.Q.value=0.4;
- const g=a.createGain();g.gain.value=0;f.connect(g);g.connect(a.destination);const m=sesCal(SES.muzik,f,1,Math.max(0,A.t-0.5));if(!m)return;A.muzik={f,g,m};}
+function muzikBasla(A){const a=audio();if(!a||!SAHNE_SES.muzik||A.muzik)return;const f=a.createBiquadFilter();f.type='lowpass';f.frequency.value=1600;f.Q.value=0.4;
+ const g=a.createGain();g.gain.value=0;f.connect(g);g.connect(window.SES.bus('muzik'));const m=sesCal(SAHNE_SES.muzik,f,1,Math.max(0,A.t-0.5));if(!m)return;A.muzik={f,g,m};}
 function muzikAdim(A){const M=A.muzik;if(!M)return;const a=audio(),c=A.c,cam=R3.camera.position,d=Math.hypot(cam.x-c.x,cam.z-c.y);
  const yakin=clamp(1-(d-4)/60,0.25,1),acik=A.kapi||(A.t>1&&A.t<3.2)?1:0,son=clamp((SURE-0.5-A.t)/3,0,1),bas=clamp(A.t/2.5,0,1);
  M.g.gain.setTargetAtTime(0.2*yakin*son*bas,a.currentTime,0.25);M.f.frequency.setTargetAtTime(acik?5200:1700+900*(1-yakin),a.currentTime,0.3);}
-function sesDur(){const a=audio();for(const s of SES.kaynak){try{s.stop(a?a.currentTime+0.05:0);}catch(e){}}SES.kaynak.length=0;}
+function sesDur(){const a=audio();for(const s of SAHNE_SES.kaynak){try{s.stop(a?a.currentTime+0.05:0);}catch(e){}}SAHNE_SES.kaynak.length=0;}
 
 // ------------------------------------------------------------ arayüz: sinema bantları, altyazı, sigara şeklinde süre çizgisi
 const kok=document.createElement('div');kok.id='sinema';kok.hidden=true;
@@ -234,9 +235,9 @@ HOOK.tick.push(dt=>{yerBul();if(!S.hazir)return;const A=S.akt,pc=player.car;
  if(A.ac1!=null){A.ac1=Math.min(1,A.ac1+dt*1.5);A.ac2=Math.min(1,A.ac2+dt*1.5);}
  // altyazı
  let si=-1;for(let i=0;i<SOZ.length;i++)if(t>=SOZ[i][0])si=i;
- const goster=si>=0&&t<SOZ[si][0]+Math.max(SOZ[si][2].length>70?8:6.2,SES.soz[si]?SES.soz[si].duration+1:0)&&t<KAPAN;
+ const goster=si>=0&&t<SOZ[si][0]+Math.max(SOZ[si][2].length>70?8:6.2,SAHNE_SES.soz[si]?SAHNE_SES.soz[si].duration+1:0)&&t<KAPAN;
  if(t>0.8&&!A.muzik)muzikBasla(A);muzikAdim(A);
- if(si!==A.soz&&si>=0){A.soz=si;if(t<SOZ[si][0]+1.5)sesCal(SES.soz[si],null,0.95);kimEl.textContent=KIM[SOZ[si][1]];kimEl.className='sn-kim '+SOZ[si][1];sozEl.textContent=SOZ[si][2];sozEl.classList.toggle('not',SOZ[si][2][0]==='(');}
+ if(si!==A.soz&&si>=0){A.soz=si;if(t<SOZ[si][0]+1.5)sesCal(SAHNE_SES.soz[si],null,0.95);kimEl.textContent=KIM[SOZ[si][1]];kimEl.className='sn-kim '+SOZ[si][1];sozEl.textContent=SOZ[si][2];sozEl.classList.toggle('not',SOZ[si][2][0]==='(');}
  yazi.classList.toggle('gor',goster);baslik.classList.toggle('gor',t>1&&t<7);
  kagit.style.width=(125*(1-clamp(t/SURE,0,1)*0.82))+'px';
  kara.style.opacity=t<0.9?1-t/0.9:t>KAPAN?clamp((t-KAPAN)/1.8,0,1):0;

@@ -87,7 +87,7 @@ function maskeIste(a,W,H,es){
 // ayrı cam mesh'i (camMat) yarı saydam çizer; gövde iki yüzlü çizilir, iç yüzü koyu döşeme rengindedir (camdan bakınca kabuğun içi).
 // ic=0: uzak araç; eski opak gövde, camlar dokudaki gibi.
 const BANT_VS=['#include <common>','#include <common>\nvarying float vYm;\nvarying vec2 vUvA;','#include <begin_vertex>','#include <begin_vertex>\nvYm=position.y;vUvA=uv;'];
-function malzeme(ad,col,ic){const k=ad+':'+col.join(',')+(ic?':ic':'');if(MAT[k])return MAT[k];
+function malzeme(ad,col,ic,hs){const k=ad+':'+col.join(',')+(ic?':ic':'')+(hs?':hs':'');if(MAT[k])return MAT[k];
  const D=DOKU[ad],boya=new THREE.Color(col[0]/255,col[1]/255,col[2]/255),kb=ic&&kabin(ad);
  const mt=new THREE.MeshLambertMaterial({map:D.map,side:ic?THREE.DoubleSide:THREE.FrontSide});
  mt.onBeforeCompile=sh=>{sh.uniforms.maskeMap={value:D.maske};sh.uniforms.boya={value:boya};
@@ -95,17 +95,44 @@ function malzeme(ad,col,ic){const k=ad+':'+col.join(',')+(ic?':ic':'');if(MAT[k]
    .replace('#include <map_fragment>','#ifdef USE_MAP\n vec4 tx=texture2D(map,vUv);vec4 mm=texture2D(maskeMap,vUv);\n'+
     (ic?' if(mm.g>0.5&&vYm>camBant.x&&vYm<camBant.y)discard;\n':'')+
     ' diffuseColor.rgb*=tx.rgb*mix(vec3(1.0),boya,mm.r);\n'+(ic?' if(!gl_FrontFacing)diffuseColor.rgb=vec3(0.2,0.2,0.21);\n':'')+'#endif');
-  if(ic){sh.uniforms.camBant={value:new THREE.Vector2(kb.belt,kb.ust)};sh.vertexShader=sh.vertexShader.replace(BANT_VS[0],BANT_VS[1]).replace(BANT_VS[2],BANT_VS[3]);}};
- mt.customProgramCacheKey=()=>ic?'arac-boya-ic':'arac-boya';
+  if(ic){sh.uniforms.camBant={value:new THREE.Vector2(kb.belt,kb.ust)};sh.vertexShader=sh.vertexShader.replace(BANT_VS[0],BANT_VS[1]).replace(BANT_VS[2],BANT_VS[3]);}
+  // hasarlı gövde (hasarGoster): ezilen yerde boya kalkar, altından gri metal ve ince çizikler çıkar
+  if(hs){sh.vertexShader=sh.vertexShader.replace('#include <common>','#include <common>\nattribute float hasar;\nvarying float vHasar;').replace('#include <begin_vertex>','#include <begin_vertex>\nvHasar=hasar;');
+   sh.fragmentShader=sh.fragmentShader.replace('#include <common>','#include <common>\nvarying float vHasar;').replace('#include <alphamap_fragment>','{float h=smoothstep(0.12,0.85,vHasar);float cz=fract(sin(floor(vUv.y*420.0)*12.9898+floor(vUv.x*60.0)*4.1)*43758.5);\n vec3 metal=vec3(0.34,0.33,0.32)*(0.75+0.45*step(0.72,cz));diffuseColor.rgb=mix(diffuseColor.rgb,metal,h*0.85);}\n#include <alphamap_fragment>');}};   // map_fragment yukarıda değiştirildi: boya ondan sonra, alphamap'ten önce
+ mt.customProgramCacheKey=()=>(ic?'arac-boya-ic':'arac-boya')+(hs?'-hasar':'');
  return MAT[k]=mt;}
-// cam: gövdeyle aynı geometri; yalnız cam bandındaki koyu pikseller çizilir, hafif füme ve yarı saydam, Phong parlaması yansıma gibi durur
-function camMat(ad){const k='cam:'+ad;if(MAT[k])return MAT[k];const D=DOKU[ad],kb=kabin(ad);
+// cam: gövdeyle aynı geometri; yalnız cam bandındaki koyu pikseller çizilir, hafif füme ve yarı saydam, Phong parlaması yansıma gibi durur.
+// kirik (bit maskesi, hasarGoster): 1 ön cam, 2 arka cam, 4 +z yanı, 8 −z yanı. Ön ve arka cam lamine: örümcek ağı gibi çatlar,
+// darbe noktası buzlanır, cam yerinde kalır. Yan camlar temperli: dökülür, kemer dibinde kırıntı kalır. Bölge model normalinden
+// (yana bakan yüz yan cam) ve tavan ortasından (önü ön cam) seçilir.
+const CAM_KIRIK_FS=`
+float camBit(float m,float b){return mod(floor(m/b+0.5),2.0);}
+float camHash(vec2 q){return fract(sin(dot(q,vec2(12.9898,78.233)))*43758.5453);}
+float camKirik(vec3 p,vec3 n){
+ float yan=abs(n.z)>0.55?sign(p.z):0.0,b=yan>0.0?4.0:yan<0.0?8.0:(p.x>camOrta?1.0:2.0);
+ if(camBit(kirik,b)<0.5)return 0.0;
+ if(yan!=0.0){float alt=1.0-smoothstep(camBant.x+0.012,camBant.x+0.075,p.y),h=camHash(floor(vec2(p.x,p.y)*70.0));
+  if(h>alt*0.85)discard;return 1.0;}
+ vec2 q=vec2(p.z-(b<1.5?0.32:-0.2),p.y-(camBant.x+camBant.y)*0.5);float r=length(q),a=atan(q.y,q.x);
+ float t=a*9.0/6.2832+0.09*sin(r*17.0+a*3.0),dr=abs(fract(t)-0.5),fiz=(0.5-dr)*6.2832*r/9.0;
+ float ray=(1.0-smoothstep(0.002,0.006,fiz))*(1.0-smoothstep(0.35,1.1,r));
+ float t2=r/0.075+0.25*sin(a*5.0),fz=(0.5-abs(fract(t2)-0.5))*0.075,parca=step(0.35,camHash(vec2(floor(a*4.0),floor(t2))));
+ float hal=(1.0-smoothstep(0.0015,0.0045,fz))*parca*(1.0-smoothstep(0.25,0.55,r));
+ return max(max(ray,hal),1.0-smoothstep(0.02,0.11,r));}
+`;
+function camMat(ad,kirik){kirik=kirik|0;const k='cam:'+ad+':'+kirik;if(MAT[k])return MAT[k];const D=DOKU[ad],kb=kabin(ad);
  const mt=new THREE.MeshPhongMaterial({color:0x2a3a46,specular:0x9fb4c4,shininess:70,transparent:true,opacity:0.34,depthWrite:false,side:THREE.DoubleSide});
  mt.onBeforeCompile=sh=>{sh.uniforms.maskeMap={value:D.maske};sh.uniforms.camBant={value:new THREE.Vector2(kb.belt,kb.ust)};
   sh.vertexShader=sh.vertexShader.replace(BANT_VS[0],BANT_VS[1]).replace(BANT_VS[2],BANT_VS[3]);
   sh.fragmentShader=sh.fragmentShader.replace('#include <common>','#include <common>\nuniform sampler2D maskeMap;\nuniform vec2 camBant;\nvarying float vYm;\nvarying vec2 vUvA;')
-   .replace('#include <clipping_planes_fragment>','if(!(texture2D(maskeMap,vUvA).g>0.5&&vYm>camBant.x&&vYm<camBant.y))discard;\n#include <clipping_planes_fragment>');};
- mt.customProgramCacheKey=()=>'arac-cam';
+   .replace('#include <clipping_planes_fragment>','if(!(texture2D(maskeMap,vUvA).g>0.5&&vYm>camBant.x&&vYm<camBant.y))discard;\n#include <clipping_planes_fragment>');
+  if(kirik){sh.uniforms.kirik={value:kirik};sh.uniforms.camOrta={value:kb.cx};
+   sh.vertexShader=sh.vertexShader.replace('#include <common>','#include <common>\nvarying vec3 vPm;\nvarying vec3 vNm;').replace('#include <begin_vertex>','#include <begin_vertex>\nvPm=position;vNm=normal;');
+   sh.fragmentShader=sh.fragmentShader.replace('#include <common>','#include <common>\nuniform float kirik;\nuniform float camOrta;\nvarying vec3 vPm;\nvarying vec3 vNm;')
+    .replace('void main() {',CAM_KIRIK_FS+'\nvoid main() {')
+    .replace('#include <clipping_planes_fragment>','#include <clipping_planes_fragment>\nfloat crk=camKirik(vPm,vNm);')
+    .replace('#include <output_fragment>','#include <output_fragment>\ngl_FragColor.rgb=mix(gl_FragColor.rgb,vec3(0.82,0.87,0.9),crk*0.85);gl_FragColor.a=max(gl_FragColor.a,crk*0.8);');}};
+ mt.customProgramCacheKey=()=>'arac-cam'+(kirik?'-k'+kirik:'');
  return MAT[k]=mt;}
 
 // ---- kabin ölçüleri (model biriminde), geometri ve dokudan:
@@ -297,17 +324,17 @@ function kur(c){const m=c.m;if(!m.mesh)return null;const A=MOD[m.mesh],ek=EKLER[
   grp.add(pv);don.push([w,t.s]);if(t.x>0)grp.userData.wheels.push(pv);
   grp.userData.tekerler.push({pv,x:pv.position.x,y:pv.position.y,z:pv.position.z,R});}
  // uzak örgü (duzey): gövde, GG ve tekerlekler burada tutulur
- grp.userData.lod={gv:govde,GG,h:0.13/sx,tk,ic:icO,N,li:0};
+ grp.userData.lod={gv:govde,GG,h:0.13/sx,tk,ic:icO,N,li:0,mad:m.mesh,renk};
  // iç mekân ve şeffaf cam: ilk kez yakına gelince kurulur (LOD). yakin(true/false) elle de çağrılabilir (vitrin karesi).
  const uzakM=govde.material,tur=c.type==='bus'||c.type==='dolmus'?c.type:'araba';let yakinMi=false,ic=null,cam=null,sur=null,yol=null;
  const yakin=y=>{if(y===yakinMi)return;yakinMi=y;grp.userData.icAcik=y;
-  if(y&&!ic){const I=icKur(m.mesh,tur,sx,sy,sz,Wd);ic=new THREE.Mesh(I.g,icMat());ic.receiveShadow=true;grp.add(ic);
-   cam=new THREE.Mesh(GG.govde,camMat(m.mesh));cam.scale.copy(govde.scale);grp.add(cam);
+  if(y&&!ic){const I=icKur(m.mesh,tur,sx,sy,sz,Wd);ic=new THREE.Mesh(I.g,icMat());ic.receiveShadow=true;grp.add(ic);grp.userData.ic=ic;
+   cam=new THREE.Mesh(grp.userData.lod.hasar||GG.govde,camMat(m.mesh,grp.userData.lod.camKirik));cam.scale.copy(govde.scale);grp.add(cam);grp.userData.cam=cam;
    const v=Math.abs((c.x*7.31+c.y*1.97)|0)%8; // araca bağlı değişken: aynı araba hep aynı yolcuları taşır
    const yo=icindekiler(I,tur==='araba'?(c.type==='taxi'?0.35:0.2):0.45,v);
-   sur=new THREE.Mesh(yo.sur,insMat());grp.add(sur);if(yo.yol){yol=new THREE.Mesh(yo.yol,insMat());grp.add(yol);}}
+   sur=new THREE.Mesh(yo.sur,insMat());grp.add(sur);if(yo.yol){yol=new THREE.Mesh(yo.yol,insMat());grp.add(yol);}grp.userData.sur=sur;grp.userData.yol=yol;}
   if(ic){ic.visible=cam.visible=y;if(!y){sur.visible=false;if(yol)yol.visible=false;}}
-  govde.material=y?malzeme(m.mesh,renk,1):uzakM;};
+  govde.material=malzeme(m.mesh,renk,y?1:0,!!grp.userData.lod.hasar);};
  grp.userData.yakin=yakin;
  const lod=k=>{const cp=R3.camera.position,d=Math.hypot(cp.x-k.x,cp.z-k.y),r=IC_YAR(),pc=typeof player!=='undefined'&&player.car===k;
   yakin(pc||d<(yakinMi?r+4:r));
@@ -355,10 +382,172 @@ function catiX(g){if(g.userData.cx!=null)return g.userData.cx;const p=g.attribut
 // Uzak örgü: kameradan kalite.js aracLod metreden uzaktaki araç sade gövdeyle (karakterler.js sade, 13 cm'lik hücre: 13 bin üçgenlik gövde ~3 bine iner) ve 8 dilimli
 // tekerlekle çizilir. index.html sync3 her karede çağırır (d: kameraya uzaklık, dürbün yakınlaştırır). Yakına dönerken %15 pay var.
 function duzey(o,d){const u=o.userData.lod;if(!u||!window.KARAKTER)return;const E=(window.KALITE&&KALITE.p.aracLod)||70,h=o.userData.icAcik?0:d>E?1:d<E*0.85?0:u.li;if(h===u.li)return;u.li=h;
- u.gv.geometry=h?(u.GG.sade||(u.GG.sade=KARAKTER.sade(u.GG.govde,u.h,6))):u.GG.govde;
+ u.gv.geometry=h?sadeGeo(u):(u.hasar||u.GG.govde);   // sarkan parçalar ve motor bölmesi uzakta da görünür (sade gövdede yerleri boş)
  for(const[w,R,W]of u.tk)w.geometry=tekerGeo(R,W,u.ic,h?8:u.N);}
+// uzak örgü: hasarlı araçta göçüklü ve parçaları kopmuş gövdeden (u.hasar) sadeleştirilir, göçük sayısı değişince yeniden; yoksa
+// kopan kaput ve tampon uzaktan bakınca yerinde görünüyordu. Hasarsız araçlar modelin ortak sade örgüsünü paylaşır.
+function sadeGeo(u){if(!u.hasar)return u.GG.sade||(u.GG.sade=KARAKTER.sade(u.GG.govde,u.h,6));
+ if(u.sadeH&&u.sadeHn===u.gocuk)return u.sadeH;if(u.sadeH)u.sadeH.dispose();u.sadeHn=u.gocuk;return u.sadeH=KARAKTER.sade(u.hasar,u.h,6);}
 // model yüklenince o modelin kutu arabalarını kaldır; sync3 bir sonraki karede yenilerini kurar
 function yenile(ad){if(typeof R3==='undefined'||!R3.dyn)return;for(const[c,o]of[...R3.dyn])if(c&&c.m&&(c.m.mesh===ad||EKLER[c.type]===ad)){R3.scene.remove(o);R3.dyn.delete(c);}}
 
-window.ARAC={kur,yukle,duzey,modeller:MOD,geo,kabin,KEMER};
+// Görünen hasar (yeni sürüş modeli): araç ilk göçükte gövde örgüsünün kendi kopyasını alır (model paylaşılır), her göçük
+// (c.dents: [boyuna m, yanal m, şiddet 0–1, tavan]) çarpma noktasının çevresindeki köşeleri içeri iter (en çok 15 cm). Buruşma
+// konuma bağlı yumuşak bir dalgadan: yan yana köşeler birlikte hareket eder, üçgen ters dönmez. Tavan göçüğü (devrilme) tavanı aşağı ezer. Göçükler
+// azalırsa (tamirhane) gövde baştan kurulur. Cam da aynı örgüyü kullanır, birlikte ezilir.
+function gocukUygula(P,sx,sy,sz,D_,k0,yMax,hy,H,L2){
+ for(let k=k0;k<D_.length;k++){const d=D_[k],s=Math.max(0.15,Math.min(1,d[2]||0.5)),tavan=!!d[3];
+  let px=d[0]||0,pz=d[1]||0,py=hy,nx=-px,ny=0,nz=-pz;
+  if(tavan){px=0;pz=0;py=yMax;nx=0;ny=-1;nz=0;}
+  const nl=Math.hypot(nx,ny,nz);if(nl<1e-6)continue;nx/=nl;ny/=nl;nz/=nl;
+  const uc=!tavan&&Math.abs(px)>L2*0.6,Rr=(tavan?0.9:0.5)+0.4*s,D=(tavan?0.1:uc?0.07:0.04)+(uc?0.18:0.11)*s,fq=7+k*1.3,fa=k*2.1;   // ön ve arka (ezilme bölgesi) 25 cm'e, yan 15 cm'e kadar
+  for(let i=0;i<P.length;i+=3){const x=P[i]*sx,y=P[i+1]*sy,z=P[i+2]*sz,dx=x-px,dy=(y-py)*(tavan?1:0.8),dz=z-pz,q=(dx*dx+dy*dy+dz*dz)/(Rr*Rr);if(q>=1)continue;
+   const f=(1-q)*(1-q),gr=0.75+0.25*Math.sin(x*fq+fa)*Math.sin(y*fq*0.8+z*fq+fa),m=D*f*gr;   // buruşma: konuma bağlı yumuşak dalga (köşe başına gürültü üçgenleri ters çeviriyordu)
+   P[i]+=nx*m/sx;P[i+1]+=ny*m/sy;P[i+2]+=nz*m/sz;if(H){const h=f*(0.4+0.6*s);if(h>H[i/3])H[i/3]=h;}}}}
+// ---- kopan parçalar ve kırık cam: c.dents'ten türetilir (görsel; fizik ve can değişmez). Bölgelerin göçük şiddetleri toplanır:
+// ön (boyuna > L·0,3), arka, yan (yanal > W·0,3; çamurluk için yalnız ön yarı), tavan (devrilme). Eşikler PARCA_ESIK'te:
+// [sarkar / açılır, kopar]. Sarkan parça gövdeden ayrılıp menteşesi çevresinde döner; kopan parça yere düşen enkaz olur (enkaz()).
+const PARCA_ESIK={onTampon:[0.6,1.3],arkaTampon:[0.6,1.3],kaput:[0.9,1.8],camurluk:[0.7,1.4]};
+const CAM_ESIK_H={on:0.7,arka:0.9,yan:0.6,tavan:0.5};
+function hasarOzet(c){const L=c.L,W=c.Wd,o={on:0,arka:0,yanP:0,yanN:0,camP:0,camN:0,tavan:0,onYon:0};
+ for(const d of c.dents){const x=d[0]||0,z=d[1]||0,s=d[2]||0;if(d[3]){o.tavan+=s;continue;}
+  if(x>L*0.3){o.on+=s;o.onYon+=z*s;}else if(x<-L*0.3)o.arka+=s;
+  if(Math.abs(z)>W*0.3){if(z>0)o.camP+=s;else o.camN+=s;if(x>-L*0.1){if(z>0)o.yanP+=s;else o.yanN+=s;}}}
+ return o;}
+function hasarDurum(c){const o=hasarOzet(c),E=PARCA_ESIK,K=CAM_ESIK_H,a=(v,e)=>v>=e[1]?2:v>=e[0]?1:0;
+ const p={onTampon:a(o.on,E.onTampon),kaput:a(o.on,E.kaput),arkaTampon:a(o.arka,E.arkaTampon),camurlukP:a(o.yanP,E.camurluk),camurlukN:a(o.yanN,E.camurluk)};
+ const cam=(o.on>=K.on||o.tavan>=K.tavan?1:0)|(o.arka>=K.arka||o.tavan>=K.tavan?2:0)|(o.camP>=K.yan||o.tavan>=K.tavan*1.6?4:0)|(o.camN>=K.yan||o.tavan>=K.tavan*1.6?8:0);
+ return{p,cam,taraf:o.onYon>0?1:-1};}
+// Parça bölgeleri (model biriminde, model başına bir kez): üçgenin ağırlık merkezi ve normaline göre. Sıra: tampon → kaput → çamurluk.
+// Parçaların kenarı üçgen sınırından değil düz bir çizgiden geçsin diye gövde, hasar ilk görüldüğünde parça sınırlarındaki düzlemlerden
+// kesilir (GG.kes: aynı yüzey, kesim çizgisinde yeni köşeler). Yoksa kaputun cama bağlandığı yer testere dişi gibi kopuyordu.
+// Kesim tüm örgüde yapılır (ok koşulu yalnız düzlemin geçtiği bölgeyi daraltır), komşu üçgenler aynı kenar köşesini paylaşır.
+function kesGeo(g,kesler){let P=Array.from(g.attributes.position.array),N=Array.from(g.attributes.normal.array),U=Array.from(g.attributes.uv.array),I=Array.from(g.index.array);
+ for(const k of kesler){const ax=k.ax,v=k.v,kenar=new Map(),yeni=[];
+  const nokta=(a,b)=>{const key=a<b?a+'_'+b:b+'_'+a;let j=kenar.get(key);if(j!==undefined)return j;
+   const da=P[a*3+ax]-v,db=P[b*3+ax]-v,t=da/(da-db);j=P.length/3;
+   for(let q=0;q<3;q++){P.push(P[a*3+q]+(P[b*3+q]-P[a*3+q])*t);N.push(N[a*3+q]+(N[b*3+q]-N[a*3+q])*t);}
+   for(let q=0;q<2;q++)U.push(U[a*2+q]+(U[b*2+q]-U[a*2+q])*t);kenar.set(key,j);return j;};
+  for(let t=0;t<I.length;t+=3){const T=[I[t],I[t+1],I[t+2]],d=T.map(i=>P[i*3+ax]-v),art=d.map(x=>x>=0);
+   if(art[0]===art[1]&&art[1]===art[2]||!k.ok((P[T[0]*3]+P[T[1]*3]+P[T[2]*3])/3,(P[T[0]*3+1]+P[T[1]*3+1]+P[T[2]*3+1])/3,(P[T[0]*3+2]+P[T[1]*3+2]+P[T[2]*3+2])/3)){yeni.push(...T);continue;}
+   const y=art[0]===art[1]?2:art[0]===art[2]?1:0,a=T[y],b=T[(y+1)%3],c=T[(y+2)%3],ab=nokta(a,b),ca=nokta(c,a);   // a yalnız tarafta; dönüş yönü korunur
+   yeni.push(a,ab,ca,ab,b,c,ab,c,ca);}
+  I=yeni;}
+ const o=new THREE.BufferGeometry(),n=P.length/3;o.setAttribute('position',new THREE.BufferAttribute(new Float32Array(P),3));
+ const Nf=new Float32Array(N);for(let i=0;i<n;i++){const l=Math.hypot(Nf[i*3],Nf[i*3+1],Nf[i*3+2])||1;Nf[i*3]/=l;Nf[i*3+1]/=l;Nf[i*3+2]/=l;}
+ o.setAttribute('normal',new THREE.BufferAttribute(Nf,3));o.setAttribute('uv',new THREE.BufferAttribute(new Float32Array(U),2));
+ o.setIndex(new THREE.BufferAttribute(n<65536?new Uint16Array(I):new Uint32Array(I),1));o.boundingBox=g.boundingBox;o.computeBoundingSphere();return o;}
+function parcaBolge(ad){const GG=geo(ad);if(GG.pb)return GG.pb;const g0=GG.govde,kb=kabin(ad);
+ const bb=g0.boundingBox||(g0.computeBoundingBox(),g0.boundingBox),x0=bb.min.x,x1=bb.max.x,L=x1-x0,zw=bb.max.z,tk=GG.teker.filter(t=>t.x>0);
+ const onT=tk.length?tk[0]:{x:x1-L*0.2,r:L*0.07},otobus=ad==='otobus',kisaBurun=x1-kb.xf<L*0.12;
+ const xOn=x1-L*0.09,xAr=x0+L*0.07,xK=kb.xf+0.03,xC=onT.x-onT.r*1.25,yT=kb.belt*0.5,her=()=>true;
+ const g=GG.kes=kesGeo(g0,[{ax:0,v:xOn,ok:her},{ax:0,v:xAr,ok:her},{ax:1,v:yT,ok:x=>x>xOn||x<xAr},
+  ...(otobus||kisaBurun?[]:[{ax:0,v:xK,ok:(x,y)=>y>kb.belt*0.6},{ax:2,v:kb.sw*0.9,ok:(x,y)=>x>xK&&y>kb.belt*0.6},{ax:2,v:-kb.sw*0.9,ok:(x,y)=>x>xK&&y>kb.belt*0.6}]),
+  ...(otobus?[]:[{ax:0,v:xC,ok:(x,y,z)=>Math.abs(z)>kb.sw*0.7&&y>kb.belt*0.25&&y<kb.belt*0.97}])]);
+ const P=g.attributes.position.array,I=g.index.array;
+ const pb={onTampon:[],arkaTampon:[],kaput:[],camurlukP:[],camurlukN:[]};const v=new THREE.Vector3(),a=new THREE.Vector3(),b=new THREE.Vector3();
+ for(let t=0;t<I.length;t+=3){const i0=I[t]*3,i1=I[t+1]*3,i2=I[t+2]*3;
+  const cx=(P[i0]+P[i1]+P[i2])/3,cy=(P[i0+1]+P[i1+1]+P[i2+1])/3,cz=(P[i0+2]+P[i1+2]+P[i2+2])/3;
+  a.set(P[i1]-P[i0],P[i1+1]-P[i0+1],P[i1+2]-P[i0+2]);b.set(P[i2]-P[i0],P[i2+1]-P[i0+1],P[i2+2]-P[i0+2]);v.crossVectors(a,b).normalize();
+  if(cy<yT&&cx>xOn)pb.onTampon.push(t);
+  else if(cy<yT&&cx<xAr)pb.arkaTampon.push(t);
+  else if(!otobus&&!kisaBurun&&v.y>0.55&&cx>xK&&cy>kb.belt*0.6&&Math.abs(cz)<kb.sw*0.9)pb.kaput.push(t);
+  else if(!otobus&&Math.abs(v.z)>0.45&&Math.abs(cz)>kb.sw*0.7&&cx>xC&&cx<xOn&&cy>kb.belt*0.25&&cy<kb.belt*0.97)(cz>0?pb.camurlukP:pb.camurlukN).push(t);}
+ // menteşe / pivot (model biriminde) ve kopunca yerde yatış (yerel dönüş)
+ const kutu=ts=>{const m=new THREE.Box3();for(const t of ts)for(let k=0;k<3;k++){const i=I[t+k]*3;m.expandByPoint(v.set(P[i],P[i+1],P[i+2]));}return m;};
+ for(const ad_ in pb){const ts=pb[ad_];if(ts.length<6){pb[ad_]=null;continue;}pb[ad_]={tri:ts,kutu:kutu(ts)};}
+ return GG.pb=pb;}
+// alt geometri: seçilen üçgenlerin (deforme) köşeleri, kendi kopyası (gövde yeniden kurulsa da enkaz bozulmasın)
+function altGeo(g,tri,I){const n=tri.length*3,A={};for(const ad of['position','normal','uv','hasar']){const at=g.attributes[ad];if(at)A[ad]=[at,new Float32Array(n*at.itemSize)];}
+ let j=0;for(const t of tri)for(let k=0;k<3;k++,j++){const vi=I[t+k];for(const ad in A){const[at,arr]=A[ad],s=at.itemSize;for(let q=0;q<s;q++)arr[j*s+q]=at.array[vi*s+q];}}
+ const out=new THREE.BufferGeometry();for(const ad in A)out.setAttribute(ad,new THREE.BufferAttribute(A[ad][1],A[ad][0].itemSize));out.computeBoundingSphere();return out;}
+// sarkan / açılan parçanın menteşesi: [pivot (model), eksen dönüşü]
+function mentese(ad_,k,taraf){const mn=k.min,mx=k.max;
+ if(ad_==='kaput')return{p:[mn.x,mx.y,0],r:[0,0,0.42]};                                      // arka kenarından kalkar
+ if(ad_==='onTampon'||ad_==='arkaTampon'){const z=taraf>0?mn.z:mx.z;return{p:[(mn.x+mx.x)/2,mx.y,z],r:[-Math.sign(z||1)*0.3,0,0]};}   // darbe alan uç düşer, öbür ucundan asılı kalır
+ const s=ad_==='camurlukP'?1:-1;return{p:[mn.x,(mn.y+mx.y)/2,s>0?mx.z:mn.z],r:[0,-s*0.32,0]};}   // arka kenarından dışa açılır
+const REST={kaput:[0,0,0],onTampon:[0,0,Math.PI/2],arkaTampon:[0,0,-Math.PI/2],camurlukP:[-Math.PI/2,0,0],camurlukN:[Math.PI/2,0,0]};
+function hasarGoster(o,c){const ud=o.userData,u=ud.lod;if(!u||!c.dents)return;const n=c.dents.length,ic=ud.ic;
+ if((u.gocuk|0)===n&&(!ic||ud.icGocuk===n)&&(!ud.cam||ud.camK===(u.camKirik|0)))return;
+ const gv=u.gv,sx=gv.scale.x,sy=gv.scale.y,sz=gv.scale.z,bb=u.GG.govde.boundingBox||(u.GG.govde.computeBoundingBox(),u.GG.govde.boundingBox);
+ const yMin=bb.min.y*sy,yMax=bb.max.y*sy,hy=yMin+(yMax-yMin)*0.42;
+ const bitir=g=>{g.attributes.position.needsUpdate=true;g.computeVertexNormals();g.computeBoundingSphere();};
+ // gövde (ve cam): yeni göçükler eklenir; göçük azaldıysa (tamir) baştan
+ if((u.gocuk|0)!==n){
+  if(n<(u.gocuk|0)||!u.hasar){if(u.hasar)u.hasar.dispose();u.hasar=n?(parcaBolge(u.mad),u.GG.kes).clone():null;u.gocuk=0;
+   if(u.hasar)u.hasar.setAttribute('hasar',new THREE.BufferAttribute(new Float32Array(u.hasar.attributes.position.count),1));}
+  if(u.hasar){const H=u.hasar.attributes.hasar;gocukUygula(u.hasar.attributes.position.array,sx,sy,sz,c.dents,u.gocuk|0,yMax,hy,H.array,(bb.max.x-bb.min.x)*sx/2);H.needsUpdate=true;bitir(u.hasar);}
+  u.gocuk=n;parcalar(o,c);const g=u.hasar||u.GG.govde;if(u.sadeH&&!u.hasar){u.sadeH.dispose();u.sadeH=null;}gv.geometry=u.li?sadeGeo(u):g;if(ud.cam)ud.cam.geometry=g;
+  gv.material=malzeme(u.mad,u.renk,ud.icAcik?1:0,!!u.hasar);}
+ if(ud.cam&&ud.camK!==(u.camKirik|0)){ud.camK=u.camKirik|0;ud.cam.material=camMat(u.mad,ud.camK);}
+ // iç mekân alçak çözünürlüklü kutulardan (köşeleri göçüğün dışında kalır, ezilmez): yandan göçük varken iç mekân ve içindekiler
+ // enine %20 daralır, kapı en derin göçükte (15 cm) bile iç panelin önünde kalır; yoksa panel kapıyı geçip dışarıdan görünür
+ if(ic&&ud.icGocuk!==n){const yan=c.dents.some(d=>Math.abs(d[1]||0)>c.Wd*0.3&&!d[3]);for(const k of[ic,ud.sur,ud.yol])if(k)k.scale.z=yan?0.8:1;ud.icGocuk=n;}}
+// Parça durumu: sarkan / açılan parça gövdeden silinip menteşeli ayrı örgü olur, kopan parça enkaz olarak yere düşer (araç başına bir
+// kez: c.kopan). Kaput gidince altında koyu motor bloğu görünür. Göçükler azalınca (tamir) parçalar yerine döner.
+function parcalar(o,c){const ud=o.userData,u=ud.lod,ad=u.mad,gv=u.gv;if(!u.hasar){temizle(u);u.camKirik=0;c.kopan=null;c.camKirildi=0;return;}
+ const pb=parcaBolge(ad),D=hasarDurum(c),I0=u.GG.kes.index.array,gizle=new Set();u.camKirik=D.cam;
+ if(!c.kopan)c.kopan={};temizle(u);
+ const G=u.parcaG=new THREE.Group();o.add(G);
+ for(const p in pb){const B=pb[p],st=D.p[p];if(!B||!st)continue;for(const t of B.tri)gizle.add(t);
+  const geoP=altGeo(u.hasar,B.tri,I0),M=mentese(p,B.kutu,D.taraf),mat=malzeme(ad,u.renk,1,true);
+  if(st===1){const pv=new THREE.Group();pv.position.set(M.p[0]*gv.scale.x,M.p[1]*gv.scale.y,M.p[2]*gv.scale.z);pv.rotation.set(...M.r);
+   const me=new THREE.Mesh(geoP,mat);me.scale.copy(gv.scale);me.position.set(-pv.position.x,-pv.position.y,-pv.position.z);me.castShadow=true;pv.add(me);G.add(pv);}
+  else{if(!c.kopan[p]){c.kopan[p]=1;enkazAt(o,c,geoP,mat,B.kutu,p);}else geoP.dispose();}}
+ // motor bölmesi: kaput açılınca ya da kopunca boşlukta motor bloğu (koyu), üstünde kapak (gri) ve önde radyatör; tampon gidince radyatör görünür.
+ // Altta koyu bölme kutusu ve arkada torpido duvarı boşluğu kapatır: yoksa iç mekânı kurulmamış araçta kaput deliğinden yer görünüyordu
+ if(D.p.kaput&&pb.kaput){const k=pb.kaput.kutu,B=bb0(u),s=gv.scale,x0=k.min.x+0.08,x1=B.max.x-(B.max.x-B.min.x)*0.11,ust=Math.min(k.max.y-0.12,kabin(ad).belt*0.82),alt=B.min.y+(ust-B.min.y)*0.35,zw=(k.max.z-k.min.z)*0.36;
+  const M=MOTOR||(MOTOR={bolme:new THREE.MeshLambertMaterial({color:0x161617}),blok:new THREE.MeshLambertMaterial({color:0x2a2a2c}),kapak:new THREE.MeshLambertMaterial({color:0x6d6f72}),rad:new THREE.MeshLambertMaterial({color:0x3b4146})});
+  const kut=(mt,ax,bx,ay,by,z)=>{const m=new THREE.Mesh(R3.G.box,mt);m.scale.set((bx-ax)*s.x,(by-ay)*s.y,2*z*s.z);m.position.set((ax+bx)/2*s.x,(ay+by)/2*s.y,0);G.add(m);};
+  kut(M.bolme,kabin(ad).xf-0.3,Math.max(x1,k.min.x+0.2)+0.02,alt,ust-0.12,zw*1.3);kut(M.bolme,k.min.x-0.1,k.min.x-0.02,alt,k.max.y-0.1,zw*1.3);   // kısa burunda (Doblu) blok sığmasa da
+  if(x1>x0+0.2){kut(M.blok,x0,x1-0.12,alt,ust-0.08,zw);kut(M.kapak,x0+0.08,x1-0.25,ust-0.08,ust,zw*0.55);kut(M.rad,x1-0.08,x1-0.02,alt,ust-0.02,zw*1.15);}}
+ // yeni kırılan cam: kırıntı serpilir (araç başına cam başına bir kez)
+ const yk=D.cam&~(c.camKirildi|0);if(yk){const kb=kabin(ad),s=gv.scale,y=(kb.belt+kb.ust)/2*s.y,on=(kb.xf+kb.rf)/2*s.x,ar=(kb.xr+kb.rr)/2*s.x,z=kb.sw*s.z;
+  if(yk&1)kirinti(o,c,[on,y,0]);if(yk&2)kirinti(o,c,[ar,y,0]);if(yk&4)kirinti(o,c,[kb.cx*s.x,y,z]);if(yk&8)kirinti(o,c,[kb.cx*s.x,y,-z]);c.camKirildi=(c.camKirildi|0)|D.cam;}
+ // gövdeden silinen üçgenler: indeks yeniden (yalnız u.hasar'ın kendi kopyası)
+ const kal=[];for(let t=0;t<I0.length;t+=3)if(!gizle.has(t))kal.push(I0[t],I0[t+1],I0[t+2]);u.hasar.setIndex(new THREE.BufferAttribute(new I0.constructor(kal),1));
+}
+let MOTOR=null;
+const bb0=u=>u.GG.govde.boundingBox||(u.GG.govde.computeBoundingBox(),u.GG.govde.boundingBox);
+function temizle(u){if(!u.parcaG)return;u.parcaG.traverse(m=>{if(m.isMesh&&m.geometry!==R3.G.box)m.geometry.dispose();});u.parcaG.parent&&u.parcaG.parent.remove(u.parcaG);u.parcaG=null;}
+// ---- enkaz: kopan parça yere düşer, seker, yatar; cam kırıntısı serpilir. En çok ENKAZ_EN parça, ENKAZ_OMUR sn ya da uzaklaşınca silinir.
+const ENKAZ=[],ENKAZ_EN=24,ENKAZ_OMUR=150;let enkazT=null;
+const _m=new THREE.Matrix4(),_p=new THREE.Vector3(),_qq=new THREE.Quaternion(),_sc=new THREE.Vector3(),_e2=new THREE.Euler();
+function enkazAt(o,c,g,mat,kutu,ad_){if(typeof R3==='undefined'||!R3.scene)return;o.updateMatrixWorld(true);
+ const gv=o.userData.lod.gv,s=gv.scale,mer=new THREE.Vector3((kutu.min.x+kutu.max.x)/2*s.x,(kutu.min.y+kutu.max.y)/2*s.y,(kutu.min.z+kutu.max.z)/2*s.z);
+ const kok=new THREE.Group(),me=new THREE.Mesh(g,mat);me.scale.copy(s);me.position.copy(mer).multiplyScalar(-1);me.castShadow=true;kok.add(me);
+ o.matrixWorld.decompose(_p,_qq,_sc);kok.quaternion.copy(_qq);kok.position.copy(mer).applyQuaternion(_qq).add(_p);
+ const dis=mer.clone().normalize().applyQuaternion(_qq),hz=2+Math.random()*2.5;
+ const e={kok,v:new THREE.Vector3((c.vx||0)*0.6+dis.x*hz,2+Math.random()*2.5,(c.vy||0)*0.6+dis.z*hz),w:new THREE.Vector3(R(6),R(6),R(6)),t:0,kat:c.kat|0,
+  rest:new THREE.Quaternion().setFromEuler(_e2.set(...REST[ad_])),yat:false,alt:new THREE.Box3(new THREE.Vector3(kutu.min.x*s.x-mer.x,kutu.min.y*s.y-mer.y,kutu.min.z*s.z-mer.z),new THREE.Vector3(kutu.max.x*s.x-mer.x,kutu.max.y*s.y-mer.y,kutu.max.z*s.z-mer.z))};
+ R3.scene.add(kok);ENKAZ.push(e);while(ENKAZ.length>ENKAZ_EN)enkazSil(0);}
+function kirinti(o,c,yer){if(typeof R3==='undefined'||!R3.scene)return;o.updateMatrixWorld(true);const N=36,P=new Float32Array(N*3),V=[];
+ const w=new THREE.Vector3(...yer).applyMatrix4(o.matrixWorld);
+ for(let i=0;i<N;i++){P[i*3]=w.x+R(0.3);P[i*3+1]=w.y+R(0.15);P[i*3+2]=w.z+R(0.3);V.push((c.vx||0)*0.5+R(2.5),1+Math.random()*2.5,(c.vy||0)*0.5+R(2.5));}
+ const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.BufferAttribute(P,3));
+ const pt=new THREE.Points(g,new THREE.PointsMaterial({color:0xcfe0e6,size:0.05,transparent:true,opacity:0.9}));R3.scene.add(pt);ENKAZ.push({nokta:pt,V,t:0,kat:c.kat|0});}
+const R=a=>(Math.random()*2-1)*a;
+function enkazSil(i){const e=ENKAZ[i];ENKAZ.splice(i,1);const k=e.kok||e.nokta;k.parent&&k.parent.remove(k);
+ k.traverse(m=>{if(m.geometry)m.geometry.dispose();if(m.isPoints)m.material.dispose();});}
+// her kare (index.html sync3): T sn. Uçuşta yerçekimi ve dönme; yere değince seker; yavaşlayınca yatış konumuna (yalnız yön açısı
+// korunur) döner ve yere oturur.
+function enkaz(T){const dt=enkazT==null?0:Math.min(0.05,Math.max(0,T-enkazT));enkazT=T;if(!ENKAZ.length||!dt)return;
+ const cp=R3.camera.position,kat0=typeof KAT!=='undefined'?KAT:0,yer=(x,z,k)=>{if(typeof KAT!=='undefined')KAT=k;return typeof hAt==='function'?hAt(x,z):0;};
+ for(let i=ENKAZ.length-1;i>=0;i--){const e=ENKAZ[i];e.t+=dt;
+  if(e.nokta){const P=e.nokta.geometry.attributes.position;for(let j=0;j<e.V.length/3;j++){const y0=yer(P.array[j*3],P.array[j*3+2],e.kat)+0.02;
+    if(P.array[j*3+1]>y0){e.V[j*3+1]-=9.8*dt;P.array[j*3]+=e.V[j*3]*dt;P.array[j*3+1]+=e.V[j*3+1]*dt;P.array[j*3+2]+=e.V[j*3+2]*dt;}else P.array[j*3+1]=y0;}
+   P.needsUpdate=true;if(e.t>25)enkazSil(i);continue;}
+  const k=e.kok,p=k.position;if(e.t>ENKAZ_OMUR||Math.hypot(p.x-cp.x,p.z-cp.z)>300){enkazSil(i);continue;}
+  const g0=yer(p.x,p.z,e.kat);
+  if(!e.yat){e.v.y-=9.8*dt;p.addScaledVector(e.v,dt);const wl=e.w.length();if(wl>1e-4){_qq.setFromAxisAngle(_p.copy(e.w).divideScalar(wl),wl*dt);k.quaternion.premultiply(_qq);}
+   // en alt köşe: yerel kutunun 8 köşesi
+   let mn=1e9;const b=e.alt;for(let q=0;q<8;q++){_p.set(q&1?b.max.x:b.min.x,q&2?b.max.y:b.min.y,q&4?b.max.z:b.min.z).applyQuaternion(k.quaternion);if(_p.y<mn)mn=_p.y;}
+   if(p.y+mn<g0){p.y=g0-mn;if(e.v.y<0)e.v.y=-e.v.y*0.3;e.v.x*=0.6;e.v.z*=0.6;e.w.multiplyScalar(0.5);
+    if(Math.hypot(e.v.x,e.v.y,e.v.z)<1.6){e.yat=true;const f=_p.set(1,0,0).applyQuaternion(k.quaternion),yaw=Math.atan2(-f.z,f.x);
+     e.hedef=new THREE.Quaternion().setFromAxisAngle(_sc.set(0,1,0),yaw).multiply(e.rest);}}}
+  else{const sp=Math.hypot(e.v.x,e.v.z),dv=Math.min(sp,6*dt);if(sp>0){e.v.x-=e.v.x/sp*dv;e.v.z-=e.v.z/sp*dv;}p.x+=e.v.x*dt;p.z+=e.v.z*dt;
+   k.quaternion.slerp(e.hedef,Math.min(1,dt*6));let mn=1e9;const b=e.alt;for(let q=0;q<8;q++){_p.set(q&1?b.max.x:b.min.x,q&2?b.max.y:b.min.y,q&4?b.max.z:b.min.z).applyQuaternion(k.quaternion);if(_p.y<mn)mn=_p.y;}
+   p.y+=(g0-mn+0.01-p.y)*Math.min(1,dt*10);}}
+ if(typeof KAT!=='undefined')KAT=kat0;}
+window.ARAC={kur,yukle,duzey,modeller:MOD,geo,kabin,KEMER,hasarGoster,hasarDurum,parcaBolge,enkaz,enkazlar:ENKAZ};
 })();
