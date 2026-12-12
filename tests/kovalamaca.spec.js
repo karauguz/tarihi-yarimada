@@ -1,5 +1,5 @@
 // Kovalamaca müziği (index.html, CHASE): polis peşe düşünce önce 'polis takip.mp3', bitince MEMUR çalar; liste baştan döner.
-// Şarkılar telifli olduğu için depoda yok; test ses çalmaz, yalnız sırayı ve eksik dosyada atlamayı sınar.
+// Test ses çalmaz; yalnız sırayı ve eksik dosyada atlamayı sınar (jenerik isteği 404 ile yanıtlanır).
 // Kayıt yazılmaz: localStorage / sessionStorage yazımı sayfa betiklerinden önce etkisiz kılınır.
 const { test, expect } = require('@playwright/test');
 
