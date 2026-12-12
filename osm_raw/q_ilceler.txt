@@ -1,0 +1,4 @@
+[out:json][timeout:180];
+relation["boundary"="administrative"]["admin_level"="6"](40.975,28.915,41.125,29.066)->.r;
+way(r.r)(40.965,28.905,41.135,29.076);
+out geom;

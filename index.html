@@ -172,7 +172,7 @@ body.touch #ytchase{bottom:auto;top:150px;left:12px;width:204px}body.touch .yt-f
 <kbd>F</kbd> yakındaki adamla kavga et &nbsp;<kbd>O</kbd> sohbet &nbsp;<kbd>B</kbd> geliştiriciye not bırak &nbsp;<kbd>Esc</kbd> menü<br><kbd>I</kbd> karakter &amp; eşyalar &nbsp;<kbd>G</kbd> yiyecekle can doldur<br><kbd>1</kbd>–<kbd>5</kbd> tabanca / M16 / bomba / RPG / keskin nişancı · sol tık ateş · cephane sınırsız<br>sağ tık (basılı) keskin nişancı dürbünü, 8×<br><kbd>Space</kbd> zıpla (arabaya dönüksen tavanına sıçra, duvara dönüksen tırman) · <kbd>E</kbd> helikoptere / tekneye / jet skiye bin (helikopter: <kbd>Space</kbd> yüksel, <kbd>Shift</kbd> alçal; havadayken <kbd>E</kbd> paraşütle atla; paraşütte fareyle de dönersin)<br>kıyıdan denize yürü: yüz · köprü korkuluğuna yürü: denize atla · açıkta tekneden in: denize atla<br>Galata Köprüsü'ndeki sarı seyir işaretine park et: 2 dakikalık manzara sahnesi (<kbd>Esc</kbd> geçer)<br>fare: bak · <kbd>Esc</kbd> imleci bırak, tıkla: geri al<br><span style="color:#ff8c1e">⚠ Riskli semtlerde çeteler saldırır; geceleri daha sert. Yen, deneyim ve eşya topla.</span><br>
 <span style="color:#ff5c8a">★ pembe yıldızlı kişiler hikâyeyi ilerletir: yanına git, <kbd>E</kbd> ile konuş.</span><br>
 <kbd>T</kbd> iş al: taksi · polis aracı · otobüs · Kurye Merkezi<br>
-<kbd>M</kbd> harita: tıkla → hedef + rota &nbsp;<kbd>C</kbd> görünüm: 3D / 2D · fareyle sürükle: kamerayı çevir<br><kbd>N</kbd> saati 1 saat ileri al<br>
+<kbd>M</kbd> harita: tıkla → hedef + rota · hat ve durağa tıkla → bilgi &nbsp;<kbd>C</kbd> görünüm: 3D / 2D · fareyle sürükle: kamerayı çevir<br><kbd>N</kbd> saati 1 saat ileri al<br>
 <kbd>+</kbd><kbd>-</kbd> / tekerlek: zoom &nbsp;<kbd>H</kbd> yardımı gizle<br>
 <span style="color:#41d0e8">Belirli saatlerde haritada 3 motor çıkar — süresi dolmadan yetişirsen senin olur.</span><br>
 <span style="color:#ffb04a">Turuncu ⚙ noktalar tamirhane. Bej taşlı yollar trafiğe kapalı: girersen ceza!</span>
@@ -1289,31 +1289,8 @@ function drawMini(){const s=200,v=700,md=Math.min(2,window.devicePixelRatio||1);
  const px=player.car?player.car.x:player.x,py=player.car?player.car.y:player.y;mg2.translate(...P2(px,py));mg2.rotate(player.car?player.car.a:player.a);
  mg2.fillStyle='#e53030';mg2.strokeStyle='#fff';mg2.lineWidth=1.5;mg2.beginPath();mg2.moveTo(8,0);mg2.lineTo(-5,-5);mg2.lineTo(-2,0);mg2.lineTo(-5,5);mg2.closePath();mg2.fill();mg2.stroke();
  mg2.restore();mg2.fillStyle='#fff';mg2.strokeStyle='#000';mg2.lineWidth=3;mg2.font='bold 12px sans-serif';mg2.textAlign='center';const kx=s/2+Math.sin(MR)*87,ky=s/2-Math.cos(MR)*87+4;mg2.strokeText('K',kx,ky);mg2.fillText('K',kx,ky);}
-function drawBigMap(){const pad=30,{sc,ox,oy}=bmGeom();
- if(MAPC.hazir===false)MAPC.bitir();
- g.fillStyle='rgba(0,0,0,0.65)';g.fillRect(0,0,W,H);g.drawImage(MAPC,ox,oy,WX*sc,WY*sc);
- if(sc>0.33){g.save();g.setTransform(DPR*sc,0,0,DPR*sc,DPR*ox,DPR*oy);g.lineCap='round';g.lineJoin='round';g.strokeStyle='#ffffff';const x0=-ox/sc,y0=-oy/sc,x1=(W-ox)/sc,y1=(H-oy)/sc;
-  for(let j=clamp(Math.floor(y0/TS),0,THh-1);j<=clamp(Math.floor(y1/TS),0,THh-1);j++)for(let i=clamp(Math.floor(x0/TS),0,TW-1);i<=clamp(Math.floor(x1/TS),0,TW-1);i++){const t=TILES[j*TW+i];for(const k in t){const w=+k.replace(/\D/g,'');if(!w||!(k.startsWith('road')||k.startsWith('bus')))continue;g.strokeStyle=w>=12?'#ffd36b':'#ffffff';g.lineWidth=w*0.42+1.4/sc;g.stroke(t[k]);}}
-  g.restore();}
- if(gps.path){const Q=gps.path;g.strokeStyle=gps.col;g.lineWidth=4;g.lineJoin='round';g.lineCap='round';g.beginPath();for(let i=gps.pi;i<Q.length;i++){const x=ox+Q[i][0]*sc,y=oy+Q[i][1]*sc;i===gps.pi?g.moveTo(x,y):g.lineTo(x,y);}g.stroke();}
- for(const p of peds)if(p.quest){const x=ox+p.x*sc,y=oy+p.y*sc;g.fillStyle='#ffd84a';g.strokeStyle='#000';g.lineWidth=1;g.beginPath();g.arc(x,y,6,0,TAU);g.fill();g.stroke();g.fillStyle='#000';g.font='bold 10px sans-serif';g.textAlign='center';g.fillText('!',x,y+3.5);}
- const tp=(x,y)=>[ox+x*sc,oy+y*sc];g.textAlign='center';
- g.font='bold 10px "Trebuchet MS",sans-serif';for(const d of DISTRICTS){const[x,y]=tp(d.x,d.y);g.fillStyle='rgba(60,50,30,0.7)';g.fillText(d.n.toUpperCase(),x,y);}
- for(const l of LANDMARKS){const[x,y]=tp(l.x,l.y);const dd=state.disc[l.n];g.fillStyle=dd?'#ffd84a':'#c9cdd2';g.strokeStyle='#000';g.lineWidth=1;g.beginPath();g.arc(x,y,3.5,0,TAU);g.fill();g.stroke();
-  if(W>700){g.font='bold 10px sans-serif';g.lineWidth=3;g.strokeStyle='rgba(0,0,0,0.8)';g.strokeText(l.n,x,y-6);g.fillStyle=dd?'#fff':'#bbb';g.fillText(l.n,x,y-6);}}
- for(const s of SHOPPOS){const[x,y]=tp(s[0],s[1]);g.fillStyle='#ff8c1e';g.fillRect(x-4,y-4,8,8);}
- for(const k in PLACES){const p=PLACES[k],[x,y]=tp(p.x,p.y);g.fillStyle=p.col;g.strokeStyle='#000';g.lineWidth=1.5;g.beginPath();g.arc(x,y,6,0,TAU);g.fill();g.stroke();
-  g.font='bold 11px sans-serif';g.lineWidth=3;g.strokeStyle='rgba(0,0,0,0.85)';g.textAlign='center';g.strokeText(p.ic+' '+p.n,x,y+18);g.fillStyle=p.col;g.fillText(p.ic+' '+p.n,x,y+18);}
- if(state.wp){const[x,y]=tp(state.wp[0],state.wp[1]);g.fillStyle='#c58cff';g.strokeStyle='#fff';g.lineWidth=2;g.beginPath();g.moveTo(x,y);g.lineTo(x-7,y-14);g.arc(x,y-16,7,Math.PI*0.8,Math.PI*0.2);g.closePath();g.fill();g.stroke();g.fillStyle='#fff';g.beginPath();g.arc(x,y-16,2.6,0,TAU);g.fill();}
- MOTO_EV.forEach((ev,i)=>{const[x,y]=ev.ent&&!state.motos[i]?tp(ev.ent.x,ev.ent.y):tp(...ev.spot);
-  if(ev.ent&&!state.motos[i]){g.fillStyle='#41d0e8';g.beginPath();g.arc(x,y,6+Math.sin(T*6)*2,0,TAU);g.fill();}
-  else if(!state.motos[i]){g.strokeStyle='#41d0e8';g.lineWidth=2;g.beginPath();g.arc(x,y,5,0,TAU);g.stroke();g.font='bold 10px sans-serif';g.fillStyle='#41d0e8';g.fillText('🏍 '+clockStr(ev.from)+'–'+clockStr(ev.to),x,y+16);}});
- if(mission.stage){const[x,y]=tp(mission.target[0],mission.target[1]);g.fillStyle=mission.col||'#ffd84a';g.beginPath();g.arc(x,y,6,0,TAU);g.fill();}
- drawStoryBig(ox,oy,sc);hook('big',tp,sc);
- const px=player.car?player.car.x:player.x,py=player.car?player.car.y:player.y,[x,y]=tp(px,py);
- g.fillStyle='#e53030';g.strokeStyle='#fff';g.lineWidth=2;g.beginPath();g.arc(x,y,6+Math.sin(T*6)*1.5,0,TAU);g.fill();g.stroke();
- g.fillStyle='rgba(10,14,20,0.8)';g.fillRect(0,H-(W<700?66:46),W,W<700?66:46);g.font='900 20px Impact,sans-serif';g.fillStyle='#ffd84a';g.textAlign='left';if(W<700){g.font='900 15px Impact,sans-serif';g.fillText('Dokun: hedef koy · +/−: yakınlaştır',14,H-46);g.fillText('Sürükle: kaydır · hedefe dokun: kaldır · oyuncuya dokun: yanına git',14,H-28);return;}g.fillText('HARİTA — tıkla: hedef koy · hedefe tıkla: kaldır · tekerlek/+−: yakınlaştır · sürükle: kaydır · M/Esc: kapat',pad,H-30);
- g.font='12px sans-serif';g.fillStyle='#ddd';g.fillText('● sarı: keşfedildi   ● gri: keşfedilmedi   ■ turuncu: tamirhane   ○ mavi: motor çıkış yeri ve saati   ● açık mavi: çevrimiçi oyuncu (tıkla: yanına git)   © OpenStreetMap katkıcıları',pad,H-12);}
+// büyük harita (M) harita.js'de: zemin karoları, zoom seviyeleri, ulaşım katmanı, etiketler, sponsor yerleri
+function drawBigMap(){if(window.HARITA)HARITA.ciz();}
 
 // =============================================================== döngü
 const zoneEl=document.getElementById('zone'),cardEl=document.getElementById('card'),statEl=document.getElementById('status'),helpEl=document.getElementById('help'),objEl=document.getElementById('obj');
@@ -1981,8 +1958,8 @@ function drawRoute(){if(!gps.path||gps.path.length<2)return;const Q=gps.path;g.s
 function fmtDist(m){return m>=1000?(m/1000).toFixed(1).replace('.',',')+' km':Math.round(m/10)*10+' m';}
 const bm={z:2.5,cx:0,cy:0,drag:null};
 function bmGeom(){const pad=30,base=Math.min((W-pad*2)/WX,(H-pad*2-20)/WY),sc=base*bm.z;return{sc,ox:W/2-bm.cx*sc,oy:H/2+10-bm.cy*sc,base};}
-function bmClamp(){bm.z=clamp(bm.z,1,9);if(bm.z<=1.01){bm.cx=WX/2;bm.cy=WY/2;return;}bm.cx=clamp(bm.cx,0,WX);bm.cy=clamp(bm.cy,0,WY);}
-function setBigMap(on){bigMap=on;if(on){bm.z=2.6;bm.cx=player.car?player.car.x:player.x;bm.cy=player.car?player.car.y:player.y;bmClamp();}$('tbM').classList.toggle('on',bigMap);cv.style.cursor=on?'crosshair':'';const ms=$('msearch');if(ms){ms.classList.toggle('on',on);if(!on){$('msin').blur();$('msin').value='';$('msres').innerHTML='';msList=[];}else if(!document.body.classList.contains('touch'))setTimeout(()=>$('msin').focus(),30);}}
+function bmClamp(){bm.z=clamp(bm.z,1,bm.zmax||9);if(bm.z<=1.01){bm.cx=WX/2;bm.cy=WY/2;return;}bm.cx=clamp(bm.cx,0,WX);bm.cy=clamp(bm.cy,0,WY);}
+function setBigMap(on){bigMap=on;if(window.HARITA)HARITA.ac(on);if(on){bm.z=2.6;bm.cx=player.car?player.car.x:player.x;bm.cy=player.car?player.car.y:player.y;bmClamp();}$('tbM').classList.toggle('on',bigMap);cv.style.cursor=on?'crosshair':'';const ms=$('msearch');if(ms){ms.classList.toggle('on',on);if(!on){$('msin').blur();$('msin').value='';$('msres').innerHTML='';msList=[];}else if(!document.body.classList.contains('touch'))setTimeout(()=>$('msin').focus(),30);}}
 function bmZoom(f,sx=W/2,sy=H/2){const a=bmGeom(),wx=(sx-a.ox)/a.sc,wy=(sy-a.oy)/a.sc;bm.z*=f;bmClamp();const b=bmGeom();bm.cx+=wx-((sx-b.ox)/b.sc);bm.cy+=wy-((sy-b.oy)/b.sc);bmClamp();}
 function bmClick(sx,sy){const a=bmGeom(),wx=(sx-a.ox)/a.sc,wy=(sy-a.oy)/a.sc;
  for(const f of HOOK.bigClick)if(f(sx,sy,a))return; // önce çevrimiçi oyuncu gibi tıklanabilir işaretler
@@ -1990,7 +1967,7 @@ function bmClick(sx,sy){const a=bmGeom(),wx=(sx-a.ox)/a.sc,wy=(sy-a.oy)/a.sc;
  if(wx<0||wy<0||wx>WX||wy>WY)return;
  let x=wx,y=wy;const ni=nearNode(wx,wy);if(ni>=0&&Math.hypot(NODES[ni][0]-wx,NODES[ni][1]-wy)<70){x=NODES[ni][0];y=NODES[ni][1];}
  state.wp=[x,y];state.wpName=null;gps.tx=null;gps.t=0;const sn=streetAt(x,y,40);toast('📍 Hedef: '+(sn||'işaretli nokta')+' — mor rotayı takip et','good');tone([660,880],0.12,'triangle',0.05);}
-addEventListener('pointerdown',e=>{if(!bigMap||MODE!=='world'||e.target.closest('.tb')||e.target.closest('#screen')||e.target.closest('#msearch'))return;e.preventDefault();e.stopPropagation();
+addEventListener('pointerdown',e=>{if(!bigMap||MODE!=='world'||e.target.closest('.tb')||e.target.closest('#screen')||e.target.closest('#msearch')||e.target.closest('.hr-etk'))return;e.preventDefault();e.stopPropagation();
  bm.drag={id:e.pointerId,x:e.clientX,y:e.clientY,cx:bm.cx,cy:bm.cy,moved:0};},true);
 addEventListener('pointermove',e=>{const d=bm.drag;if(!d||d.id!==e.pointerId)return;e.stopPropagation();const a=bmGeom(),dx=e.clientX-d.x,dy=e.clientY-d.y;d.moved=Math.max(d.moved,Math.hypot(dx,dy));
  if(d.moved>6&&bm.z>1.01){bm.cx=d.cx-dx/a.sc;bm.cy=d.cy-dy/a.sc;bmClamp();}},true);
@@ -3357,6 +3334,8 @@ setTimeout(()=>{try{init();}catch(e){document.getElementById('loading').innerHTM
 <script src="notlar.js" charset="utf-8"></script>
 <script src="mobil.js" charset="utf-8"></script>
 <script src="arayuz.js" charset="utf-8"></script>
+<script src="harita-veri.js" charset="utf-8"></script>
+<script src="harita.js" charset="utf-8"></script>
 <script src="levhalar.js" charset="utf-8"></script>
 <script src="araclar.js" charset="utf-8"></script>
 <script src="karakterler.js" charset="utf-8"></script>
