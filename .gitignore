@@ -16,3 +16,6 @@ playwright-report/
 
 # not ajanının raporları (docs/not-ajani.md)
 raporlar/
+
+# telifli kovalamaca şarkıları index.html yanında durur, depoya girmez
+/*.mp3

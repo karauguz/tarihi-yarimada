@@ -3204,19 +3204,26 @@ setInterval(()=>{const a=AC;if(!a||!RADIO.bus)return;const play=RADIO.st>=0&&pla
   RADIO.nextT+=sd;RADIO.step=(s+1)%16;if(!RADIO.step)RADIO.bar++;}},40);
 
 // =============================================================== kovalamaca müziği (polis peşe düşünce çalar)
-// Önce index.html'in yanındaki ses dosyasını dener (çevrimdışı da çalar; telifli olduğu için depoda tutulmaz).
+// Sıra: önce 'polis takip.mp3' (Arka Sokaklar jeneriği), bitince MEMUR; ikisi bitince liste baştan döner.
+// Dosyalar index.html'in yanında durur (çevrimdışı da çalar; telifli oldukları için depoda tutulmaz). Jenerik yoksa atlanır.
 // Dosya yoksa şarkı YouTube'un resmî oynatıcısıyla çalar; oynatıcı kovalamaca boyunca sol altta görünür kalır.
-const CHASE_SONG='Stap MEMUR Official Music Video.mp3';
+const CHASE_LIST=['polis takip.mp3','Stap MEMUR Official Music Video.mp3'];const CHASE_SONG=CHASE_LIST[CHASE_LIST.length-1];
 const CHASE_YT='oj32lX45B_4';
-const CHASE={on:false,vol:0,src:null,el:null,yt:null,ytReady:false,ytState:-1,ytTried:false,ytPending:false,onT:0,offT:-1e9,kapali:false};
+const CHASE={on:false,vol:0,src:null,el:null,i:0,yok:new Set(),yt:null,ytReady:false,ytState:-1,ytTried:false,ytPending:false,onT:0,offT:-1e9,kapali:false};
 let chaseSeenT=-1e9; // polisin oyuncuyu son gördüğü oyun zamanı (T)
 const CHASE_KAYIP=8;   // polis bu kadar saniye görmezse müzik kısılır (yıldızlar daha sonra düşer)
 const CHASE_SURDUR=45000; // kısılalı bu kadar ms olmadıysa şarkı baştan değil kaldığı yerden sürer
 document.querySelector('#ytchase .yt-close').addEventListener('click',e=>{e.stopPropagation();CHASE.kapali=true;CHASE.on=false;CHASE.vol=0;CHASE.offT=performance.now();toast('🔇 Kovalamaca müziği bu kovalamacada kapalı');});
-function chaseFile(){if(!CHASE.el){const a=new Audio();a.preload='auto';a.loop=true;a.volume=0;
-  a.addEventListener('canplay',()=>{if(!CHASE.src)CHASE.src='file';},{once:true});
-  a.addEventListener('error',()=>{if(CHASE.src==='yt')return;CHASE.src='yt';CHASE.ytPending=CHASE.on?'bastan':false;chaseYT();});
-  a.src=encodeURI(CHASE_SONG);CHASE.el=a;}return CHASE.el;}
+// listede i. parçayı yükler; yüklenemeyen jenerik atlanır, MEMUR da yoksa YouTube'a geçilir
+function chaseTrack(i,cal){const a=CHASE.el;let k=i%CHASE_LIST.length;while(k<CHASE_LIST.length-1&&CHASE.yok.has(k))k++;
+ CHASE.i=k;a.src=encodeURI(CHASE_LIST[k]);a.currentTime=0;if(cal){const pr=a.play();if(pr&&pr.catch)pr.catch(()=>{});}}
+function chaseFile(){if(!CHASE.el){const a=new Audio();a.preload='auto';a.loop=false;a.volume=0;CHASE.el=a;
+  a.addEventListener('canplay',()=>{if(!CHASE.src)CHASE.src='file';});
+  a.addEventListener('ended',()=>{chaseTrack(CHASE.i+1,CHASE.on);}); // jenerik bitince MEMUR, MEMUR bitince yeniden jenerik
+  a.addEventListener('error',()=>{if(CHASE.src==='yt')return;
+   if(CHASE.i<CHASE_LIST.length-1){CHASE.yok.add(CHASE.i);chaseTrack(CHASE.i+1,CHASE.on);return;}
+   CHASE.src='yt';CHASE.ytPending=CHASE.on?'bastan':false;chaseYT();});
+  chaseTrack(0,false);}return CHASE.el;}
 function chaseYT(){if(CHASE.ytTried)return;CHASE.ytTried=true;
  const ifr=document.createElement('iframe'),org=location.origin&&location.origin!=='null'?'&origin='+encodeURIComponent(location.origin):'';
  ifr.title='Kovalamaca müziği: Stap – MEMUR (YouTube)';ifr.allow='autoplay; encrypted-media; picture-in-picture';ifr.referrerPolicy='strict-origin-when-cross-origin';
@@ -3231,7 +3238,7 @@ setInterval(()=>{if(MODE==='world'&&!CHASE.el)chaseFile(); // dosya var mı diye
  if(!CHASE.el)return;if(Math.floor(wanted)<1)CHASE.kapali=false; // kovalamaca tamamen bitince kapatma da sıfırlanır
  const want=Math.floor(wanted)>=1&&T-chaseSeenT<CHASE_KAYIP&&!CHASE.kapali&&MODE!=='title'&&MODE!=='loading';
  if(want&&!CHASE.on){CHASE.on=true;CHASE.onT=performance.now();const bastan=CHASE.vol<0.02&&performance.now()-CHASE.offT>CHASE_SURDUR;
-  if(CHASE.src!=='yt'){const a=CHASE.el;if(a.paused){if(bastan)a.currentTime=0;const pr=a.play();if(pr&&pr.catch)pr.catch(()=>{});}}
+  if(CHASE.src!=='yt'){const a=CHASE.el;if(bastan)chaseTrack(0,true);else if(a.paused){const pr=a.play();if(pr&&pr.catch)pr.catch(()=>{});}}
   else if(CHASE.vol<0.02||CHASE.ytState!==1)CHASE.ytPending=bastan?'bastan':'surdur';}
  if(!want&&CHASE.on){CHASE.on=false;CHASE.offT=performance.now();}
  const inMenu=MODE==='screen'&&!!scrEl.dataset.menu,tgt=CHASE.on&&!inMenu?0.9:0,rate=CHASE.on?0.12:0.022; // hızlı gir, ~2,5 sn'de kısıl
