@@ -23,10 +23,13 @@ Testler `tests/` altında. `GEÇİCİ` işaretli testler belirtilen fazda başka
 | İstiklal, nostaljik tramvay, Taksim | Otomatik | duman: "İstiklal: …" |
 | Galata Köprüsü | Otomatik | duman: "Galata Köprüsü: …" |
 | Şükrü Saraçoğlu Stadı | Otomatik | duman: "Şükrü Saraçoğlu: …" |
+| İstanbul propları: 84 model, semt kurallarıyla yerleşim, gerçek yerindeki anıtlar (`docs/istanbul-proplari.md`) | Otomatik | semtler: üç test (yükleme ve yerleşim, anıt konumları ve çarpışma, Sultanahmet'te çizim) |
+| Cephe derinliği (pencere girintisi, cam ardında oda; yalnız YÜKSEK kalite) | Elle | menü → GÖRÜNTÜ: YÜKSEK; bir binaya yandan bak: pencere duvardan içeride görünmeli. ORTA'ya alınca düz dokuya dönmeli. |
 | Viyadükler ve üst geçitler (Mecidiyeköy) | Elle | Mecidiyeköy Viyadüğü'ne arabayla çık, üstünden geç ve in; araç düşmemeli. Otomatik test henüz yok. |
 | Gece ışık parlaması (bloom) | Otomatik | duman: "gece ışık parlaması …" |
 | Kalite profilleri ve dinamik çözünürlük | Elle + ölçüm | menü → GÖRÜNTÜ: DÜŞÜK / ORTA / YÜKSEK; `tools/olcum/olcum.js` profilleri ayrı ayrı açar |
 | 2D görünüm ve büyük harita (M), adres arama | Elle | C ile görünümleri çevir; M ile haritayı aç, bir sokak ara |
+| 2D harita (`docs/harita.md`): toplu ulaşım katmanı, zoom katmanına göre etiketler, çakışmayan etiketler, her katmanın sponsor alanı, durak kartı | Otomatik + elle | harita: yedi test; elle dört katmana bak, bir durağa tıkla, dokunmatikte katman düğmesini dene |
 | Mobil düzen ve dokunmatik düğmeler | Elle | telefon ya da tarayıcının mobil öykünmesiyle aç |
 
 ## Oyuncu, dövüş, PvE

@@ -172,7 +172,7 @@ body.touch #ytchase{bottom:auto;top:150px;left:12px;width:204px}body.touch .yt-f
 <kbd>F</kbd> yakındaki adamla kavga et &nbsp;<kbd>O</kbd> sohbet &nbsp;<kbd>B</kbd> geliştiriciye not bırak &nbsp;<kbd>Esc</kbd> menü<br><kbd>I</kbd> karakter &amp; eşyalar &nbsp;<kbd>G</kbd> yiyecekle can doldur<br><kbd>1</kbd>–<kbd>5</kbd> tabanca / M16 / bomba / RPG / keskin nişancı · sol tık ateş · cephane sınırsız<br>sağ tık (basılı) keskin nişancı dürbünü, 8×<br><kbd>Space</kbd> zıpla (arabaya dönüksen tavanına sıçra, duvara dönüksen tırman) · <kbd>E</kbd> helikoptere / tekneye / jet skiye bin (helikopter: <kbd>Space</kbd> yüksel, <kbd>Shift</kbd> alçal; havadayken <kbd>E</kbd> paraşütle atla; paraşütte fareyle de dönersin)<br>kıyıdan denize yürü: yüz · köprü korkuluğuna yürü: denize atla · açıkta tekneden in: denize atla<br>Galata Köprüsü'ndeki sarı seyir işaretine park et: 2 dakikalık manzara sahnesi (<kbd>Esc</kbd> geçer)<br>fare: bak · <kbd>Esc</kbd> imleci bırak, tıkla: geri al<br><span style="color:#ff8c1e">⚠ Riskli semtlerde çeteler saldırır; geceleri daha sert. Yen, deneyim ve eşya topla.</span><br>
 <span style="color:#ff5c8a">★ pembe yıldızlı kişiler hikâyeyi ilerletir: yanına git, <kbd>E</kbd> ile konuş.</span><br>
 <kbd>T</kbd> iş al: taksi · polis aracı · otobüs · Kurye Merkezi<br>
-<kbd>M</kbd> harita: tıkla → hedef + rota &nbsp;<kbd>C</kbd> görünüm: 3D / 2D · fareyle sürükle: kamerayı çevir<br><kbd>N</kbd> saati 1 saat ileri al<br>
+<kbd>M</kbd> harita: tıkla → hedef + rota · hat ve durağa tıkla → bilgi &nbsp;<kbd>C</kbd> görünüm: 3D / 2D · fareyle sürükle: kamerayı çevir<br><kbd>N</kbd> saati 1 saat ileri al<br>
 <kbd>+</kbd><kbd>-</kbd> / tekerlek: zoom &nbsp;<kbd>H</kbd> yardımı gizle<br>
 <span style="color:#41d0e8">Belirli saatlerde haritada 3 motor çıkar — süresi dolmadan yetişirsen senin olur.</span><br>
 <span style="color:#ffb04a">Turuncu ⚙ noktalar tamirhane. Bej taşlı yollar trafiğe kapalı: girersen ceza!</span>
@@ -1269,31 +1269,8 @@ function drawMini(){const s=200,v=700,md=Math.min(2,window.devicePixelRatio||1);
  const px=player.car?player.car.x:player.x,py=player.car?player.car.y:player.y;mg2.translate(...P2(px,py));mg2.rotate(player.car?player.car.a:player.a);
  mg2.fillStyle='#e53030';mg2.strokeStyle='#fff';mg2.lineWidth=1.5;mg2.beginPath();mg2.moveTo(8,0);mg2.lineTo(-5,-5);mg2.lineTo(-2,0);mg2.lineTo(-5,5);mg2.closePath();mg2.fill();mg2.stroke();
  mg2.restore();mg2.fillStyle='#fff';mg2.strokeStyle='#000';mg2.lineWidth=3;mg2.font='bold 12px sans-serif';mg2.textAlign='center';const kx=s/2+Math.sin(MR)*87,ky=s/2-Math.cos(MR)*87+4;mg2.strokeText('K',kx,ky);mg2.fillText('K',kx,ky);}
-function drawBigMap(){const pad=30,{sc,ox,oy}=bmGeom();
- if(MAPC.hazir===false)MAPC.bitir();
- g.fillStyle='rgba(0,0,0,0.65)';g.fillRect(0,0,W,H);g.drawImage(MAPC,ox,oy,WX*sc,WY*sc);
- if(sc>0.33){g.save();g.setTransform(DPR*sc,0,0,DPR*sc,DPR*ox,DPR*oy);g.lineCap='round';g.lineJoin='round';g.strokeStyle='#ffffff';const x0=-ox/sc,y0=-oy/sc,x1=(W-ox)/sc,y1=(H-oy)/sc;
-  for(let j=clamp(Math.floor(y0/TS),0,THh-1);j<=clamp(Math.floor(y1/TS),0,THh-1);j++)for(let i=clamp(Math.floor(x0/TS),0,TW-1);i<=clamp(Math.floor(x1/TS),0,TW-1);i++){const t=TILES[j*TW+i];for(const k in t){const w=+k.replace(/\D/g,'');if(!w||!(k.startsWith('road')||k.startsWith('bus')))continue;g.strokeStyle=w>=12?'#ffd36b':'#ffffff';g.lineWidth=w*0.42+1.4/sc;g.stroke(t[k]);}}
-  g.restore();}
- if(gps.path){const Q=gps.path;g.strokeStyle=gps.col;g.lineWidth=4;g.lineJoin='round';g.lineCap='round';g.beginPath();for(let i=gps.pi;i<Q.length;i++){const x=ox+Q[i][0]*sc,y=oy+Q[i][1]*sc;i===gps.pi?g.moveTo(x,y):g.lineTo(x,y);}g.stroke();}
- for(const p of peds)if(p.quest){const x=ox+p.x*sc,y=oy+p.y*sc;g.fillStyle='#ffd84a';g.strokeStyle='#000';g.lineWidth=1;g.beginPath();g.arc(x,y,6,0,TAU);g.fill();g.stroke();g.fillStyle='#000';g.font='bold 10px sans-serif';g.textAlign='center';g.fillText('!',x,y+3.5);}
- const tp=(x,y)=>[ox+x*sc,oy+y*sc];g.textAlign='center';
- g.font='bold 10px "Trebuchet MS",sans-serif';for(const d of DISTRICTS){const[x,y]=tp(d.x,d.y);g.fillStyle='rgba(60,50,30,0.7)';g.fillText(d.n.toUpperCase(),x,y);}
- for(const l of LANDMARKS){const[x,y]=tp(l.x,l.y);const dd=state.disc[l.n];g.fillStyle=dd?'#ffd84a':'#c9cdd2';g.strokeStyle='#000';g.lineWidth=1;g.beginPath();g.arc(x,y,3.5,0,TAU);g.fill();g.stroke();
-  if(W>700){g.font='bold 10px sans-serif';g.lineWidth=3;g.strokeStyle='rgba(0,0,0,0.8)';g.strokeText(l.n,x,y-6);g.fillStyle=dd?'#fff':'#bbb';g.fillText(l.n,x,y-6);}}
- for(const s of SHOPPOS){const[x,y]=tp(s[0],s[1]);g.fillStyle='#ff8c1e';g.fillRect(x-4,y-4,8,8);}
- for(const k in PLACES){const p=PLACES[k],[x,y]=tp(p.x,p.y);g.fillStyle=p.col;g.strokeStyle='#000';g.lineWidth=1.5;g.beginPath();g.arc(x,y,6,0,TAU);g.fill();g.stroke();
-  g.font='bold 11px sans-serif';g.lineWidth=3;g.strokeStyle='rgba(0,0,0,0.85)';g.textAlign='center';g.strokeText(p.ic+' '+p.n,x,y+18);g.fillStyle=p.col;g.fillText(p.ic+' '+p.n,x,y+18);}
- if(state.wp){const[x,y]=tp(state.wp[0],state.wp[1]);g.fillStyle='#c58cff';g.strokeStyle='#fff';g.lineWidth=2;g.beginPath();g.moveTo(x,y);g.lineTo(x-7,y-14);g.arc(x,y-16,7,Math.PI*0.8,Math.PI*0.2);g.closePath();g.fill();g.stroke();g.fillStyle='#fff';g.beginPath();g.arc(x,y-16,2.6,0,TAU);g.fill();}
- MOTO_EV.forEach((ev,i)=>{const[x,y]=ev.ent&&!state.motos[i]?tp(ev.ent.x,ev.ent.y):tp(...ev.spot);
-  if(ev.ent&&!state.motos[i]){g.fillStyle='#41d0e8';g.beginPath();g.arc(x,y,6+Math.sin(T*6)*2,0,TAU);g.fill();}
-  else if(!state.motos[i]){g.strokeStyle='#41d0e8';g.lineWidth=2;g.beginPath();g.arc(x,y,5,0,TAU);g.stroke();g.font='bold 10px sans-serif';g.fillStyle='#41d0e8';g.fillText('🏍 '+clockStr(ev.from)+'–'+clockStr(ev.to),x,y+16);}});
- if(mission.stage){const[x,y]=tp(mission.target[0],mission.target[1]);g.fillStyle=mission.col||'#ffd84a';g.beginPath();g.arc(x,y,6,0,TAU);g.fill();}
- drawStoryBig(ox,oy,sc);hook('big',tp,sc);
- const px=player.car?player.car.x:player.x,py=player.car?player.car.y:player.y,[x,y]=tp(px,py);
- g.fillStyle='#e53030';g.strokeStyle='#fff';g.lineWidth=2;g.beginPath();g.arc(x,y,6+Math.sin(T*6)*1.5,0,TAU);g.fill();g.stroke();
- g.fillStyle='rgba(10,14,20,0.8)';g.fillRect(0,H-(W<700?66:46),W,W<700?66:46);g.font='900 20px Impact,sans-serif';g.fillStyle='#ffd84a';g.textAlign='left';if(W<700){g.font='900 15px Impact,sans-serif';g.fillText('Dokun: hedef koy · +/−: yakınlaştır',14,H-46);g.fillText('Sürükle: kaydır · hedefe dokun: kaldır · oyuncuya dokun: yanına git',14,H-28);return;}g.fillText('HARİTA — tıkla: hedef koy · hedefe tıkla: kaldır · tekerlek/+−: yakınlaştır · sürükle: kaydır · M/Esc: kapat',pad,H-30);
- g.font='12px sans-serif';g.fillStyle='#ddd';g.fillText('● sarı: keşfedildi   ● gri: keşfedilmedi   ■ turuncu: tamirhane   ○ mavi: motor çıkış yeri ve saati   ● açık mavi: çevrimiçi oyuncu (tıkla: yanına git)   © OpenStreetMap katkıcıları',pad,H-12);}
+// büyük harita (M) harita.js'de: zemin karoları, zoom seviyeleri, ulaşım katmanı, etiketler, sponsor yerleri
+function drawBigMap(){if(window.HARITA)HARITA.ciz();}
 
 // =============================================================== döngü
 const zoneEl=document.getElementById('zone'),cardEl=document.getElementById('card'),statEl=document.getElementById('status'),helpEl=document.getElementById('help'),objEl=document.getElementById('obj');
@@ -1951,8 +1928,8 @@ function drawRoute(){if(!gps.path||gps.path.length<2)return;const Q=gps.path;g.s
 function fmtDist(m){return m>=1000?(m/1000).toFixed(1).replace('.',',')+' km':Math.round(m/10)*10+' m';}
 const bm={z:2.5,cx:0,cy:0,drag:null};
 function bmGeom(){const pad=30,base=Math.min((W-pad*2)/WX,(H-pad*2-20)/WY),sc=base*bm.z;return{sc,ox:W/2-bm.cx*sc,oy:H/2+10-bm.cy*sc,base};}
-function bmClamp(){bm.z=clamp(bm.z,1,9);if(bm.z<=1.01){bm.cx=WX/2;bm.cy=WY/2;return;}bm.cx=clamp(bm.cx,0,WX);bm.cy=clamp(bm.cy,0,WY);}
-function setBigMap(on){bigMap=on;if(on){bm.z=2.6;bm.cx=player.car?player.car.x:player.x;bm.cy=player.car?player.car.y:player.y;bmClamp();}$('tbM').classList.toggle('on',bigMap);cv.style.cursor=on?'crosshair':'';const ms=$('msearch');if(ms){ms.classList.toggle('on',on);if(!on){$('msin').blur();$('msin').value='';$('msres').innerHTML='';msList=[];}else if(!document.body.classList.contains('touch'))setTimeout(()=>$('msin').focus(),30);}}
+function bmClamp(){bm.z=clamp(bm.z,1,bm.zmax||9);if(bm.z<=1.01){bm.cx=WX/2;bm.cy=WY/2;return;}bm.cx=clamp(bm.cx,0,WX);bm.cy=clamp(bm.cy,0,WY);}
+function setBigMap(on){bigMap=on;if(window.HARITA)HARITA.ac(on);if(on){bm.z=2.6;bm.cx=player.car?player.car.x:player.x;bm.cy=player.car?player.car.y:player.y;bmClamp();}$('tbM').classList.toggle('on',bigMap);cv.style.cursor=on?'crosshair':'';const ms=$('msearch');if(ms){ms.classList.toggle('on',on);if(!on){$('msin').blur();$('msin').value='';$('msres').innerHTML='';msList=[];}else if(!document.body.classList.contains('touch'))setTimeout(()=>$('msin').focus(),30);}}
 function bmZoom(f,sx=W/2,sy=H/2){const a=bmGeom(),wx=(sx-a.ox)/a.sc,wy=(sy-a.oy)/a.sc;bm.z*=f;bmClamp();const b=bmGeom();bm.cx+=wx-((sx-b.ox)/b.sc);bm.cy+=wy-((sy-b.oy)/b.sc);bmClamp();}
 function bmClick(sx,sy){const a=bmGeom(),wx=(sx-a.ox)/a.sc,wy=(sy-a.oy)/a.sc;
  for(const f of HOOK.bigClick)if(f(sx,sy,a))return; // önce çevrimiçi oyuncu gibi tıklanabilir işaretler
@@ -1960,7 +1937,7 @@ function bmClick(sx,sy){const a=bmGeom(),wx=(sx-a.ox)/a.sc,wy=(sy-a.oy)/a.sc;
  if(wx<0||wy<0||wx>WX||wy>WY)return;
  let x=wx,y=wy;const ni=nearNode(wx,wy);if(ni>=0&&Math.hypot(NODES[ni][0]-wx,NODES[ni][1]-wy)<70){x=NODES[ni][0];y=NODES[ni][1];}
  state.wp=[x,y];state.wpName=null;gps.tx=null;gps.t=0;const sn=streetAt(x,y,40);toast('📍 Hedef: '+(sn||'işaretli nokta')+' — mor rotayı takip et','good');tone([660,880],0.12,'triangle',0.05);}
-addEventListener('pointerdown',e=>{if(!bigMap||MODE!=='world'||e.target.closest('.tb')||e.target.closest('#screen')||e.target.closest('#msearch'))return;e.preventDefault();e.stopPropagation();
+addEventListener('pointerdown',e=>{if(!bigMap||MODE!=='world'||e.target.closest('.tb')||e.target.closest('#screen')||e.target.closest('#msearch')||e.target.closest('.hr-etk'))return;e.preventDefault();e.stopPropagation();
  bm.drag={id:e.pointerId,x:e.clientX,y:e.clientY,cx:bm.cx,cy:bm.cy,moved:0};},true);
 addEventListener('pointermove',e=>{const d=bm.drag;if(!d||d.id!==e.pointerId)return;e.stopPropagation();const a=bmGeom(),dx=e.clientX-d.x,dy=e.clientY-d.y;d.moved=Math.max(d.moved,Math.hypot(dx,dy));
  if(d.moved>6&&bm.z>1.01){bm.cx=d.cx-dx/a.sc;bm.cy=d.cy-dy/a.sc;bmClamp();}},true);
@@ -2445,40 +2422,107 @@ function cepheMalzeme(renderer){
  tl.load('assets/binalar/cephe.jpg',t=>{t.anisotropy=an;m.map=t;m.needsUpdate=true;});
  tl.load('assets/binalar/cephe_gece.jpg',t=>{m.emissiveMap=t;m.needsUpdate=true;});
  // Kadıköy atlası (assets/kadikoy): aynı 4×4 düzen, hücre 16-31
- const k2={cMap2:{value:bos(255)},cEm2:{value:bos(0)}};
+ // cDerin: (girinti derinliği m, etkinin söndüğü uzaklık m, maskenin en az mip düzeyi)
+ const k2={cMap2:{value:bos(255)},cEm2:{value:bos(0)},cDerin:{value:new THREE.Vector3(0.24,150,1.6)}};
  if(window.KADIKOY){tl.load(KADIKOY.DOKU.cephe,t=>{t.anisotropy=an;k2.cMap2.value=t;});tl.load(KADIKOY.DOKU.gece,t=>{k2.cEm2.value=t;});}
  if(gl2)m.defines={CEPHE_GRAD:''};
+ // Derinlik (yalnız WebGL2, kalite.js derin): gece atlası aynı zamanda cam maskesidir. Bulanık maske yükseklik haritası sayılır:
+ // bakış ışını duvarın içine 8 adım yürür (parallax occlusion), pencere duvardan cDerin.x kadar içeride görünür, söveler ortaya çıkar,
+ // güneş yönündeki söve camın üstüne gölge düşürür. Camın ardında her pencere aralığı × kat bir odadır (interior mapping): ışın oda
+ // kutusunun tavan, taban, yan ve arka duvarıyla kesiştirilir; oda rengi, perdesi ve gece ışığı bina tohumundan kurayla gelir.
+ // Ek doku yok; uzakta (cDerin.y) etki söner ve döngü hiç çalışmaz.
+ if(gl2&&(!window.KALITE||KALITE.p.derin!==0))m.defines.CEPHE_DERIN='';
  m.onBeforeCompile=sh=>{Object.assign(sh.uniforms,k2);
   sh.vertexShader=sh.vertexShader.replace('#include <common>','#include <common>\nattribute vec3 aCephe;\nvarying vec3 vCephe;')
    .replace('#include <begin_vertex>','#include <begin_vertex>\nvCephe=aCephe;');
-  sh.fragmentShader=sh.fragmentShader.replace('#include <common>','#include <common>\nvarying vec3 vCephe;\nuniform sampler2D cMap2;\nuniform sampler2D cEm2;\nfloat cHash(float x){return fract(sin(x)*43758.5453);}')
-   .replace('#include <map_fragment>',`float cTint=1.0,cYak=0.0,cK=0.0;vec2 cL=vec2(0.0),cDx=vec2(0.0),cDy=vec2(0.0);
+  sh.fragmentShader=sh.fragmentShader.replace('#include <common>','#include <common>\nvarying vec3 vCephe;\nuniform sampler2D cMap2;\nuniform sampler2D cEm2;\nuniform vec3 cDerin;\nfloat cHash(float x){return fract(sin(x)*43758.5453);}')
+   .replace('#include <lights_lambert_pars_fragment>',`#include <lights_lambert_pars_fragment>
+#ifdef CEPHE_DERIN
+float cMaske(vec2 f,vec2 o,float k,float lod){vec2 q=o+0.015625+fract(f)*0.21875;
+ float a=k>0.5?textureLod(cEm2,q,lod).r:textureLod(emissiveMap,q,lod).r;return smoothstep(0.2,0.48,a);}
+#endif`)
+   .replace('#include <map_fragment>',`float cTint=1.0,cYak=0.0,cK=0.0,cIc=0.0,cGol=1.0;vec2 cL=vec2(0.0),cDx=vec2(0.0),cDy=vec2(0.0);vec3 cOda=vec3(0.0),cEmS=vec3(0.0);
 #ifdef USE_MAP
  if(vCephe.x>-0.5){vec2 bb=floor(vUv);float cTo=floor(vCephe.z+0.5)*0.0731;
   cYak=step(0.38,cHash(bb.x*12.9898+bb.y*78.233+cTo*391.7));
   float cell=floor(((vCephe.y>-0.5&&cHash(bb.x*12.9898+cTo*78.233)<0.4)?vCephe.y:vCephe.x)+0.5);
   cK=step(15.5,cell);cell-=16.0*cK;
-  cL=vec2(mod(cell,4.0),3.0-floor(cell/4.0))*0.25+0.015625+fract(vUv)*0.21875;
+  vec2 cO=vec2(mod(cell,4.0),3.0-floor(cell/4.0))*0.25,cF=fract(vUv);
   #ifdef CEPHE_GRAD
-  cDx=dFdx(vUv)*0.21875;cDy=dFdy(vUv)*0.21875;vec4 tx=mix(textureGrad(map,cL,cDx,cDy),textureGrad(cMap2,cL,cDx,cDy),cK);
+  cDx=dFdx(vUv)*0.21875;cDy=dFdy(vUv)*0.21875;
+  #endif
+  #ifdef CEPHE_DERIN
+  float cUz=length(vViewPosition),cTt=0.0,cLod=0.0;vec3 cN=vec3(0.0),cB=vec3(0.0),cT=vec3(0.0),cVt=vec3(0.0,0.0,1.0);vec2 cSc=vec2(0.0);
+  if(cUz<cDerin.y){
+   float cS=float(textureSize(emissiveMap,0).x);
+   cLod=max(0.5*log2(max(dot(cDx,cDx),dot(cDy,cDy))*cS*cS+1e-12),cDerin.z);
+   cN=normalize(vNormal);cB=normalize((viewMatrix*vec4(0.0,1.0,0.0,0.0)).xyz);cT=normalize(cross(cB,cN));
+   vec3 cP=-vViewPosition;
+   if(dot(dFdx(cP),cT)*dFdx(vUv.x)+dot(dFdy(cP),cT)*dFdy(vUv.x)<0.0)cT=-cT;
+   vec3 cV=normalize(cP);cVt=vec3(dot(cV,cT),dot(cV,cB),max(-dot(cV,cN),0.3));
+   cSc=vec2(0.333,0.323)*cDerin.x*(1.0-smoothstep(cDerin.y*0.55,cDerin.y,cUz));
+   vec2 cOf=cVt.xy/cVt.z*cSc;
+   float t0=0.0,h0=cMaske(cF,cO,cK,cLod);
+   if(h0>0.0){cTt=1.0;
+    for(int i=1;i<=8;i++){float t1=float(i)*0.125,h1=cMaske(cF+cOf*t1,cO,cK,cLod);
+     if(h1<=t1){float ca=h0-t0,cb=t1-h1;cTt=mix(t0,t1,clamp(ca/max(ca+cb,1e-4),0.0,1.0));break;}
+     t0=t1;h0=h1;}
+    cF+=cOf*cTt;}}
+  #endif
+  cL=cO+0.015625+fract(cF)*0.21875;
+  #ifdef CEPHE_GRAD
+  vec4 tx=mix(textureGrad(map,cL,cDx,cDy),textureGrad(cMap2,cL,cDx,cDy),cK);
   #else
   vec4 tx=mix(texture2D(map,cL),texture2D(cMap2,cL),cK);
   #endif
-  diffuseColor*=tx;cTint=smoothstep(0.30,0.70,dot(tx.rgb,vec3(0.3,0.59,0.11)));}
+  diffuseColor*=tx;cTint=smoothstep(0.30,0.70,dot(tx.rgb,vec3(0.3,0.59,0.11)));
+  #ifdef CEPHE_DERIN
+  cEmS=mix(textureGrad(emissiveMap,cL,cDx,cDy).rgb,textureGrad(cEm2,cL,cDx,cDy).rgb,cK);
+  if(cTt>0.0){
+   float cG=smoothstep(0.25,0.6,cEmS.r)*smoothstep(0.7,0.95,cTt);
+   cGol=1.0-0.3*smoothstep(0.04,0.45,cTt)*(1.0-cG);
+   #if NUM_DIR_LIGHTS > 0
+   vec3 cLd=directionalLights[0].direction;float cLz=dot(cLd,cN);
+   if(cLz>0.02){float hs=cMaske(cF+vec2(dot(cLd,cT),dot(cLd,cB))/max(cLz,0.3)*cSc*cTt,cO,cK,cLod);
+    cGol*=1.0-0.4*(1.0-smoothstep(cTt*0.3,cTt*0.8,hs));}
+   #endif
+   if(cG>0.01){
+    vec2 q=fract(cF);float rr=cHash(bb.x*7.31+bb.y*3.17+cTo*57.1),pr=cHash(rr*91.7+3.1);
+    vec3 d=vec3(cVt.x*0.333,cVt.y*0.323,cVt.z*0.333),iv=1.0/(abs(d)+1e-4);
+    float ax=(d.x>0.0?1.0-q.x:q.x)*iv.x,ay=(d.y>0.0?1.0-q.y:q.y)*iv.y,az=1.25*iv.z,tm=min(az,min(ax,ay));
+    vec3 p=vec3(q,0.0)+d*tm;
+    vec3 dv=mix(vec3(0.86,0.8,0.7),vec3(0.7,0.78,0.8),step(0.45,rr));dv=mix(dv,vec3(0.88,0.72,0.62),step(0.78,rr));
+    vec3 oc=dv;
+    if(tm==ay)oc=d.y>0.0?vec3(0.96,0.95,0.91):vec3(0.46,0.34,0.25);
+    else if(tm==ax)oc=dv*0.8;
+    else{oc=mix(oc,vec3(0.4,0.29,0.21),step(0.62,p.x)*step(p.x,0.86)*step(p.y,0.7));
+     oc=mix(oc,vec3(0.22,0.33,0.44)+rr*0.35,step(0.14,p.x)*step(p.x,0.44)*step(0.4,p.y)*step(p.y,0.66)*step(0.3,rr));}
+    oc*=mix(1.0,0.55,clamp(p.z/1.25,0.0,1.0));
+    if(pr<0.2)oc=mix(oc,vec3(0.9,0.85,0.76)*(0.86+0.14*sin(q.x*55.0)),0.94);
+    else if(pr<0.48)oc=mix(oc,vec3(0.97,0.97,0.95),0.5*(0.8+0.2*sin(q.x*70.0)));
+    cOda=oc;cIc=cG;
+    diffuseColor.rgb=mix(diffuseColor.rgb,oc*0.5,cG*0.62);cTint*=1.0-cG;}
+   diffuseColor.rgb*=cGol;}
+  #endif
+ }
 #endif`)
    .replace('#include <color_fragment>',`#if defined( USE_COLOR )
  diffuseColor.rgb*=mix(vec3(max(vColor.r,max(vColor.g,vColor.b))),vColor,cTint);
 #endif`)
    .replace('#include <emissivemap_fragment>',`#ifdef USE_EMISSIVEMAP
  if(vCephe.x>-0.5){
+  #ifdef CEPHE_DERIN
+  totalEmissiveRadiance*=cEmS*cYak*mix(vec3(1.0),cOda*1.7,cIc);
+  #else
   #ifdef CEPHE_GRAD
   totalEmissiveRadiance*=mix(textureGrad(emissiveMap,cL,cDx,cDy).rgb,textureGrad(cEm2,cL,cDx,cDy).rgb,cK)*cYak;
   #else
   totalEmissiveRadiance*=mix(texture2D(emissiveMap,cL).rgb,texture2D(cEm2,cL).rgb,cK)*cYak;
   #endif
+  #endif
  }else totalEmissiveRadiance*=0.0;
 #endif`);};
- m.customProgramCacheKey=()=>'cephe-atlas2';
+ m.customProgramCacheKey=()=>'cephe-atlas3'+(m.defines&&m.defines.CEPHE_DERIN!==undefined?'d':'');
  return m;}
 function init3d(){if(!HAS3D)return;
  try{
@@ -3150,19 +3194,26 @@ setInterval(()=>{const a=AC;if(!a||!RADIO.bus)return;const play=RADIO.st>=0&&pla
   RADIO.nextT+=sd;RADIO.step=(s+1)%16;if(!RADIO.step)RADIO.bar++;}},40);
 
 // =============================================================== kovalamaca müziği (polis peşe düşünce çalar)
-// Önce index.html'in yanındaki ses dosyasını dener (çevrimdışı da çalar; telifli olduğu için depoda tutulmaz).
+// Sıra: önce 'polis takip.mp3' (Arka Sokaklar jeneriği), bitince MEMUR; ikisi bitince liste baştan döner.
+// Dosyalar index.html'in yanında durur ve geliştirme süresince depodadır (telifli: yayından önce değiştirilecek). Jenerik yoksa atlanır.
 // Dosya yoksa şarkı YouTube'un resmî oynatıcısıyla çalar; oynatıcı kovalamaca boyunca sol altta görünür kalır.
-const CHASE_SONG='Stap MEMUR Official Music Video.mp3';
+const CHASE_LIST=['polis takip.mp3','Stap MEMUR Official Music Video.mp3'];const CHASE_SONG=CHASE_LIST[CHASE_LIST.length-1];
 const CHASE_YT='oj32lX45B_4';
-const CHASE={on:false,vol:0,src:null,el:null,yt:null,ytReady:false,ytState:-1,ytTried:false,ytPending:false,onT:0,offT:-1e9,kapali:false};
+const CHASE={on:false,vol:0,src:null,el:null,i:0,yok:new Set(),yt:null,ytReady:false,ytState:-1,ytTried:false,ytPending:false,onT:0,offT:-1e9,kapali:false};
 let chaseSeenT=-1e9; // polisin oyuncuyu son gördüğü oyun zamanı (T)
 const CHASE_KAYIP=8;   // polis bu kadar saniye görmezse müzik kısılır (yıldızlar daha sonra düşer)
 const CHASE_SURDUR=45000; // kısılalı bu kadar ms olmadıysa şarkı baştan değil kaldığı yerden sürer
 document.querySelector('#ytchase .yt-close').addEventListener('click',e=>{e.stopPropagation();CHASE.kapali=true;CHASE.on=false;CHASE.vol=0;CHASE.offT=performance.now();toast('🔇 Kovalamaca müziği bu kovalamacada kapalı');});
-function chaseFile(){if(!CHASE.el){const a=new Audio();a.preload='auto';a.loop=true;a.volume=0;
-  a.addEventListener('canplay',()=>{if(!CHASE.src)CHASE.src='file';},{once:true});
-  a.addEventListener('error',()=>{if(CHASE.src==='yt')return;CHASE.src='yt';CHASE.ytPending=CHASE.on?'bastan':false;chaseYT();});
-  a.src=encodeURI(CHASE_SONG);CHASE.el=a;}return CHASE.el;}
+// listede i. parçayı yükler; yüklenemeyen jenerik atlanır, MEMUR da yoksa YouTube'a geçilir
+function chaseTrack(i,cal){const a=CHASE.el;let k=i%CHASE_LIST.length;while(k<CHASE_LIST.length-1&&CHASE.yok.has(k))k++;
+ CHASE.i=k;a.src=encodeURI(CHASE_LIST[k]);a.currentTime=0;if(cal){const pr=a.play();if(pr&&pr.catch)pr.catch(()=>{});}}
+function chaseFile(){if(!CHASE.el){const a=new Audio();a.preload='auto';a.loop=false;a.volume=0;CHASE.el=a;
+  a.addEventListener('canplay',()=>{if(!CHASE.src)CHASE.src='file';});
+  a.addEventListener('ended',()=>{chaseTrack(CHASE.i+1,CHASE.on);}); // jenerik bitince MEMUR, MEMUR bitince yeniden jenerik
+  a.addEventListener('error',()=>{if(CHASE.src==='yt')return;
+   if(CHASE.i<CHASE_LIST.length-1){CHASE.yok.add(CHASE.i);chaseTrack(CHASE.i+1,CHASE.on);return;}
+   CHASE.src='yt';CHASE.ytPending=CHASE.on?'bastan':false;chaseYT();});
+  chaseTrack(0,false);}return CHASE.el;}
 function chaseYT(){if(CHASE.ytTried)return;CHASE.ytTried=true;
  const ifr=document.createElement('iframe'),org=location.origin&&location.origin!=='null'?'&origin='+encodeURIComponent(location.origin):'';
  ifr.title='Kovalamaca müziği: Stap – MEMUR (YouTube)';ifr.allow='autoplay; encrypted-media; picture-in-picture';ifr.referrerPolicy='strict-origin-when-cross-origin';
@@ -3177,7 +3228,7 @@ setInterval(()=>{if(MODE==='world'&&!CHASE.el)chaseFile(); // dosya var mı diye
  if(!CHASE.el)return;if(Math.floor(wanted)<1)CHASE.kapali=false; // kovalamaca tamamen bitince kapatma da sıfırlanır
  const want=Math.floor(wanted)>=1&&T-chaseSeenT<CHASE_KAYIP&&!CHASE.kapali&&SES.secenek('kovalamacaMuzigi')&&MODE!=='title'&&MODE!=='loading'; // menü → SES: kalıcı kapatma
  if(want&&!CHASE.on){CHASE.on=true;CHASE.onT=performance.now();const bastan=CHASE.vol<0.02&&performance.now()-CHASE.offT>CHASE_SURDUR;
-  if(CHASE.src!=='yt'){const a=CHASE.el;if(a.paused){if(bastan)a.currentTime=0;const pr=a.play();if(pr&&pr.catch)pr.catch(()=>{});}}
+  if(CHASE.src!=='yt'){const a=CHASE.el;if(bastan)chaseTrack(0,true);else if(a.paused){const pr=a.play();if(pr&&pr.catch)pr.catch(()=>{});}}
   else if(CHASE.vol<0.02||CHASE.ytState!==1)CHASE.ytPending=bastan?'bastan':'surdur';}
  if(!want&&CHASE.on){CHASE.on=false;CHASE.offT=performance.now();}
  const inMenu=MODE==='screen'&&!!scrEl.dataset.menu,tgt=CHASE.on&&!inMenu?0.9:0,rate=CHASE.on?0.12:0.022; // hızlı gir, ~2,5 sn'de kısıl
@@ -3282,6 +3333,8 @@ setTimeout(()=>{try{init();}catch(e){document.getElementById('loading').innerHTM
 <script src="notlar.js" charset="utf-8"></script>
 <script src="mobil.js" charset="utf-8"></script>
 <script src="arayuz.js" charset="utf-8"></script>
+<script src="harita-veri.js" charset="utf-8"></script>
+<script src="harita.js" charset="utf-8"></script>
 <script src="levhalar.js" charset="utf-8"></script>
 <script src="araclar.js" charset="utf-8"></script>
 <script src="karakterler.js" charset="utf-8"></script>
@@ -3303,6 +3356,7 @@ setTimeout(()=>{try{init();}catch(e){document.getElementById('loading').innerHTM
 <script src="sukrusaracoglu.js" charset="utf-8"></script>
 <script src="simgeler.js" charset="utf-8"></script>
 <script src="donati.js" charset="utf-8"></script>
+<script src="semtler.js" charset="utf-8"></script>
 <script src="zemin.js" charset="utf-8"></script>
 <script src="yolcizgi.js" charset="utf-8"></script>
 <script src="asfalt.js" charset="utf-8"></script>
