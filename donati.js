@@ -11,15 +11,23 @@
 // Gece lambaların camı yanar, çevresine ışık halesi ve yere ışık havuzu düşer (gerçek ışık yok: ucuz).
 (()=>{
 const U='assets/';
-let MOD=null,ATLAS=null,HAZIR=false,KURULDU=false;
-fetch(U+'donati.json').then(r=>r.json()).then(j=>{MOD=j.modeller;}).catch(e=>console.warn('donatı modelleri yüklenemedi',e));
+// Model setleri: her setin kendi JSON'u ve atlası var. İkinci set İstanbul proplarıdır (tools/blender/istanbul.py; köşe renkli,
+// tabela gruplu, sayıları tam sayıya yuvarlanmış: q). Yerleşimini semtler.js yapar. Setler birleşik tek tabloda (MOD) durur.
+const SET=[{json:'donati.json',atlas:'donati.jpg'},{json:'istanbul.json',atlas:'istanbul.jpg',renkli:true}];
+let MOD=null,KURULDU=false;
+Promise.all(SET.map((S,si)=>fetch(U+S.json).then(r=>{if(!r.ok)throw new Error(r.status);return r.json();}).then(j=>{S.q=j.q||null;for(const t in j.modeller)j.modeller[t].s=si;return j.modeller;})
+  .catch(e=>{console.warn('donatı modelleri yüklenemedi',S.json,e);return{};})))
+ .then(L=>{MOD=Object.assign({},...L);});
 
 // ---------------------------------------------------------------- yardımcılar
 const hs=(x,y,k)=>{let h=Math.imul((x*73.13|0)^Math.imul(y*91.7|0,0x27d4eb2d)^(k*0x9e3779b1|0),0x85ebca6b);h^=h>>>13;h=Math.imul(h,0xc2b2ae35);return((h^h>>>16)>>>0)/4294967296;};
 function bosYer(x,y,r=0.4){try{const m=mb(x,y);if(!(m&1)||(m&2))return false;const p=pushCircle(x,y,r);return !(p[0]||p[1]);}catch(e){return false;}}
 const G=64,IZG=new Map();   // yerleşim ızgarası: hücre → örnekler
 const TUR={};               // tür → {L:[örnekler], ...}
-const ekle=(t,x,y,a,o={})=>{const p=Object.assign({t,x,y,a},o),k=((x/G)|0)+':'+((y/G)|0);let c=IZG.get(k);if(!c)IZG.set(k,c=[]);c.push(p);return p;};
+const UZAK=[];              // görünme yarıçapı ızgara taramasından büyük olanlar (anıtlar, bayrak direkleri): her doldurmada tek tek bakılır
+const ekle=(t,x,y,a,o={})=>{const p=Object.assign({t,x,y,a},o),j=MOD&&MOD[t];if(p.u===undefined&&j&&j.uzak)p.u=j.uzak;
+ if(p.u>230){UZAK.push(p);return p;}
+ const k=((x/G)|0)+':'+((y/G)|0);let c=IZG.get(k);if(!c)IZG.set(k,c=[]);c.push(p);return p;};
 // aynı türden iki örnek r metreden yakın düşmesin
 const IZ=new Map();function yakin(t,x,y,r){const k=t+':'+((x/r)|0)+':'+((y/r)|0);
  for(let i=-1;i<=1;i++)for(let j=-1;j<=1;j++){const q=IZ.get(t+':'+(((x/r)|0)+i)+':'+(((y/r)|0)+j));if(q&&Math.hypot(q[0]-x,q[1]-y)<r)return true;}
@@ -70,8 +78,11 @@ function kur(){
  for(const l of (typeof LANDMARKS!=='undefined'?LANDMARKS:[])){const cami=/Cami|Camii/.test(l.n),k=(l.x*7+l.y)|0;
   if(cami){const q=bosNokta(l.x,l.y,18,45,1.3,k);if(q&&!yakin('cesme',q[0],q[1],40)){const a=Math.atan2(l.x-q[0],l.y-q[1]);ekle('cesme',q[0],q[1],a+Math.PI);kutuC(q[0],q[1],-a,1.0,0.5);}}
   const q=bosNokta(l.x,l.y,14,40,1.0,k+3);if(q&&!yakin('simit',q[0],q[1],30)){ekle('simit',q[0],q[1],hs(k,0,9)*TAU);cember(q[0],q[1],0.75);}}
- for(const t in TUR)TUR[t].say=0;let say=0;for(const c of IZG.values())say+=c.length;
+ // İstanbul propları (semtler.js) ve başka modüllerin yerleşim kuralları
+ for(const f of KURUCU)try{f();}catch(e){console.warn('donatı kurucusu',e);}
+ let say=UZAK.length;for(const c of IZG.values())say+=c.length;
  window.DONATI.say=say;}
+const KURUCU=[],CEPHEK=[];
 function bosNokta(cx,cy,r0,r1,r,tohum){for(let k=0;k<24;k++){const a=hs(tohum,k,11)*TAU,d=r0+hs(tohum,k,12)*(r1-r0),x=cx+Math.cos(a)*d,y=cy+Math.sin(a)*d;if(bosYer(x,y,r))return[x,y];}return null;}
 
 // ---------------------------------------------------------------- cephe ayrıntıları (döşeme başına, ilk ihtiyaçta)
@@ -88,6 +99,8 @@ function cephe(k){if(CEP.has(k))return CEP.get(k);const list=R3.bt[k],out=[];CEP
    for(let i=0;i<n;i++){const a=c[i],b=c[(i+1)%n],L=Math.hypot(b[0]-a[0],b[1]-a[1]);const r0=run;run+=L;if(L<2.4||i===p.sagir)continue;   // sağır kenar (Kadıköy mural binası): donatı yok
     const nx=p.nr[i*2],ny=p.nr[i*2+1],ux=(b[0]-a[0])/L,uy=(b[1]-a[1])/L,yaw=Math.atan2(nx,ny),hh=hs(a[0],a[1],i);
     const nokta=(s,z)=>({x:a[0]+ux*s+nx*0.02,y:a[1]+uy*s+ny*0.02,z:bh+z,a:yaw});
+    // dış kurallar (semtler.js): cepheye asılan bayrak, saksı, nazar boncuğu
+    for(const f of CEPHEK)f({out,nokta,p,r,i,a,b,L,nx,ny,hh,zs,H,KAT,BAY,bx,by,T});
     // tente: dükkân katının üstünde, cephe boyunca
     if(zs&&L>=2.6&&hh<0.7){const q=nokta(L/2,zs-0.12);q.sx=L-0.5;q.t=hs(a[1],a[0],3)<0.5?'tente_k':'tente_m';out.push(q);}
     if(!p.win)continue;
@@ -106,26 +119,37 @@ function cephe(k){if(CEP.has(k))return CEP.get(k);const list=R3.bt[k],out=[];CEP
  return out;}
 
 // ---------------------------------------------------------------- 3D
-const SOKAK=['fener','cadde','bank','cop','konteyner','baba','simit','bufe','durak','cesme'],CEPHE=['klima','canak','tente_k','tente_m','cumba'];
 const KAP={fener:1400,cadde:900,bank:700,cop:600,konteyner:500,baba:1500,simit:120,bufe:120,durak:120,cesme:120,klima:5000,canak:900,tente_k:900,tente_m:900,cumba:900};
 const GOLGE={bufe:1,durak:1,simit:1,cesme:1,konteyner:1,cadde:1,fener:1};
 let M=null;
-function geo(j){const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(j.p,3));g.setAttribute('normal',new THREE.Float32BufferAttribute(j.n,3));
- g.setAttribute('uv',new THREE.Float32BufferAttribute(j.uv,2));g.computeBoundingSphere();return g;}
+// İstanbul seti (istanbul.json): köşeler indisli, diziler base64 ikili: p Int16 (÷pq: model başına mm ya da cm), n Int8 (÷127),
+// uv Uint16 (÷8192), c Uint8 köşe rengi (÷100), i Uint16/Uint32. Eski set (donati.json) düz sayı dizisidir.
+function b64(s,T){const b=atob(s),u=new Uint8Array(b.length);for(let i=0;i<b.length;i++)u[i]=b.charCodeAt(i);return new T(u.buffer);}
+function geo(j,q,pq){const g=new THREE.BufferGeometry(),A=(a,n)=>g.setAttribute(a[0],new THREE.BufferAttribute(a[1],n));
+ if(typeof j.p==='string'){const f=(a,k)=>{const o=new Float32Array(a.length);for(let i=0;i<a.length;i++)o[i]=a[i]/k;return o;};
+  A(['position',f(b64(j.p,Int16Array),pq||1000)],3);A(['normal',f(b64(j.n,Int8Array),q.n)],3);A(['uv',f(b64(j.uv,Uint16Array),q.uv)],2);if(j.c)A(['color',f(b64(j.c,Uint8Array),q.c)],3);
+  g.setIndex(new THREE.BufferAttribute(b64(j.i,j.nv<65536?Uint16Array:Uint32Array),1));}
+ else{A(['position',new Float32Array(j.p)],3);A(['normal',new Float32Array(j.n)],3);A(['uv',new Float32Array(j.uv)],2);}
+ g.computeBoundingSphere();return g;}
 function hale(){const c=document.createElement('canvas');c.width=c.height=64;const x=c.getContext('2d'),r=x.createRadialGradient(32,32,0,32,32,32);
  r.addColorStop(0,'rgba(255,236,190,1)');r.addColorStop(0.25,'rgba(255,214,140,0.55)');r.addColorStop(1,'rgba(255,190,110,0)');x.fillStyle=r;x.fillRect(0,0,64,64);
  const t=new THREE.CanvasTexture(c);return t;}
 function kur3(){if(M||!MOD||typeof R3==='undefined'||!R3)return;
- ATLAS=new THREE.TextureLoader().load(U+'donati.jpg');ATLAS.encoding=R3.renderer.outputEncoding;
- ATLAS.anisotropy=Math.min(4,R3.renderer.capabilities.getMaxAnisotropy());
- const govde=new THREE.MeshLambertMaterial({map:ATLAS}),cam=new THREE.MeshBasicMaterial({map:ATLAS,color:0x9a9488});
- const grup=new THREE.Group();grup.name='donati';M={grup,govde,cam,ag:{},isik:{}};
+ const an=Math.min(4,R3.renderer.capabilities.getMaxAnisotropy()),tl=new THREE.TextureLoader();
+ // set başına iki malzeme: gövde (ışık alır) ve gece yanan cam; köşe renkli sette renk dokuyla çarpılır
+ for(const S of SET){const at=tl.load(U+S.atlas);at.encoding=R3.renderer.outputEncoding;at.anisotropy=an;
+  S.govde=new THREE.MeshLambertMaterial({map:at,vertexColors:!!S.renkli});S.cam=new THREE.MeshBasicMaterial({map:at,color:0x9a9488,vertexColors:!!S.renkli});}
+ const grup=new THREE.Group();grup.name='donati';M={grup,govde:SET[0].govde,cam:SET[0].cam,ag:{},isik:{},tab:{}};
+ // tabela yüzleri: yazılar tuvale çizilir (semtler.js), bütün tabelalar tek dokuyu paylaşır
+ const tt=window.SEMTLER&&SEMTLER.tabelaDoku?SEMTLER.tabelaDoku(R3.renderer):null;
+ if(tt){M.tabM=new THREE.MeshLambertMaterial({map:tt,emissive:0xffffff,emissiveMap:tt,emissiveIntensity:0});}
  const mob=isTouch;
- for(const t of[...SOKAK,...CEPHE]){const j=MOD[t];if(!j)continue;const kap=mob?Math.ceil(KAP[t]*0.5):KAP[t];
-  const m=new THREE.InstancedMesh(geo(j.g),govde,kap);m.count=0;m.frustumCulled=false;m.castShadow=!mob&&!!GOLGE[t];m.receiveShadow=false;
-  if(t==='cumba'){m.instanceColor=new THREE.InstancedBufferAttribute(new Float32Array(kap*3).fill(1),3);}
+ for(const t in MOD){const j=MOD[t];if(!j.g)continue;const S=SET[j.s||0],k0=j.kap||KAP[t]||100,kap=mob?Math.ceil(k0*0.5):k0;
+  const m=new THREE.InstancedMesh(geo(j.g,S.q,j.pq),S.govde,kap);m.count=0;m.visible=false;m.frustumCulled=false;m.castShadow=!mob&&!!(j.golge||GOLGE[t]);m.receiveShadow=false;
+  if(t==='cumba'||S.renkli){m.instanceColor=new THREE.InstancedBufferAttribute(new Float32Array(kap*3).fill(1),3);}
   grup.add(m);M.ag[t]=m;
-  if(j.isik){const mi=new THREE.InstancedMesh(geo(j.isik),cam,kap);mi.count=0;mi.frustumCulled=false;grup.add(mi);M.isik[t]=mi;}}
+  if(j.isik){const mi=new THREE.InstancedMesh(geo(j.isik,S.q,j.pq),S.cam,kap);mi.count=0;mi.visible=false;mi.frustumCulled=false;grup.add(mi);M.isik[t]=mi;}
+  if(j.tab&&M.tabM){const mt=new THREE.InstancedMesh(geo(j.tab,S.q,j.pq),M.tabM,kap);mt.count=0;mt.visible=false;mt.frustumCulled=false;grup.add(mt);M.tab[t]=mt;}}
  // gece: lambaların halesi (nokta bulutu) ve yerdeki ışık havuzu
  const NH=mob?500:1400;
  M.haleG=new THREE.BufferGeometry();M.haleG.setAttribute('position',new THREE.Float32BufferAttribute(new Float32Array(NH*3),3));M.haleG.setDrawRange(0,0);
@@ -138,20 +162,24 @@ function kur3(){if(M||!MOD||typeof R3==='undefined'||!R3)return;
 
 // her örneğin dünya matrisi (ilk görünüşte hesaplanır)
 const O=new THREE.Object3D(),V=new THREE.Vector3();
-function matris(p){if(p.m)return p.m;let z=p.z;if(z===undefined){z=hAt(p.x,p.y);if(p.t==='baba'||p.t==='cop'||p.t==='bank')z=Math.max(z,hAt(p.x+0.3,p.y+0.3));}
- O.position.set(p.x,z,p.y);O.rotation.set(0,p.a,0);O.scale.set(p.sx||1,1,1);O.updateMatrix();p.m=O.matrix.clone();return p.m;}
+// p.z: mutlak yükseklik (cephe ayrıntıları) · p.dz: zeminden yükseklik · p.s: ölçek · p.sx: yalnız eninde ölçek (tente, sokağa gerilen ip)
+function matris(p){if(p.m)return p.m;let z=p.z;if(z===undefined){z=hAt(p.x,p.y);if(p.t==='baba'||p.t==='cop'||p.t==='bank')z=Math.max(z,hAt(p.x+0.3,p.y+0.3));if(p.dz)z+=p.dz;}
+ const s=p.s||1;O.position.set(p.x,z,p.y);O.rotation.set(0,p.a,0);O.scale.set((p.sx||1)*s,s,s);O.updateMatrix();p.m=O.matrix.clone();return p.m;}
 
 let sonX=1e9,sonY=1e9;
 function doldur(cx,cy){const mob=isTouch,Rs=mob?90:150,Rl=mob?150:240,Rc=mob?70:115,sayac={};const kap=t=>M.ag[t].instanceMatrix.count;
- for(const t in M.ag)sayac[t]=0;const isikS={};for(const t in M.isik)isikS[t]=0;let nh=0,nv=0;
+ for(const t in M.ag)sayac[t]=0;const isikS={};for(const t in M.isik)isikS[t]=0;const tabS={};for(const t in M.tab)tabS[t]=0;let nh=0,nv=0;
  const hp=M.haleG.attributes.position.array,koy=(t,p)=>{const m=M.ag[t];if(!m||sayac[t]>=kap(t))return;const mx=matris(p);m.setMatrixAt(sayac[t],mx);
-   if(p.renk&&m.instanceColor)m.instanceColor.setXYZ(sayac[t],p.renk[0],p.renk[1],p.renk[2]);sayac[t]++;
+   if(m.instanceColor){const c=p.renk;if(c)m.instanceColor.setXYZ(sayac[t],c[0],c[1],c[2]);else m.instanceColor.setXYZ(sayac[t],1,1,1);}sayac[t]++;
+   const mt=M.tab[t];if(mt)mt.setMatrixAt(tabS[t]++,mx);
    const mi=M.isik[t];if(mi){mi.setMatrixAt(isikS[t]++,mx);const j=MOD[t];
     if(j.nokta)for(const q of j.nokta){if(nh>=M.NH)break;V.set(q[0],q[1],q[2]).applyMatrix4(mx);hp[nh*3]=V.x;hp[nh*3+1]=V.y;hp[nh*3+2]=V.z;nh++;
      if(nv<M.NH&&(t==='fener'||t==='cadde')){const r=t==='cadde'?7:4.2;O.position.set(V.x,mx.elements[13]+0.06,V.z);O.rotation.set(0,0,0);O.scale.set(r,1,r);O.updateMatrix();M.havuz.setMatrixAt(nv++,O.matrix);}}}};
  const i0=((cx-Rl)/G)|0,i1=((cx+Rl)/G)|0,j0=((cy-Rl)/G)|0,j1=((cy+Rl)/G)|0;
  for(let j=j0;j<=j1;j++)for(let i=i0;i<=i1;i++){const c=IZG.get(i+':'+j);if(!c)continue;
-  for(const p of c){const d=Math.hypot(p.x-cx,p.y-cy),lamba=p.t==='fener'||p.t==='cadde';if(d>(lamba?Rl:Rs))continue;koy(p.t,p);}}
+  for(const p of c){const d=Math.hypot(p.x-cx,p.y-cy),lamba=p.t==='fener'||p.t==='cadde';if(d>(lamba?Rl:p.u?Math.min(p.u,Rl):Rs))continue;koy(p.t,p);}}
+ // uzaktan görünenler: anıtlar, bayrak direkleri, totemler
+ const uk=mob?0.6:1;for(const p of UZAK)if(Math.hypot(p.x-cx,p.y-cy)<p.u*uk)koy(p.t,p);
  // cephe: yakındaki bina döşemeleri
  const ti0=Math.max(0,Math.floor((cx-Rc)/TS)),ti1=Math.min(TW-1,Math.floor((cx+Rc)/TS)),tj0=Math.max(0,Math.floor((cy-Rc)/TS)),tj1=Math.min(THh-1,Math.floor((cy+Rc)/TS));
  for(let j=tj0;j<=tj1;j++)for(let i=ti0;i<=ti1;i++)for(const p of cephe(j*TW+i)){if(Math.abs(p.x-cx)>Rc||Math.abs(p.y-cy)>Rc)continue;koy(p.t,p);}
@@ -159,11 +187,12 @@ function doldur(cx,cy){const mob=isTouch,Rs=mob?90:150,Rl=mob?150:240,Rc=mob?70:
  const yukle=(a,n,k)=>{a.updateRange.offset=0;a.updateRange.count=n*k;a.needsUpdate=true;};
  for(const t in M.ag){const m=M.ag[t];m.count=sayac[t];m.visible=sayac[t]>0;yukle(m.instanceMatrix,sayac[t],16);if(m.instanceColor)yukle(m.instanceColor,sayac[t],3);}
  for(const t in M.isik){const m=M.isik[t];m.count=isikS[t];m.visible=isikS[t]>0;yukle(m.instanceMatrix,isikS[t],16);}
+ for(const t in M.tab){const m=M.tab[t];m.count=tabS[t];m.visible=tabS[t]>0;yukle(m.instanceMatrix,tabS[t],16);}
  M.haleG.setDrawRange(0,nh);yukle(M.haleG.attributes.position,nh,3);M.havuz.count=nv;yukle(M.havuz.instanceMatrix,nv,16);
  window.DONATI.gorunur=sayac;}
 
 function gece(){const k=typeof DARK==='number'?DARK:0;
- M.cam.color.setRGB(0.6+k*0.4,0.58+k*0.4,0.53+k*0.37);M.haleM.opacity=k*0.95;M.havuzM.opacity=k*0.42;M.hale.visible=k>0.02&&M.haleG.drawRange.count>0;M.havuz.visible=k>0.02&&M.havuz.count>0;}
+ for(const S of SET)S.cam.color.setRGB(0.6+k*0.4,0.58+k*0.4,0.53+k*0.37);if(M.tabM)M.tabM.emissiveIntensity=k*0.55;M.haleM.opacity=k*0.95;M.havuzM.opacity=k*0.42;M.hale.visible=k>0.02&&M.haleG.drawRange.count>0;M.havuz.visible=k>0.02&&M.havuz.count>0;}
 
 HOOK.sync3.push(()=>{if(!MOD||!(typeof EDGES!=='undefined'&&EDGES.length))return;
  if(!KURULDU){KURULDU=true;try{kur();}catch(e){console.warn('donatı yerleşimi',e);}}
@@ -174,5 +203,7 @@ HOOK.sync3.push(()=>{if(!MOD||!(typeof EDGES!=='undefined'&&EDGES.length))return
  gece();});
 
 // başka modüller de buraya donatı koyabilir (istiklal.js): ekle(tür,x,y,a), çarpışma için cember/kutuC
-window.DONATI={yeniden:()=>{sonX=1e9;},cephe,get M(){return M;},IZG,say:0,gorunur:null,ekle,cember,kutuC,yakin,bosYer};
+// kurucu(f): yerleşim kuralı (harita hazır olunca, donatının kendi kurallarından sonra bir kez çağrılır) · cepheKural(f): cephe kenarı başına kural
+window.DONATI={yeniden:()=>{sonX=1e9;},cephe,get M(){return M;},get MOD(){return MOD;},IZG,UZAK,say:0,gorunur:null,ekle,cember,kutuC,yakin,bosYer,kenar,bosNokta,hs,
+ kurucu:f=>KURUCU.push(f),cepheKural:f=>CEPHEK.push(f)};
 })();

@@ -1,0 +1,280 @@
+{
+ "tarih": "2026-12-10T22:43:46.634Z",
+ "commit": "2f57397",
+ "kip": "yazilim-gpu (SwiftShader)",
+ "tarayici": "159.0.8154.6",
+ "sonuclar": [
+  {
+   "profil": "DÜŞÜK",
+   "acilis": {
+    "baslikEkrani_ms": 29821,
+    "dunyaHazir_ms": 81133,
+    "kaynak": [
+     {
+      "ad": "three.min.js",
+      "ms": 2807,
+      "kB": 121
+     },
+     {
+      "ad": "data.js",
+      "ms": 151,
+      "kB": 7534
+     },
+     {
+      "ad": "yukseklik.js",
+      "ms": 40,
+      "kB": 2166
+     }
+    ]
+   },
+   "bellekAcilis": {
+    "jsYiginMB": 447,
+    "domDugum": 872
+   },
+   "konumlar": [
+    {
+     "konum": "Eminönü (başlangıç)",
+     "kurulumKaresi": 0,
+     "drawCall": 314,
+     "ucgen": 590314,
+     "geometri": 155,
+     "doku": 78,
+     "program": 74,
+     "zeminDosemesi": 8,
+     "binaDosemesi": 6,
+     "yaya": 154,
+     "arac": 14,
+     "kare_ms_medyan": 11.6,
+     "kare_ms_p95": 42.5,
+     "jsYiginMB": 465.3,
+     "domDugum": 1071
+    },
+    {
+     "konum": "Taksim Meydanı",
+     "kurulumKaresi": 0,
+     "drawCall": 88,
+     "ucgen": 407750,
+     "geometri": 197,
+     "doku": 87,
+     "program": 80,
+     "zeminDosemesi": 8,
+     "binaDosemesi": 8,
+     "yaya": 154,
+     "arac": 20,
+     "kare_ms_medyan": 3.6,
+     "kare_ms_p95": 23.5,
+     "jsYiginMB": 608.7,
+     "domDugum": 1034
+    },
+    {
+     "konum": "Levent",
+     "kurulumKaresi": 0,
+     "drawCall": 71,
+     "ucgen": 302736,
+     "geometri": 206,
+     "doku": 93,
+     "program": 80,
+     "zeminDosemesi": 8,
+     "binaDosemesi": 8,
+     "yaya": 150,
+     "arac": 27,
+     "kare_ms_medyan": 7.4,
+     "kare_ms_p95": 36.2,
+     "jsYiginMB": 471.2,
+     "domDugum": 1070
+    },
+    {
+     "konum": "Maslak",
+     "kurulumKaresi": 0,
+     "drawCall": 43,
+     "ucgen": 223744,
+     "geometri": 186,
+     "doku": 87,
+     "program": 79,
+     "zeminDosemesi": 3,
+     "binaDosemesi": 2,
+     "yaya": 83,
+     "arac": 8,
+     "kare_ms_medyan": 5.9,
+     "kare_ms_p95": 47.2,
+     "jsYiginMB": 497.9,
+     "domDugum": 1364
+    },
+    {
+     "konum": "Kadıköy iskele",
+     "kurulumKaresi": 0,
+     "drawCall": 68,
+     "ucgen": 483097,
+     "geometri": 200,
+     "doku": 100,
+     "program": 80,
+     "zeminDosemesi": 9,
+     "binaDosemesi": 9,
+     "yaya": 150,
+     "arac": 19,
+     "kare_ms_medyan": 5.6,
+     "kare_ms_p95": 25.5,
+     "jsYiginMB": 479.9,
+     "domDugum": 1036
+    }
+   ],
+   "yazmaGirisimi": {
+    "storage": 6,
+    "anahtarlar": [
+     "lswt-0.90837454147057280.2901394150053015",
+     "tarihiyarimada_v2"
+    ],
+    "idb": 0,
+    "cerez": 0
+   },
+   "ag": {
+    "supabaseEngellenen": 11,
+    "disSunucular": [
+     "bzapkjnsstvhcnhzdwqw.supabase.co",
+     "cdn.jsdelivr.net",
+     "fonts.googleapis.com",
+     "fonts.gstatic.com",
+     "www.youtube.com"
+    ]
+   },
+   "sayfaHatalari": []
+  },
+  {
+   "profil": "ORTA",
+   "acilis": {
+    "baslikEkrani_ms": 23774,
+    "dunyaHazir_ms": 60659,
+    "kaynak": [
+     {
+      "ad": "three.min.js",
+      "ms": 127,
+      "kB": 121
+     },
+     {
+      "ad": "yukseklik.js",
+      "ms": 30,
+      "kB": 2166
+     },
+     {
+      "ad": "data.js",
+      "ms": 128,
+      "kB": 7534
+     }
+    ]
+   },
+   "bellekAcilis": {
+    "jsYiginMB": 442,
+    "domDugum": 820
+   },
+   "konumlar": [
+    {
+     "konum": "Eminönü (başlangıç)",
+     "kurulumKaresi": 0,
+     "drawCall": 400,
+     "ucgen": 689578,
+     "geometri": 235,
+     "doku": 99,
+     "program": 75,
+     "zeminDosemesi": 14,
+     "binaDosemesi": 11,
+     "yaya": 154,
+     "arac": 14,
+     "kare_ms_medyan": 5.6,
+     "kare_ms_p95": 16.6,
+     "jsYiginMB": 463.5,
+     "domDugum": 1028
+    },
+    {
+     "konum": "Taksim Meydanı",
+     "kurulumKaresi": 0,
+     "drawCall": 138,
+     "ucgen": 513757,
+     "geometri": 285,
+     "doku": 141,
+     "program": 83,
+     "zeminDosemesi": 14,
+     "binaDosemesi": 14,
+     "yaya": 153,
+     "arac": 20,
+     "kare_ms_medyan": 5.4,
+     "kare_ms_p95": 83.9,
+     "jsYiginMB": 598.4,
+     "domDugum": 1051
+    },
+    {
+     "konum": "Levent",
+     "kurulumKaresi": 0,
+     "drawCall": 94,
+     "ucgen": 340375,
+     "geometri": 291,
+     "doku": 159,
+     "program": 83,
+     "zeminDosemesi": 15,
+     "binaDosemesi": 15,
+     "yaya": 151,
+     "arac": 26,
+     "kare_ms_medyan": 8.9,
+     "kare_ms_p95": 29,
+     "jsYiginMB": 589.8,
+     "domDugum": 1110
+    },
+    {
+     "konum": "Maslak",
+     "kurulumKaresi": 0,
+     "drawCall": 59,
+     "ucgen": 238726,
+     "geometri": 261,
+     "doku": 168,
+     "program": 82,
+     "zeminDosemesi": 3,
+     "binaDosemesi": 2,
+     "yaya": 83,
+     "arac": 8,
+     "kare_ms_medyan": 6.2,
+     "kare_ms_p95": 22.8,
+     "jsYiginMB": 468.8,
+     "domDugum": 1397
+    },
+    {
+     "konum": "Kadıköy iskele",
+     "kurulumKaresi": 0,
+     "drawCall": 84,
+     "ucgen": 615464,
+     "geometri": 284,
+     "doku": 204,
+     "program": 84,
+     "zeminDosemesi": 15,
+     "binaDosemesi": 13,
+     "yaya": 150,
+     "arac": 19,
+     "kare_ms_medyan": 6.8,
+     "kare_ms_p95": 22.7,
+     "jsYiginMB": 637.4,
+     "domDugum": 1341
+    }
+   ],
+   "yazmaGirisimi": {
+    "storage": 6,
+    "anahtarlar": [
+     "lswt-0.204221638512618650.1203092057087305",
+     "tarihiyarimada_v2"
+    ],
+    "idb": 0,
+    "cerez": 0
+   },
+   "ag": {
+    "supabaseEngellenen": 11,
+    "disSunucular": [
+     "bzapkjnsstvhcnhzdwqw.supabase.co",
+     "cdn.jsdelivr.net",
+     "fonts.googleapis.com",
+     "fonts.gstatic.com",
+     "googleads.g.doubleclick.net",
+     "static.doubleclick.net",
+     "www.youtube.com"
+    ]
+   },
+   "sayfaHatalari": []
+  }
+ ]
+}

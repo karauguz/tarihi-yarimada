@@ -372,4 +372,6 @@ def main():
     print('DONATI %s %d model %d ucgen' % (cikti, len(out), top))
 
 
-main()
+# istanbul.py bu dosyanın parçalarını (Model, kutu, silindir, prizma…) içe aktarır; o zaman main çalışmaz
+if __name__ == '__main__':
+    main()

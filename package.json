@@ -6,7 +6,12 @@
     "sozdizimi": "node tools/test/sozdizimi.js",
     "duman": "playwright test",
     "kahve": "node tools/test/kahve.js",
-    "test": "node tools/test/sozdizimi.js && node tools/test/kahve.js && playwright test"
+    "veri": "node tools/denetim/veri.js",
+    "icerik": "node tools/denetim/icerik.js",
+    "kimlik-test": "python -I tools/kimlik/test_eslestir.py",
+    "katalog": "node tools/icerik/katalog.js --cikti docs/tasarim/faz3-katalog-taslak.sql",
+    "olcum": "node tools/olcum/olcum.js",
+    "test": "node tools/test/sozdizimi.js && node tools/test/kahve.js && node tools/denetim/veri.js && node tools/denetim/icerik.js && playwright test"
   },
   "devDependencies": {
     "@playwright/test": "^1.49.0"

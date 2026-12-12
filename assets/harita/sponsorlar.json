@@ -1,0 +1,15 @@
+{
+  "aciklama": "Büyük haritadaki (M) sponsor yerleri. Her yer bir zoom seviyesine bağlıdır: sehir, ilce, semt, sokak. bicim seviyenin tasarımına uyan kalıptır: pano (şehir: ışıklı yol panosu, sağ alt köşe), tabela (ilçe: dolmuş camında asılı tabela, sağ üst), neon (semt: haritada bir noktaya çakılı neon dükkân tabelası), pin (sokak: haritada bir noktaya çakılı iğne kartı). konum [enlem, boylam] yalnız neon ve pin içindir. baslik ve alt yazıdır; gorsel doluysa (assets/ altındaki yol ya da https adresi) yazının yerine o görsel gösterilir; baglanti doluysa tıklanınca yeni sekmede açılır. vurgu kartın ana rengidir. Gerçek marka girilene dek alanlar parodi ya da genel yer tutucudur. Biçimin ayrıntısı docs/harita.md'de.",
+  "surum": 1,
+  "yerler": [
+    { "id": "sehir-pano", "seviye": "sehir", "bicim": "pano", "baslik": "REKLAM ALANI", "alt": "Bu pano kiralık · bütün şehir görsün", "vurgu": "#ffc61a", "gorsel": null, "baglanti": null },
+    { "id": "ilce-tabela", "seviye": "ilce", "bicim": "tabela", "baslik": "BURAYA TABELA", "alt": "Dolmuş camında yerin hazır", "vurgu": "#ff8a00", "gorsel": null, "baglanti": null },
+    { "id": "semt-neon-beyoglu", "seviye": "semt", "bicim": "neon", "konum": [41.0338, 28.9786], "baslik": "TOSTÇU", "alt": "neon tabela · reklam alanı", "vurgu": "#ff3b8d", "gorsel": null, "baglanti": null },
+    { "id": "semt-neon-kadikoy", "seviye": "semt", "bicim": "neon", "konum": [40.9905, 29.0275], "baslik": "MİDYECİ", "alt": "neon tabela · reklam alanı", "vurgu": "#3de0d0", "gorsel": null, "baglanti": null },
+    { "id": "semt-neon-fatih", "seviye": "semt", "bicim": "neon", "konum": [41.0105, 28.9605], "baslik": "BÜFE", "alt": "neon tabela · reklam alanı", "vurgu": "#ffc61a", "gorsel": null, "baglanti": null },
+    { "id": "sokak-pin-karakoy", "seviye": "sokak", "bicim": "pin", "konum": [41.0252, 28.9762], "baslik": "KÖŞE BÜFE", "alt": "Sponsorlu nokta · yer tutucu", "vurgu": "#e5322d", "gorsel": null, "baglanti": null },
+    { "id": "sokak-pin-sultanahmet", "seviye": "sokak", "bicim": "pin", "konum": [41.0068, 28.9752], "baslik": "SİMİTÇİ", "alt": "Sponsorlu nokta · yer tutucu", "vurgu": "#e5322d", "gorsel": null, "baglanti": null },
+    { "id": "sokak-pin-kadikoy", "seviye": "sokak", "bicim": "pin", "konum": [40.9898, 29.0258], "baslik": "ÇAY OCAĞI", "alt": "Sponsorlu nokta · yer tutucu", "vurgu": "#e5322d", "gorsel": null, "baglanti": null },
+    { "id": "sokak-pin-besiktas", "seviye": "sokak", "bicim": "pin", "konum": [41.0425, 29.0060], "baslik": "KOKOREÇÇİ", "alt": "Sponsorlu nokta · yer tutucu", "vurgu": "#e5322d", "gorsel": null, "baglanti": null }
+  ]
+}

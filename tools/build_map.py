@@ -1,15 +1,19 @@
 """OSM verisini (osm_raw/*.json) oyunun okuduğu data.js dosyasına çevirir.
 Kullanım:  python -I tools/build_map.py osm_raw data.js
+Kalıcı yapı kimliği: tools/sehir/istanbul-yapilar.tsv varsa her binaya yid verilir (önceki data.js ile eşleştirilir) ve
+data.js'e 'Y' dizisi eklenir. Kayıt defterini ilk kez kurmak için: --kimlik-baslat. Kimliksiz eski çıktı için: --kimliksiz.
 Harita verisi © OpenStreetMap katkıcıları (ODbL)."""
-import json, math, sys, zlib
+import os, json, math, sys, zlib
 from shapely.geometry import LineString, Polygon, box, Point, MultiLineString
 from shapely.ops import linemerge, unary_union, polygonize
 from shapely import STRtree
 
 RAW, OUT = sys.argv[1], sys.argv[2]
-LAT0, LON0, KX, KY = 41.069, 28.915, 84020.0, 111320.0
-S, W, N, E = 40.975, 28.915, 41.069, 29.066
-WX, WY = (E - W) * KX, (N - S) * KY
+_SEHIR = json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'sehir', 'istanbul.json'), encoding='utf-8'))
+LAT0, LON0 = _SEHIR['koken']; KX, KY = _SEHIR['kx'], _SEHIR['ky']   # kalıcı köken: tools/sehir/istanbul.json
+S, W, N, E = _SEHIR['sinir']
+assert N <= LAT0 and W >= LON0, 'harita kökenin kuzeyine/batısına taşıyor: ızgara başlangıç noktası (Faz 1b) gerekli, köken değiştirilmemeli'
+WX, WY = (E - LON0) * KX, (LAT0 - S) * KY   # ızgara kökenden başlar (bugün köken = KB köşe, değer aynı)
 def xy(lat, lon): return ((lon - LON0) * KX, (LAT0 - lat) * KY)
 def gxy(g): return [xy(p['lat'], p['lon']) for p in g]
 def h32(i): return zlib.crc32(str(i).encode()) & 0xffffffff
@@ -51,7 +55,7 @@ for el in main:
     if not b or b in ('roof', 'no', 'entrance'): continue
     if t.get('layer', '0').startswith('-') or t.get('location') == 'underground': continue
     is_min = b == 'minaret' or t.get('man_made') == 'minaret' or t.get('tower:type') == 'minaret'
-    for ring in rings_of(el):
+    for ri, ring in enumerate(rings_of(el)):
         try: P = Polygon(ring).buffer(0)
         except Exception: continue
         if P.is_empty or P.area < 6: continue
@@ -81,7 +85,7 @@ for el in main:
                 if P.area < 45: fl = min(fl, 2)
                 elif P.area < 90: fl = min(fl, 4)
                 hh = fl * 3.2 + 0.6
-        rec = {'p': pts, 'h': hh, 'k': kind, 'id': el['id'] % 100000}
+        rec = {'p': pts, 'h': hh, 'k': kind, 'id': el['id'] % 100000, 'src': f"{el['type'][0]}{el['id']}#{ri}", 'tur': b}
         if kind in (1, 2):
             mr = P.minimum_rotated_rectangle
             cs = list(mr.exterior.coords)[:4]
@@ -93,6 +97,35 @@ for el in main:
             mosques.append(rec)
         buildings.append(rec)
         centroids.append(Point(c.x, c.y))
+
+# ---------------------------------------------------------------- gökdelenler (osm_raw/parts.json, isteğe bağlı)
+# Plazaların çoğu OSM'de iki kayıt: alçak dış çizgi (podyum) + ayrı "building:part" kule. 40 m'yi aşan parçalar kendi
+# yükseklikleriyle bina olarak eklenir; içinde böyle kule olan dış çizgi podyum boyuna (en çok 24 m) iner.
+if os.path.exists(f'{RAW}/parts.json'):
+    kuleler = []
+    for el in json.load(open(f'{RAW}/parts.json', encoding='utf-8'))['elements']:
+        t = el.get('tags', {})
+        hh = parse_h(t)
+        if hh is None or hh < 40 or t.get('building:part') in ('roof', 'no', 'column'): continue
+        for ri, ring in enumerate(rings_of(el)):
+            try: P = Polygon(ring).buffer(0)
+            except Exception: continue
+            if P.is_empty or P.area < 30: continue
+            if P.geom_type != 'Polygon': P = max(P.geoms, key=lambda g: g.area)
+            if not BB.contains(P.centroid): continue
+            P = P.simplify(0.35)
+            pts = list(P.exterior.coords)[:-1]
+            if Polygon(pts).exterior.is_ccw: pts = pts[::-1]
+            kuleler.append((P, hh, el['id'], f"p{el['type'][0]}{el['id']}#{ri}"))
+    for b in buildings:
+        if b['k'] != 0 or b['h'] <= 24: continue
+        BP = Polygon(b['p'])
+        if any(BP.contains(P.centroid) for P, _, _, _ in kuleler): b['h'] = 24
+    for P, hh, i, src in kuleler:
+        pts = list(P.exterior.coords)[:-1]
+        if Polygon(pts).exterior.is_ccw: pts = pts[::-1]
+        buildings.append({'p': pts, 'h': hh, 'k': 0, 'id': i % 100000, 'src': src, 'tur': 'building:part'}); centroids.append(P.centroid)
+    print('gökdelen parçası', len(kuleler))
 
 for el in main:
     t = el.get('tags', {})
@@ -218,6 +251,22 @@ R = []
 for r in roads: R += [r['c'], r['x'], r['o'] + 1, r['b'], r['n']] + flat(r['p'])
 G = []
 for a, b_, ow, c, seg in edges: G += [a, b_, ow + 1, c] + flat(seg)
+# ---------------------------------------------------------------- kalıcı yapı kimliği (tools/kimlik/eslestir.py)
+KAYIT = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'sehir', 'istanbul-yapilar.tsv')
+Y = None
+if '--kimliksiz' not in sys.argv and (os.path.exists(KAYIT) or '--kimlik-baslat' in sys.argv):
+    sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), 'kimlik'))
+    import eslestir
+    eski = eslestir.oku(KAYIT) if os.path.exists(KAYIT) else []
+    if eski and '--kimlik-baslat' in sys.argv: raise SystemExit('kayıt defteri zaten var: --kimlik-baslat kullanılmaz')
+    onceki = sys.argv[sys.argv.index('--onceki') + 1] if '--onceki' in sys.argv else OUT
+    eski_geo = eslestir.onceki_geo(onceki) if eski else {}
+    if eski and not eski_geo: raise SystemExit(f'kayıt defteri var ama önceki harita ({onceki}) yid içermiyor: --onceki ile yid\'li data.js verin')
+    Y, defter, rap = eslestir.eslestir(eski, eski_geo, [{'kaynak': b['src'], 'p': b['p'], 'tur': b['tur']} for b in buildings])
+    eslestir.yaz(KAYIT, defter)
+    print('yapı kimliği:', {k: (len(v) if isinstance(v, list) else v) for k, v in rap.items()}, 'kayıt', len(defter))
+    if rap['inceleme']: print('İNCELEME BEKLEYEN sahipli yapılar:', rap['inceleme'][:50])
+
 data = {
     'W': round(WX, 1), 'H': round(WY, 1), 'lat0': LAT0, 'lon0': LON0, 'kx': KX, 'ky': KY,
     'land': [flat(r) for r in land_out], 'B': B, 'M': meta,
@@ -227,6 +276,7 @@ data = {
     'walls': [[k] + flat(p) for k, p in walls], 'trees': [v for p in trees for v in p],
     'tram': flat(tram_line) if tram_line else [], 'rails': [flat(p) for p in rails], 'piers': [[k] + flat(p) for k, p in piers],
 }
+if Y is not None: data['Y'] = [Y[0]] + [Y[i] - Y[i - 1] for i in range(1, len(Y))]   # bina sırasıyla yid, fark kodlu
 s = json.dumps(data, ensure_ascii=False, separators=(',', ':'))
 open(OUT, 'w', encoding='utf-8').write('/* Harita verisi © OpenStreetMap katkıcıları, ODbL lisansı. tools/build_map.py ile üretildi. */\nwindow.MAPDATA=' + s + ';\n')
 print('yazıldı', OUT, round(len(s) / 1e6, 2), 'MB')

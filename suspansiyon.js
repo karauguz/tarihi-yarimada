@@ -18,7 +18,7 @@ const K=32,SIK=2.6,GEV=3.2,YOL=0.32,GEZ=0.22; // yay sertliği (1/s², kütleyle
 // devrilmez, sonradan "kendiliğinden düzelme" (gövdeyi yeniden yerleştirme) de gerekmez.
 const MAXD=7*Math.PI/180;
 const S={durum:'bekliyor',hata:null,sifir:{}};window.SUSP=S;
-let RAP=null,dunya=null,zemin=null,zM=null,aktif=null,govde=null,arac=null,tek=null,sonT=null,biriken=0,onceki=null,fwOnce=0,HX=1.2,HZ=0.7;
+let zK=0,RAP=null,dunya=null,zemin=null,zM=null,aktif=null,govde=null,arac=null,tek=null,sonT=null,biriken=0,onceki=null,fwOnce=0,HX=1.2,HZ=0.7;
 const V=()=>new THREE.Vector3(),u=V(),f=V(),z=V(),w=V(),nz=V(),ek=V(),mx=new THREE.Matrix4(),q=new THREE.Quaternion(),q2=new THREE.Quaternion();
 // tekerleklerin bastığı dört noktadan zemin normali (aracın boyu ve eni boyunca eğim)
 function normal(x,y,a,out){const c=Math.cos(a),s=Math.sin(a),hf=hAt(x+c*HX,y+s*HX),hb=hAt(x-c*HX,y-s*HX),hr=hAt(x-s*HZ,y+c*HZ),hl=hAt(x+s*HZ,y-c*HZ);
@@ -34,11 +34,11 @@ async function yukle(){S.durum='yukleniyor';
  try{const m=await import(ADRES);RAP=m.default||m;await RAP.init();dunya=new RAP.World({x:0,y:-9.81,z:0});dunya.timestep=ADIM;S.durum='hazir';}
  catch(e){S.durum='yok';S.hata=String(e);console.warn('Süspansiyon: Rapier yüklenemedi, araç eski yöntemle eğime oturuyor.',e);}}
 
-function zeminKur(x,y){if(zemin)dunya.removeCollider(zemin,false);
+function zeminKur(x,y){if(zemin)dunya.removeCollider(zemin,false);const k0=KAT;KAT=aktif?aktif.kat|0:0;zK=KAT;   // viyadük katı (viyadukler.js)
  const n=ZN+1,P=new Float32Array(n*n*3),I=new Uint32Array(ZN*ZN*6),x0=Math.round(x/ZA)*ZA-ZN*ZA/2,y0=Math.round(y/ZA)*ZA-ZN*ZA/2;
  for(let j=0;j<n;j++)for(let i=0;i<n;i++){const k=(j*n+i)*3,px=x0+i*ZA,py=y0+j*ZA;P[k]=px;P[k+1]=hAt(px,py);P[k+2]=py;}
  let t=0;for(let j=0;j<ZN;j++)for(let i=0;i<ZN;i++){const a=j*n+i,b=a+1,c=a+n,d=c+1;I[t++]=a;I[t++]=c;I[t++]=b;I[t++]=b;I[t++]=c;I[t++]=d;}
- zemin=dunya.createCollider(RAP.ColliderDesc.trimesh(P,I).setFriction(0.6));zM=[x,y];}
+ zemin=dunya.createCollider(RAP.ColliderDesc.trimesh(P,I).setFriction(0.6));zM=[x,y];KAT=k0;}
 
 function birak(){if(arac){dunya.removeVehicleController(arac);arac=null;}if(govde){dunya.removeRigidBody(govde);govde=null;}
  if(tek)for(const t of tek)t.pv.position.y=t.y;aktif=null;tek=null;}
@@ -92,7 +92,7 @@ HOOK.sync3.push(()=>{const c=player.car;
  {const r=govde.rotation();q.set(r.x,r.y,r.z,r.w);u.set(0,1,0).applyQuaternion(q);
   const neden=Math.hypot(c.x-onceki.x,c.y-onceki.y)>12?'isin':Math.abs(govde.translation().y-hAt(c.x,c.y))>4?'kopma':null;
   if(neden){S.sifir[neden]=(S.sifir[neden]||0)+1;kur(c,o);}}
- if(!zM||Math.hypot(c.x-zM[0],c.y-zM[1])>18)zeminKur(c.x,c.y);
+ if(!zM||Math.hypot(c.x-zM[0],c.y-zM[1])>18||zK!==(c.kat|0))zeminKur(c.x,c.y);
  biriken+=dt;let n=Math.min(4,Math.floor(biriken/ADIM));biriken-=n*ADIM;if(n===4)biriken=0;
  for(let k=0;k<n;k++)adim(c,k,n,ADIM);
  if(n)onceki={x:c.x,y:c.y,a:c.a};

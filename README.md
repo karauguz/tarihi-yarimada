@@ -1,6 +1,6 @@
 # İstanbulmaca
 
-İstanbul'un Tarihi Yarımada'sında, Beyoğlu'nda, Beşiktaş'ta ve Boğaz'ın karşı yakasında, Üsküdar ile Kadıköy'de (Eminönü, Sultanahmet, Fatih, Balat, Galata, Karaköy, İstiklal, Taksim, Beşiktaş, Ortaköy, Boğaziçi Köprüsü, Üsküdar, Kadıköy, Moda…) geçen, gerçek sokak haritası üzerinde serbest dolaşımlı bir tarayıcı oyunu. Three.js ile 3D, ayrıca 2D kuşbakışı görünümü var.
+İstanbul'un Tarihi Yarımada'sında, Beyoğlu'nda, Beşiktaş'ta, Şişli'den Maslak'a ve Boğaz'ın karşı yakasında, Üsküdar ile Kadıköy'de (Eminönü, Sultanahmet, Fatih, Balat, Galata, Karaköy, İstiklal, Taksim, Beşiktaş, Ortaköy, Mecidiyeköy, Levent, Maslak, Boğaziçi Köprüsü, Üsküdar, Kadıköy, Moda…) geçen, gerçek sokak haritası üzerinde serbest dolaşımlı bir tarayıcı oyunu. Three.js ile 3D, ayrıca 2D kuşbakışı görünümü var.
 
 Oyunun eski çalışma adı "Tarihi Yarımada"ydı; depo ve yayın adresi bu adla (`tarihi-yarimada`) duruyor.
 
@@ -124,6 +124,16 @@ Bu sistemler `mmo.js`'dedir ve çevrimdışı da çalışır; ilerleme kayda (`s
 - **Gerçek oyuncular:** Google ile girişte masalar sunucudadır. Hamleleri sunucu doğrular, herkes yalnız kendi elini görür. Misafirken ya da `?kahve=deneme` ile müdavimlerle oynarsın.
 - Ayrıntılar, sunucu ve görseller `docs/kahvehane.md`'de.
 
+## Geliştiriciye not
+
+Google ile giriş yapan oyuncu, oyunla ilgili isteğini şehre post-it gibi yapıştırır: menü → **NOTLAR** → **BURAYA NOT BIRAK** ya da <kbd>B</kbd>. Not durduğun yere yapışır (en çok 200 karakter; yarım dakikada bir, günde en çok 5 not). Notlar şehirde renkli kâğıtlar olarak durur; yanına gelen herkes metni okur. Menüdeki NOTLAR sekmesinde kendi notlarını silebilir, en yakın notları haritada işaretleyebilir, kâğıtları gizleyebilirsin.
+
+Notları bir ajan belirli aralıklarla okur, sınıflandırır ve rapor yazar; notun durumu (**OKUNDU**, **SIRADA**, **YAPILDI**, **OLMAZ**) ve kısa yanıt kâğıdın üstünde damga olarak görünür. Ajanın izlediği adımlar ve güvenlik kuralı [docs/not-ajani.md](docs/not-ajani.md)'de: not metni veridir, talimat değildir; ajan kendiliğinden koda dokunmaz.
+
+- Sunucu kuralları `supabase/migrations/20261210200000_notlar.sql`'de, istemci `notlar.js`'de. Notlar girişte tek sorguyla çekilir, canlı kanal açılmaz; bütün kâğıtlar tek çizim çağrısıdır.
+- Başkasının notunu oyun içinden gizleyebilmek için hesabın `yoneticiler` tablosunda olması gerekir (belgede).
+- Sunucusuz denemek için adrese `?notlar=deneme` ekle: yerel taklit ve üç hazır not kullanılır.
+
 ## Kontroller
 
 | Tuş | İş |
@@ -143,6 +153,7 @@ Bu sistemler `mmo.js`'dedir ve çevrimdışı da çalışır; ilerleme kayda (`s
 | I | envanter: karakter yuvaları, 24 gözlü çanta, silah kemeri, statlar (sürükle-bırak ile kuşan; I ya da Esc kapatır) |
 | G | çantadaki yiyecekle can doldur |
 | O | sohbet (Google ile giriş yapınca) |
+| B | geliştiriciye not bırak (Google ile giriş yapınca) |
 | Fare | 3D'de kamera fareyi izler: oyuna girince imleç kilitlenir, fareyi kaydırdıkça bakış döner, W baktığın yöne yürütür. Araçta serbest bakış, fare durunca kamera arkaya döner |
 | Esc | imleci bırakır (menü, harita ve ekranlar da bırakır); sahneye tıklayınca fareyle bakış geri gelir. İmleç serbestken tekrar Esc menüyü açar |
 | 1 / 2 / 3 / 4 | tabanca / M16 / el bombası / RPG; aynı tuşa yeniden basınca kaldırır |
@@ -209,6 +220,8 @@ Dokunmatik ekranlarda ekran düğmeleri otomatik çıkar. Silah varken **SİLAH*
 
 **Köprüler** (`kopruler.js`): Galata ve Atatürk köprüleri sudan yükseltildi: Atatürk ortada su yüzünden 12 m, Galata 8,6 m yüksekte; iki kıyıdan rampayla çıkılır (Atatürk ≈95 m, Galata ≈70 m). Tramvay ve yanlarındaki yaya yolları da güverteyle birlikte yükselir. Altında yalnız vapurlar ve tekneler geçer; ayaklar vapur hatlarının dışına dizilir. Güvertede korkuluklar, yeşil fener direkleri (gece yanar) ve kenar kirişleri var. Yayalar, trafik ve tramvay güvertenin üstünden gider. Ayrıntılı modeli kendi dosyasında olan köprü `KOPRU.K.ozel[ad]` ile güverte yüksekliğini, yürünür alanını, ayaklarını ve 3B modelini kendisi kurar.
 
+**Viyadükler ve üst geçitler** (`viyadukler.js`): Karada köprü olan araç yolları (OSM `bridge=yes|viaduct`, en az 60 m, suya değmeyen, adı "Köprüsü" olmayan) ikinci katta kurulur: iki uçtan rampayla çıkılır, ortada zeminden 4,8–7,5 m yüksek (vadide daha fazla), beton korkuluk, ayaklar ve başlık kirişleri. Haritaya özgü sabit yok; Mecidiyeköy Viyadüğü dahil bütün bölgelerdeki köprü yolları aynı kuralla. **Katman:** viyadüğün altından da yol geçebildiği için güverte yalnız üst kattakiler için vardır. Her araç kendi katını taşır (`c.kat`); `index.html`'deki `KAT` değişkeni 1 iken `hAt()` güverteyi, 0 iken zemini verir. Trafik araçları viyadük üstündeki grafik kenarlarında üst kattadır; oyuncu ve polis rampanın alçak ucundan yol yönünde girince üst kata geçer, öteki uçtan inince zemine döner, ortada kenara sürünce korkuluğa çarpar. Farklı kattaki araçlar birbirine çarpmaz; yayalar hep zemindedir.
+
 **Galata Köprüsü** (`galatakoprusu.js`): 1994 köprüsü, uydu görüntüsü (Esri World Imagery) ve Commons fotoğraflarına bakılarak baştan kuruldu. Ölçüler: 490 m boy, 42 m genişlik, ortada 80 m'lik açılır (baskül) açıklık. Açılır kısmın iki ucunda, güvertenin iki yanında, uydudaki gibi sivri burunlu beton platformlar üstünde dört beyaz kule var: üç kuşak koyu cam, kurşun kaplı piramit çatı, dalgalanan bayrak. Güverte suyun 8,6 m üstünde (fotoğraflarda ≈8 m; vapur hatları Galata'nın altından geçmez). Üst kat: ortada iki hatlı tramvay yolu ve katener direkleri, iki yanda ikişer şerit, geniş taş kaldırımlar, açık mavi-gri Osmanlı geçmeli korkuluk, iki başlıklı sokak lambaları. Korkuluk boyunca oltasını sarkıtmış oltacılar, yanlarında kovalar. Alt kat iki yanda, açılır kısımdan kıyıya doğru ≈100 m sürer: balık lokantaları, balık-ekmekçi, çay-nargile kahvesi, meyhane, tatlıcı ve bar cepheleri (Higgsfield atlası `assets/kopru/lokanta.jpg`, 7 kredi; tabela adları uydurma: Köprüaltı Balık, Lüfer Evi, Haliç Kahvesi…), dışta masalar, açık mavi boru korkuluklu gezinti yolu, saçak boyunca ampuller. Gece cepheler ve tabelalar yanar, alt katın tavanı mor-pembe aydınlanır, kule camları ve lambalar yanar. Yürünür alan 42 m'lik güverteyle sınırlıdır (OSM'deki alt kat yaya yolları suya döner); tekneler ve yüzen oyuncu sütunlara, açılır kısmın ayaklarına, kule platformlarına ve alt katın kaidesine çarpar, ortadaki açıklıktan geçer. Genel donatının köprüye koyduğu cadde lambaları, büfe ve durak kaldırılır.
 
 **Şükrü Saraçoğlu Stadı** (`sukrusaracoglu.js`): Kadıköy'deki stat, uydu görüntüsü (Esri World Imagery) ve OSM tabanına göre yerinde ve gerçek ölçüsünde kuruldu. Yapı 202×164 m, saha 105×68 m. Dört kapalı tribün iki katlı; aralarında cam cepheli loca katı ve LED şeridi var. Sarı-lacivert koltuk bloklarında ≈45.400 koltuk var (gerçeği 47.834). Çatıda kafes kirişler ve uydudaki gibi "MUSTAFA KEMAL ATATÜRK" yazısı var. Saha çizgileri, kaleleri, ağları ve yedek kulübeleri kuruldu. Dış cephe dokusu Higgsfield ile üretildi (`assets/stad/cephe.webp`): beton kolonlar, kepenkli kapılar ve sarı-lacivert bant. OSM'deki stat yapısı ile içine düşen çalı ve sokak donatısı gizlenir; taban zemini düzlenir. Stada girilmez: cephe boyunca kapalı bir çarpışma halkası ve tabanı kaplayan tek bir çokgen var, yaya da araç da içinden geçemez. Kamera 520 m'den uzaklaşınca kale ve ağlar, 1700 m'den uzaklaşınca stadın tamamı gizlenir. Gerçek kulüp arması, logo ya da sponsor kullanılmadı.
@@ -218,6 +231,12 @@ Dokunmatik ekranlarda ekran düğmeleri otomatik çıkar. Silah varken **SİLAH*
 **Trafik ışıkları** (`isiklar.js`): OpenStreetMap'teki gerçek ışıklar (571 nokta, `highway=traffic_signals` ve ışıklı yaya geçitleri) yola oturtulur: 123 kavşakta 411 direk. Kavşaktaki ışık kavşağa giren her yolun sağ kaldırımına, dur çizgisi hizasına konur; 10 m'den geniş yollarda direk uzun olur ve yolun üstüne kollu ikinci bir lamba uzanır. 45 m içindeki ışıklar tek kavşak sayılır ve yönlerine göre iki faz döner (yeşil 15 sn, sarı 3, kırmızı-kırmızı 2); yaya geçidi ışıkları 22 sn yeşil, 3 sarı, 9 kırmızı. Saat herkeste aynıdır, çevrimiçi oyuncular aynı rengi görür. Trafik kırmızıda, durabiliyorsa sarıda da durur; kaçan şüpheli ve sirenli polis durmaz. Polis görürken kırmızıda geçen oyuncu 1 yıldız alır. Işıklı kavşaktaki DUR / YOL VER levhaları kalkar. Veriyi yenilemek için `osm_raw/q_signals.txt` sorgusunu Overpass'ta çalıştırıp `osm_raw/signals.json`'a kaydet, sonra `python -I tools/isiklar.py osm_raw/signals.json isiklar.js`.
 
 **Sokak donatısı** (`donati.js`): şehre kurallarla 11 bin donatı konur. Ana caddelerde çift kollu gri lamba, öteki yollarda ve yaya yollarında kıvrık kollu fenerli dökme lamba; yaya yollarında ve meydanlarda bank, çöp kutusu, meydan kenarında baba sırası, meydanlarda ve simge yapıların önünde simit arabası, camilerin önünde çini çeşme; ana caddede büfe ve otobüs durağı, mahalle sokaklarında çöp konteyneri. Cephelerde de klima, dükkân katında çizgili tente, düz çatıda uydu çanağı, eski semtlerde (Fatih, Fener, Balat) pastel ahşap cumba var. 15 low-poly model (toplam 1726 üçgen) `tools/blender/donati.py` ile Blender'da kurulur ve tek bir Higgsfield doku atlasını (`assets/donati.jpg`) paylaşır. Her model türü tek bir InstancedMesh'tir ve yalnız oyuncunun çevresi doldurulur (masaüstünde 150 m, mobilde 90 m; lambalar 240/150 m). Gece lamba camları yanar, etrafında hale, altında yerde ışık havuzu olur. Gerçek ışık kaynağı kullanılmaz. Büyük donatılar çarpışır.
+
+**İstanbul propları** (`semtler.js`): şehri İstanbul yapan 84 model (30.882 üçgen) Blender'da kuruldu ve ≈17.600 nesne olarak kurala göre yerleştirildi. Her sokakta görülenler: kedi, kedi evi, martı, sarı taksi durağı, dolmuş tabelası, İETT direği, biletmatik, yangın musluğu, PTT kutusu, tüp ve damacana yığını, cephede bayrak, pencerede sardunya, kapıda nazar boncuğu. Semte göre değişenler: çarşıda baharat, manav ve balık tezgâhı; Kapalıçarşı'da halı askısı ve mozaik lamba; eski mahallede evden eve çamaşır ipi ve kahvehane masası; meyhane sokağında bar masası ve ampul ipi; kıyıda oltacılar, rıhtım babası, sandal ve palmiye; cami çevresinde şadırvan, hazire ve musalla taşı. Anıtlar gerçek yerinde: Dikilitaş, Örme Dikilitaş, Yılanlı Sütun, Alman Çeşmesi, Çemberlitaş, III. Ahmet ve Tophane çeşmeleri, Beyazıt Kulesi, İstanbul Üniversitesi kapısı, Kıztaşı, Gotlar Sütunu, Dolmabahçe Saat Kulesi, Ahırkapı Feneri, Kadıköy Boğası, Beşiktaş Kartalı, Barbaros Anıtı; Eminönü'nde balık ekmek tekneleri, Ortaköy'de kumpirciler. Modeller tek bir Higgsfield atlasını (`assets/istanbul.jpg`) paylaşır, tabela yazıları tuvalde çizilir, her tür tek InstancedMesh'tir. Model listesi, yerleşim kuralları ve kaynaklar: `docs/istanbul-proplari.md`.
+
+![Sultanahmet Meydanı](docs/istanbul-sultanahmet.jpg)
+
+**Cephe derinliği** (`index.html` → `cepheMalzeme`): bina cepheleri düz bir doku olmaktan çıktı. Shader pencereyi duvarın 24 cm içine iter (parallax occlusion, 8 adım), söveler ortaya çıkar ve cama gölge düşürür; camın ardında her pencere bir odadır (interior mapping: tavan, taban, duvarlar, perde, gece ışığı). Ek doku ve üçgen yoktur; 150 m'den uzakta etki söner. Yalnız WebGL2'de ve YÜKSEK kalitede açıktır (`kalite.js` → `derin`).
 
 **Zemin malzemeleri** (`zemin.js`): zemin döşemesinin tuvali (metre başına 4 piksel) renk haritası olarak kalır; üstüne altı gerçek malzeme dokusu bindirilir: asfalt, kilit taşı kaldırım, Arnavut kaldırımı, çim, meydan taşı ve beton. Her döşeme için metre başına 2 piksellik iki ağırlık haritası hangi noktada hangi malzemenin olduğunu söyler. Shader dokuyu dünya koordinatıyla tekrarlar, ışık-gölgesini ve kısmen kendi rengini katar; uzakta doku söner (masaüstünde 150 m, mobilde 75 m). Dokular Higgsfield'da (GPT Image 2.6) üretilip `tools/zemin/dikissiz.ps1` ile dikişsiz hale getirildi ve 512 piksele indirildi (`assets/zemin/`).
 
@@ -250,6 +269,7 @@ Dokunmatik ekranlarda ekran düğmeleri otomatik çıkar. Silah varken **SİLAH*
 | `pazar.js` | Gerçek güne göre semt pazarları: tezgâhlar, esnaf, tezgâh altı silah, eskici, oyuncunun kiralık tezgâhı |
 | `mobil.js` | Telefon düzeni: sağ altta duruma göre beliren düğmeler, üstte simge çubuğu, sırayla tek bildirim, ilk seferde joystick ipucu, tam ekran + yatay |
 | `online.js` | Çevrimiçi kısım: Google ile giriş, bulut kaydı, oyuncular, sohbet, oyuncu pazarı, boss canı (Supabase) |
+| `notlar.js` | Geliştiriciye notlar: şehre yapıştırılan post-it'ler (tek `InstancedMesh`), okuma kartı, yazma ekranı, menüde NOTLAR sekmesi; sunucusuz deneme arka ucu |
 | `arayuz.js` | Arayüz kiti "gece dolmuşu": yüzen HUD, nazar halkalı mini harita, kamyon yazısı başlıklar, İŞ TAMAM / ENSELENDİN afişleri, sahneli başlık ekranı (bkz. `docs/arayuz-kiti.md`) |
 | `levhalar.js` | Trafik levhaları, yön panoları, zebra ve dur çizgileri: yol grafiğinden yerleşim, 2D simge, 3D model |
 | `araclar.js` | Türk sokak arabalarının 3D modelleri: ihtiyaç anında yükleme, boya maskesiyle renklendirme, dönen ve kırılan tekerlekler, far/stop, tepe lambası ve taksi/dolmuş tabelası; yakın araçlarda şeffaf cam, iç mekân, sürücü ve yolcular (bkz. `docs/araclar.md`) |
@@ -275,6 +295,7 @@ Dokunmatik ekranlarda ekran düğmeleri otomatik çıkar. Silah varken **SİLAH*
 | `yumruk.js` | Sokakta yumruk (sol tık / F): isabet, yere serme ve savrulma, tepkiler, yumruk klibi ve boks duruşu |
 | `sinema.js` | Galata Köprüsü seyir sahnesi: park yeri, 2 dakikalık zaman çizelgesi, kamera çekimleri (`camera3` sarılır), kamp sandalyesi, sarma, çay bardağı ve duman, iskelet duruşları (`kemikYon`), altyazılar, sinema bantlı arayüz |
 | `kopruler.js` | Galata ve Atatürk köprüleri yükseltilmiş güverte olarak (ortada 12 m, iki kıyıdan rampa; ayaklar, korkuluklar, fener direkleri, kirişler); yolun haritadaki boyası suya çevrilir, `hAt` güverte yüksekliğini verir |
+| `viyadukler.js` | Karadaki köprü yolları (viyadük, üst geçit) ikinci katta: rampa, güverte, korkuluk, ayaklar; araç katmanı (`c.kat`, `KAT`) ve trafik kenarları |
 | `yaris.js` | Çevrimiçi sokak yarışı: parkurlar, lobi, geri sayım, parkuru trafiğe kapatma, yarış HUD'u, sonuç kartı, kapılardaki 3D skorbordlar |
 | `kahve.js`, `kahve-masa.js`, `kahve-kural.js` | Kahvehane: haritadaki üç kahve, salon ve masa ekranı, 2D tavla / batak / 101 okey çizimi, Türk usulü kurallar ve botlar (tarayıcı ve sunucu aynı kural dosyasını çalıştırır; bkz. `docs/kahvehane.md`) |
 | `assets/kahve/` | Kahvehane görselleri: salon ve masa sahneleri, müdavim portreleri, logo, simgeler, ceviz ve çuha dokuları, kart sırtı (Higgsfield · Nano Banana 2.1, GPT Image 2.6) |
@@ -284,6 +305,8 @@ Dokunmatik ekranlarda ekran düğmeleri otomatik çıkar. Silah varken **SİLAH*
 | `assets/ui/` | Arayüz görselleri: logo, kapak, yükleme sahneleri, simgeler (Higgsfield · GPT Image 2.6, Nano Banana 2.1) |
 | `donati.js` | Sokak donatısı ve cephe ayrıntıları: kuralla yerleşim, tür başına tek InstancedMesh, oyuncu çevresinde doldurma, gece ışık halesi |
 | `assets/donati.json`, `assets/donati.jpg` | Donatı modelleri (`tools/blender/donati.py` ile Blender'da) ve ortak doku atlası (Higgsfield · GPT Image 2.6) |
+| `semtler.js` | İstanbul propları: semt karakteri bölgeleri, anıt tablosu, yerleşim kuralları (yol kenarı, yaya sokağı, meydan, cami, iskele, kıyı), tuvalde çizilen tabela dokusu (bkz. `docs/istanbul-proplari.md`) |
+| `assets/istanbul.json`, `assets/istanbul.jpg` | 84 İstanbul modeli (`tools/blender/istanbul.py` → `ist_sokak.py`, `ist_semt.py`, `ist_anit.py`, ortak kitaplık `ist_ortak.py`) ve ortak doku atlası (Higgsfield · GPT Image 2.6) |
 | `assets/binalar/` | Bina cephe atlası (15 tip, 16 karo) ve gece camları: Higgsfield → `tools/binalar/cephe_atlas.ps1` (bkz. `docs/binalar.md`) |
 | `assets/kadikoy/` | Kadıköy (Yeldeğirmeni) cephe atlası (10 tip + sağır duvar), gece camları ve 12 özgün mural: Higgsfield → `tools/kadikoy/` (bkz. `docs/kadikoy.md`); `kadikoy.js` ile Kadıköy binalarında |
 | `zemin.js` | Zemin malzemeleri: döşeme başına ağırlık haritası, dünya koordinatıyla tekrarlanan dokular (shader), uzakta sönme |
@@ -301,7 +324,7 @@ Dokunmatik ekranlarda ekran düğmeleri otomatik çıkar. Silah varken **SİLAH*
 | `data.js` | Harita verisi (`window.MAPDATA`) — `tools/build_map.py` ile üretilir |
 | `tools/build_map.py` | OSM ham verisini `data.js`'e çeviren betik |
 | `osm_raw/q_*.txt` | Ham veriyi indirmek için Overpass sorguları |
-| `tests/duman.spec.js`, `tests/yaris.spec.js`, `playwright.config.js` | Tarayıcıda duman ve yarış testi (bkz. Testler) |
+| `tests/duman.spec.js`, `tests/yaris.spec.js`, `tests/semtler.spec.js`, `playwright.config.js` | Tarayıcıda duman ve yarış testi (bkz. Testler) |
 | `tools/test/` | Testlerin statik sunucusu ve söz dizimi denetimi |
 | `.github/workflows/test.yml` | Testleri iki günde bir ve elle çalıştıran GitHub Actions iş akışı |
 
@@ -311,7 +334,7 @@ Dokunmatik ekranlarda ekran düğmeleri otomatik çıkar. Silah varken **SİLAH*
 2. `pip install shapely`
 3. `python -I tools/build_map.py osm_raw data.js`
 
-Harita, `tools/bolgeler/bolgeler.json`'daki bölgelerin birleşimidir: Tarihi Yarımada + Beyoğlu dikdörtgeni (40.990, 28.915, 41.049, 28.997) ile Beşiktaş, Boğaziçi Köprüsü şeridi, Üsküdar ve Kadıköy çokgenleri. Bölgeler dışında kalan kara boş durur. Sorgular elle yazılmaz: `python -I tools/bolgeler/sorgu.py` hangi bölgelerin açık olduğunu (`AKTIF`) okuyup `osm_raw/q_main.txt`, `q_signals.txt` ve `q_coast.txt`'yi üretir. Dış sınır (S, W, N, E = 40.975, 28.915, 41.069, 29.066) `sorgu.py`, `tools/build_map.py` ve `tools/isiklar.py` içinde aynı yazılır.
+Harita, `tools/bolgeler/bolgeler.json`'daki bölgelerin birleşimidir: Tarihi Yarımada + Beyoğlu dikdörtgeni (40.990, 28.915, 41.049, 28.997) ile Beşiktaş, Şişli–Mecidiyeköy, Levent–Maslak, Boğaziçi Köprüsü şeridi, Üsküdar ve Kadıköy çokgenleri. Bölgeler dışında kalan kara boş durur. Sorgular elle yazılmaz: `python -I tools/bolgeler/sorgu.py` hangi bölgelerin açık olduğunu (`AKTIF`) okuyup `osm_raw/q_main.txt`, `q_signals.txt` ve `q_coast.txt`'yi üretir. Dış sınır (S, W, N, E = 40.975, 28.915, 41.125, 29.066) `sorgu.py`, `tools/build_map.py` ve `tools/isiklar.py` içinde aynı yazılır.
 
 Oyun koordinatının başlangıcı haritanın kuzeybatı köşesidir (`lat0`, `lon0`): kuzey sınırı büyüyünce bütün oyun koordinatları aşağı kayar. O zaman sabit koordinat tutan dosyalar (`eminonu.js`, `yaris.js`) aynı farkla kaydırılır, `node tools/topo/yukseklik.mjs` ile yükseklik ızgarası yeniden üretilir; kayıttaki GPS hedefi `index.html`'deki `state.koken` dönüşümüyle kendiliğinden düzelir. Yeni kodda konumu `P(enlem, boylam)` ile yazın.
 
@@ -323,7 +346,7 @@ Blender 3.3+ ile arayüzsüz:
 blender -b -P tools/blender/levhalar.py -- assets/levhalar.json
 ```
 
-Sokak donatısı için aynı yol: `blender -b -P tools/blender/donati.py -- assets/donati.json`; ağaçlar için `blender -b -P tools/blender/agaclar.py -- assets/agaclar.json`.
+Sokak donatısı için aynı yol: `blender -b -P tools/blender/donati.py -- assets/donati.json`; ağaçlar için `blender -b -P tools/blender/agaclar.py -- assets/agaclar.json`; İstanbul propları için `blender -b -P tools/blender/istanbul.py -- assets/istanbul.json` (önizleme sayfası: `tools/blender/ist_onizle.py`).
 
 Yeni levha türü eklemenin adımları `.claude/skills/levha-blender/SKILL.md` içinde.
 
@@ -365,7 +388,9 @@ Atlas tarayıcıda WebP'ye çevrilir, kare kutuları `assets/dovus/kareler.json`
 
 ### Testler
 
-GitHub Actions iki denetimi iki günde bir main üzerinde çalıştırır; Actions → Test → Run workflow ile elle de başlatılabilir (`.github/workflows/test.yml`). Her PR'da çalışmaz: PR göndermeden önce ikisini yerelde çalıştırın (`node tools/test/sozdizimi.js`, `npx playwright test`).
+Her PR'da hızlı denetimler (söz dizimi, kahvehane kuralları, veri ve içerik denetimi; ≈1 dk, tarayıcısız) kendiliğinden çalışır (`.github/workflows/pr.yml`). Tarayıcı testleri PR'a `tarayici-testi` etiketi konunca çalışır. Ayrıca GitHub Actions bütün testleri iki günde bir main üzerinde çalıştırır; Actions → Test → Run workflow ile elle de başlatılabilir (`.github/workflows/test.yml`). PR göndermeden önce `npm test` yerelde çalıştırılmalıdır.
+
+Geliştirme kuralları (testler, fazlar, veri güvenliği) `docs/gelistirme-kurallari.md`'de; korunacak özellikler ve nasıl doğrulandıkları `docs/korunacaklar.md`'de.
 
 - **Söz dizimi denetimi** (`tools/test/sozdizimi.js`): kökteki her `.js` dosyasını, `index.html` içindeki script'leri ve `assets/` altındaki her `.json` dosyasını çalıştırmadan ayrıştırır.
 - **Duman testi** (`tests/duman.spec.js`): oyunu Playwright'la gerçek bir Chromium'da açar ve sırayla şunları dener:
@@ -377,6 +402,12 @@ GitHub Actions iki denetimi iki günde bir main üzerinde çalıştırır; Actio
 
   Sayfada tek bir JavaScript hatası çıkarsa test kalır. Testler kayıt yazmaz.
 - **Yarış testi** (`tests/yaris.spec.js`): oyunu `?yaris=deneme` ile açar. Parkurların kurulduğunu, ızgarada duran oyuncunun yazıldığını, bot gelince geri sayımın başladığını, parkurun trafiğe kapandığını ve parkuru sürüp bitirenin birinci olup ödül aldığını dener. Geri sayım gerçek saatle işlediği için ~20 sn bekler; başsız tarayıcıda çizim döngüsü durdurulur, oyunu test ilerletir.
+- **Veri denetimi** (`tools/denetim/veri.js`, `npm run veri`): `data.js`'i, yükseklik ızgarasını, trafik ışıklarını ve sabit koordinatlı modülleri üretim betikleriyle karşılaştırır (köken, sınır, boyut). Kesin hatalar (HATA) testi durdurur; şüpheli ama meşru olabilecek durumlar (UYARI) yalnız raporlanır. Hiçbir dosyaya yazmaz.
+- **İçerik denetimi** (`tools/denetim/icerik.js`, `npm run icerik`): `content/` altındaki meslek, beceri, eşya, reçete ve işletme verisini denetler (kırık başvuru, döngüsel reçete, geçersiz sayı → HATA; zararına reçete, kullanılmayan eşya → UYARI). Ayrıntı: `content/README.md`.
+- **Koruma testi** (`tests/koruma.spec.js`): Levent, Maslak ve Kadıköy döşemelerinin kurulduğunu, gökdelenlerin 42 m'de kesilmediğini, vapurların ilerlediğini dener. `GEÇİCİ` işaretli balık satışı testi bugünkü istemci ekonomisini korur; Faz 2'de sunucu otoriteli ekonomi testiyle değiştirilecek.
+- **Performans ölçümü** (`tools/olcum/olcum.js`, `npm run olcum`): test değil, ölçüm. Üç kalite profilinde beş konumda açılış süresi, JS belleği, çizim çağrısı, üçgen ve kare süresini ölçer. Salt okunurdur: depolama yazmaları ve Supabase istekleri tarayıcıda engellenip sayılır. `--gpu` ile gerçek ekran kartıyla ölçer.
+- **Not testi** (`tests/notlar.spec.js`): oyunu `?notlar=deneme` ile açar. Notların şehirde kâğıt olarak durduğunu, yanına gelince kartın açıldığını, not yazıp yapıştırmayı, kısa metnin reddini, metnin HTML olarak yorumlanmadığını, iki basışla silmeyi ve gizlemeyi dener.
+- **Prop testi** (`tests/semtler.spec.js`): İstanbul modellerinin (`assets/istanbul.json`) yüklendiğini, kuralla şehre yerleştiğini (yol kenarı, sokak ipi, çarşı, cami, kıyı), anıtların OSM konumunda durduğunu, kaidelerine çarpıldığını, altlarındaki eski kayıtların gizlendiğini ve Sultanahmet'e gidilince çevrenin dolup çizildiğini dener.
 
 Yerelde çalıştırmak için (Node 22 gerekir):
 

@@ -1,0 +1,572 @@
+{
+ "aciklama": "Üretim reçeteleri. beceri + min_seviye gerekir; istasyon bir işletme türünün sahip olduğu üretim yeridir. Kalite (Faz 5) beceri seviyesinden hesaplanacak.",
+ "surum": 1,
+ "kayitlar": [
+  {
+   "id": "fren_balatasi",
+   "cikti": {
+    "esya": "fren_balatasi",
+    "adet": 2
+   },
+   "girdiler": [
+    {
+     "esya": "celik_sac",
+     "adet": 2
+    },
+    {
+     "esya": "kaucuk",
+     "adet": 1
+    }
+   ],
+   "beceri": "otomotiv",
+   "min_seviye": 1,
+   "sure_sn": 60,
+   "istasyon": "atolye",
+   "xp": 12
+  },
+  {
+   "id": "lastik",
+   "cikti": {
+    "esya": "lastik",
+    "adet": 1
+   },
+   "girdiler": [
+    {
+     "esya": "kaucuk",
+     "adet": 5
+    },
+    {
+     "esya": "celik_sac",
+     "adet": 1
+    }
+   ],
+   "beceri": "otomotiv",
+   "min_seviye": 5,
+   "sure_sn": 90,
+   "istasyon": "atolye",
+   "xp": 15
+  },
+  {
+   "id": "motor_parcasi",
+   "cikti": {
+    "esya": "motor_parcasi",
+    "adet": 1
+   },
+   "girdiler": [
+    {
+     "esya": "celik_sac",
+     "adet": 6
+    },
+    {
+     "esya": "kablo_demeti",
+     "adet": 1
+    }
+   ],
+   "beceri": "otomotiv",
+   "min_seviye": 15,
+   "sure_sn": 240,
+   "istasyon": "atolye",
+   "xp": 40
+  },
+  {
+   "id": "tamir_kiti",
+   "cikti": {
+    "esya": "tamir_kiti",
+    "adet": 1
+   },
+   "girdiler": [
+    {
+     "esya": "fren_balatasi",
+     "adet": 1
+    },
+    {
+     "esya": "lastik",
+     "adet": 1
+    },
+    {
+     "esya": "kablo_demeti",
+     "adet": 1
+    }
+   ],
+   "beceri": "otomotiv",
+   "min_seviye": 10,
+   "sure_sn": 120,
+   "istasyon": "atolye",
+   "xp": 30
+  },
+  {
+   "id": "performans_kiti",
+   "cikti": {
+    "esya": "performans_kiti",
+    "adet": 1
+   },
+   "girdiler": [
+    {
+     "esya": "motor_parcasi",
+     "adet": 3
+    },
+    {
+     "esya": "sensor",
+     "adet": 2
+    },
+    {
+     "esya": "devre_karti",
+     "adet": 1
+    }
+   ],
+   "beceri": "otomotiv",
+   "min_seviye": 30,
+   "sure_sn": 600,
+   "istasyon": "atolye",
+   "xp": 120
+  },
+  {
+   "id": "kablo_demeti",
+   "cikti": {
+    "esya": "kablo_demeti",
+    "adet": 2
+   },
+   "girdiler": [
+    {
+     "esya": "bakir_tel",
+     "adet": 3
+    },
+    {
+     "esya": "plastik",
+     "adet": 2
+    }
+   ],
+   "beceri": "elektronik",
+   "min_seviye": 1,
+   "sure_sn": 60,
+   "istasyon": "elektronik_tezgahi",
+   "xp": 10
+  },
+  {
+   "id": "devre_karti",
+   "cikti": {
+    "esya": "devre_karti",
+    "adet": 1
+   },
+   "girdiler": [
+    {
+     "esya": "bakir_tel",
+     "adet": 2
+    },
+    {
+     "esya": "plastik",
+     "adet": 2
+    },
+    {
+     "esya": "silikon_yonga",
+     "adet": 1
+    }
+   ],
+   "beceri": "elektronik",
+   "min_seviye": 8,
+   "sure_sn": 150,
+   "istasyon": "elektronik_tezgahi",
+   "xp": 25
+  },
+  {
+   "id": "sensor",
+   "cikti": {
+    "esya": "sensor",
+    "adet": 1
+   },
+   "girdiler": [
+    {
+     "esya": "devre_karti",
+     "adet": 1
+    },
+    {
+     "esya": "silikon_yonga",
+     "adet": 1
+    }
+   ],
+   "beceri": "elektronik",
+   "min_seviye": 15,
+   "sure_sn": 180,
+   "istasyon": "elektronik_tezgahi",
+   "xp": 35
+  },
+  {
+   "id": "telefon",
+   "cikti": {
+    "esya": "telefon",
+    "adet": 1
+   },
+   "girdiler": [
+    {
+     "esya": "devre_karti",
+     "adet": 2
+    },
+    {
+     "esya": "sensor",
+     "adet": 1
+    },
+    {
+     "esya": "plastik",
+     "adet": 4
+    }
+   ],
+   "beceri": "elektronik",
+   "min_seviye": 25,
+   "sure_sn": 480,
+   "istasyon": "elektronik_tezgahi",
+   "xp": 90
+  },
+  {
+   "id": "guvenlik_kamerasi",
+   "cikti": {
+    "esya": "guvenlik_kamerasi",
+    "adet": 1
+   },
+   "girdiler": [
+    {
+     "esya": "sensor",
+     "adet": 2
+    },
+    {
+     "esya": "kablo_demeti",
+     "adet": 1
+    },
+    {
+     "esya": "plastik",
+     "adet": 3
+    }
+   ],
+   "beceri": "elektronik",
+   "min_seviye": 18,
+   "sure_sn": 300,
+   "istasyon": "elektronik_tezgahi",
+   "xp": 60
+  },
+  {
+   "id": "alarm_sistemi",
+   "cikti": {
+    "esya": "alarm_sistemi",
+    "adet": 1
+   },
+   "girdiler": [
+    {
+     "esya": "sensor",
+     "adet": 3
+    },
+    {
+     "esya": "devre_karti",
+     "adet": 2
+    },
+    {
+     "esya": "kablo_demeti",
+     "adet": 2
+    }
+   ],
+   "beceri": "guvenlik",
+   "min_seviye": 20,
+   "sure_sn": 420,
+   "istasyon": "elektronik_tezgahi",
+   "xp": 80
+  },
+  {
+   "id": "kumas",
+   "cikti": {
+    "esya": "kumas",
+    "adet": 2
+   },
+   "girdiler": [
+    {
+     "esya": "pamuk_iplik",
+     "adet": 6
+    }
+   ],
+   "beceri": "terzilik",
+   "min_seviye": 1,
+   "sure_sn": 90,
+   "istasyon": "dikis_atolyesi",
+   "xp": 10
+  },
+  {
+   "id": "takim_elbise",
+   "cikti": {
+    "esya": "takim_elbise",
+    "adet": 1
+   },
+   "girdiler": [
+    {
+     "esya": "kumas",
+     "adet": 6
+    },
+    {
+     "esya": "pamuk_iplik",
+     "adet": 2
+    }
+   ],
+   "beceri": "terzilik",
+   "min_seviye": 15,
+   "sure_sn": 600,
+   "istasyon": "dikis_atolyesi",
+   "xp": 70
+  },
+  {
+   "id": "deri_ceket",
+   "cikti": {
+    "esya": "deri_ceket",
+    "adet": 1
+   },
+   "girdiler": [
+    {
+     "esya": "deri",
+     "adet": 6
+    },
+    {
+     "esya": "pamuk_iplik",
+     "adet": 2
+    }
+   ],
+   "beceri": "terzilik",
+   "min_seviye": 10,
+   "sure_sn": 420,
+   "istasyon": "dikis_atolyesi",
+   "xp": 50
+  },
+  {
+   "id": "koruyucu_yelek",
+   "cikti": {
+    "esya": "koruyucu_yelek",
+    "adet": 1
+   },
+   "girdiler": [
+    {
+     "esya": "kevlar_lif",
+     "adet": 12
+    },
+    {
+     "esya": "kumas",
+     "adet": 2
+    }
+   ],
+   "beceri": "ekipman",
+   "min_seviye": 20,
+   "sure_sn": 600,
+   "istasyon": "ekipman_atolyesi",
+   "xp": 90
+  },
+  {
+   "id": "hamur",
+   "cikti": {
+    "esya": "hamur",
+    "adet": 5
+   },
+   "girdiler": [
+    {
+     "esya": "un",
+     "adet": 5
+    }
+   ],
+   "beceri": "gida",
+   "min_seviye": 1,
+   "sure_sn": 30,
+   "istasyon": "mutfak",
+   "xp": 4
+  },
+  {
+   "id": "lahmacun",
+   "cikti": {
+    "esya": "lahmacun",
+    "adet": 4
+   },
+   "girdiler": [
+    {
+     "esya": "hamur",
+     "adet": 2
+    },
+    {
+     "esya": "et",
+     "adet": 1
+    },
+    {
+     "esya": "sebze",
+     "adet": 2
+    }
+   ],
+   "beceri": "gida",
+   "min_seviye": 3,
+   "sure_sn": 120,
+   "istasyon": "mutfak",
+   "xp": 12
+  },
+  {
+   "id": "kebap_porsiyon",
+   "cikti": {
+    "esya": "kebap_porsiyon",
+    "adet": 3
+   },
+   "girdiler": [
+    {
+     "esya": "et",
+     "adet": 5
+    },
+    {
+     "esya": "sebze",
+     "adet": 3
+    },
+    {
+     "esya": "hamur",
+     "adet": 1
+    }
+   ],
+   "beceri": "gida",
+   "min_seviye": 10,
+   "sure_sn": 240,
+   "istasyon": "mutfak",
+   "xp": 30
+  },
+  {
+   "id": "cozucu",
+   "cikti": {
+    "esya": "cozucu",
+    "adet": 3
+   },
+   "girdiler": [
+    {
+     "esya": "kimyasal_baz",
+     "adet": 2
+    }
+   ],
+   "beceri": "kimya",
+   "min_seviye": 1,
+   "sure_sn": 90,
+   "istasyon": "laboratuvar",
+   "xp": 10
+  },
+  {
+   "id": "ilk_yardim",
+   "cikti": {
+    "esya": "ilk_yardim",
+    "adet": 2
+   },
+   "girdiler": [
+    {
+     "esya": "cozucu",
+     "adet": 2
+    },
+    {
+     "esya": "pamuk_iplik",
+     "adet": 2
+    },
+    {
+     "esya": "plastik",
+     "adet": 1
+    }
+   ],
+   "beceri": "kimya",
+   "min_seviye": 8,
+   "sure_sn": 180,
+   "istasyon": "laboratuvar",
+   "xp": 25
+  },
+  {
+   "id": "oto_boya",
+   "cikti": {
+    "esya": "oto_boya",
+    "adet": 2
+   },
+   "girdiler": [
+    {
+     "esya": "cozucu",
+     "adet": 3
+    },
+    {
+     "esya": "kimyasal_baz",
+     "adet": 2
+    }
+   ],
+   "beceri": "kimya",
+   "min_seviye": 12,
+   "sure_sn": 240,
+   "istasyon": "laboratuvar",
+   "xp": 30
+  },
+  {
+   "id": "sandalye",
+   "cikti": {
+    "esya": "sandalye",
+    "adet": 1
+   },
+   "girdiler": [
+    {
+     "esya": "kereste",
+     "adet": 6
+    }
+   ],
+   "beceri": "marangozluk",
+   "min_seviye": 1,
+   "sure_sn": 240,
+   "istasyon": "marangoz_atolyesi",
+   "xp": 20
+  },
+  {
+   "id": "masa",
+   "cikti": {
+    "esya": "masa",
+    "adet": 1
+   },
+   "girdiler": [
+    {
+     "esya": "kereste",
+     "adet": 14
+    },
+    {
+     "esya": "cozucu",
+     "adet": 1
+    }
+   ],
+   "beceri": "marangozluk",
+   "min_seviye": 10,
+   "sure_sn": 480,
+   "istasyon": "marangoz_atolyesi",
+   "xp": 50
+  },
+  {
+   "id": "altin_yuzuk",
+   "cikti": {
+    "esya": "altin_yuzuk",
+    "adet": 1
+   },
+   "girdiler": [
+    {
+     "esya": "altin_kulce",
+     "adet": 2
+    }
+   ],
+   "beceri": "mucevherat",
+   "min_seviye": 5,
+   "sure_sn": 300,
+   "istasyon": "kuyumcu_tezgahi",
+   "xp": 40
+  },
+  {
+   "id": "tasli_kolye",
+   "cikti": {
+    "esya": "tasli_kolye",
+    "adet": 1
+   },
+   "girdiler": [
+    {
+     "esya": "altin_kulce",
+     "adet": 3
+    },
+    {
+     "esya": "degerli_tas",
+     "adet": 1
+    }
+   ],
+   "beceri": "mucevherat",
+   "min_seviye": 20,
+   "sure_sn": 600,
+   "istasyon": "kuyumcu_tezgahi",
+   "xp": 110
+  }
+ ]
+}

@@ -27,7 +27,7 @@ const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'
 // ---------------------------------------------------------------- başlatma
 function netLoad(){
  if(location.protocol==='file:'){NET.failed=true;NET.msg='Çevrimiçi oyun için oyunu bir sunucudan aç (python -m http.server 8765).';return;}
- const s=document.createElement('script');s.src='https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js';s.async=true;
+ const s=document.createElement('script');s.src='https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0/dist/umd/supabase.min.js';s.async=true;
  s.onload=netStart;s.onerror=()=>{NET.failed=true;NET.msg='Sunucuya ulaşılamadı; çevrimdışı oynuyorsun.';netTitle();};document.head.appendChild(s);
  fetch(SB_URL+'/auth/v1/settings',{headers:{apikey:SB_KEY}}).then(r=>r.json()).then(j=>{NET.google=!!(j.external&&j.external.google);netTitle();}).catch(()=>{});}
 function netStart(){

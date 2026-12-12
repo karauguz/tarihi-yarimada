@@ -30,11 +30,12 @@ if(dok){const gc=HTMLCanvasElement.prototype.getContext;
 // golgeDuragan: gölge haritası her karede değil, gerekince yenilenir; kıpırdayan nesne haritaya girmez, araçların altına leke konur (index.html golge3)
 // lod: iskeletli insan kameradan [1., 2.] sade örgüye bu uzaklıklarda geçer (m) · anim: bu uzaklıklardan sonra poz 2 ve 3 karede bir yenilenir
 // zeminPx: zemin dokusunda metre başına piksel · doku: araç ve insan dokularının en büyük kenarı (px; büyük gelen yüklenirken küçültülür)
+// derin: bina cephesinde pencere girintisi ve cam ardında oda (index.html cepheMalzeme; parça başına ~10 doku örneği, yalnız WebGL2)
 // teker: tekerlek çevresindeki dilim sayısı · aracLod: araç bu uzaklıktan sonra sade gövde ve 8 dilimli tekerlekle çizilir (m)
 const PROF=[
- {ad:'DÜŞÜK', dpr:1,   aa:false,golge:1024,golgeYumusak:false,golgeAlan:60, aniso:2, rad:420,bosalt:160,sis:[140,440], uzak:640, insan:80, arac:170,insanGolge:false,katman:1.25,golgeDuragan:true, lod:[11,32],anim:[24,48],teker:16,aracLod:20,zeminPx:2,doku:512},
- {ad:'ORTA',  dpr:1.25,aa:true, golge:1024,golgeYumusak:false,golgeAlan:85, aniso:4, rad:540,bosalt:220,sis:[190,600], uzak:860, insan:115,arac:230,insanGolge:false,katman:1.5, golgeDuragan:true, lod:[15,42],anim:[30,60],teker:24,aracLod:30,zeminPx:3,doku:1024},
- {ad:'YÜKSEK',dpr:1.5, aa:true, golge:2048,golgeYumusak:true, golgeAlan:110,aniso:16,rad:760,bosalt:300,sis:[260,1000],uzak:1400,insan:150,arac:320,insanGolge:true, katman:2,   golgeDuragan:false,lod:[30,80],anim:[45,90],teker:48,aracLod:70,zeminPx:4,doku:1024}];
+ {ad:'DÜŞÜK', dpr:1,   aa:false,golge:1024,golgeYumusak:false,golgeAlan:60, aniso:2, rad:420,bosalt:160,sis:[140,440], uzak:640, insan:80, arac:170,insanGolge:false,katman:1.25,golgeDuragan:true, lod:[11,32],anim:[24,48],teker:16,aracLod:20,zeminPx:2,doku:512,derin:0},
+ {ad:'ORTA',  dpr:1.25,aa:true, golge:1024,golgeYumusak:false,golgeAlan:85, aniso:4, rad:540,bosalt:220,sis:[190,600], uzak:860, insan:115,arac:230,insanGolge:false,katman:1.5, golgeDuragan:true, lod:[15,42],anim:[30,60],teker:24,aracLod:30,zeminPx:3,doku:1024,derin:0},
+ {ad:'YÜKSEK',dpr:1.5, aa:true, golge:2048,golgeYumusak:true, golgeAlan:110,aniso:16,rad:760,bosalt:300,sis:[260,1000],uzak:1400,insan:150,arac:320,insanGolge:true, katman:2,   golgeDuragan:false,lod:[30,80],anim:[45,90],teker:48,aracLod:70,zeminPx:4,doku:1024,derin:1}];
 function oto(){if(!dok)return 2;const m=navigator.deviceMemory,c=navigator.hardwareConcurrency||4;return(m&&m<=4)||c<=4?0:1;}
 let sec=-1;try{const a=JSON.parse(localStorage.getItem(KEY)||'null');if(a&&a.sec>=-1&&a.sec<PROF.length)sec=a.sec|0;}catch(e){}
 const etkin=()=>sec<0?oto():sec;
@@ -76,6 +77,9 @@ function uygula(){const p=K.p;D.olcek=1;D.ms=0;D.son=0;D.deneme=null;D.kilit=0;D
  sc.left=sc.bottom=-p.golgeAlan;sc.right=sc.top=p.golgeAlan;sc.updateProjectionMatrix();
  R3.scene.fog.near=p.sis[0];R3.scene.fog.far=p.sis[1];R3.camera.far=p.uzak;R3.camera.updateProjectionMatrix();
  const g=o=>o.traverse(m=>{if(m.isSkinnedMesh)m.castShadow=p.insanGolge;});for(const o of R3.peds.values())g(o);if(R3.player)g(R3.player);
+ // cephe derinliği: shader tanımı değişince malzeme yeniden derlenir
+ const bm=R3.bmat;if(bm&&bm.defines&&r.capabilities.isWebGL2){const ac=p.derin!==0,var_=bm.defines.CEPHE_DERIN!==undefined;
+  if(ac!==var_){if(ac)bm.defines.CEPHE_DERIN='';else delete bm.defines.CEPHE_DERIN;bm.needsUpdate=true;}}
  if(typeof resize==='function')resize();
  for(const f of dinleyen)try{f(p);}catch(e){console.warn(e);}}
 
