@@ -73,6 +73,8 @@ Dokunmatikte konumlar `mobil.js`'deki gibi kalır; yalnızca görünüş değiş
 
 Sokak yarışı görselleri toplam 18 kredi tuttu: logo ve simge sayfası 7'şer (GPT Image 2.6), pano zemini ve yükleme sahnesi 2'şer (Nano Banana 2.1).
 
+2D harita görselleri (`assets/harita/simgeler.png` ulaşım ve harita simgeleri, `assets/harita/baslik.png` "HARİTA" krom yazısı) ve iki konsept görseli de aynı dille üretildi; toplam 30 kredi. Tablo, komut özetleri ve zoom katmanlarının renkleri `docs/harita.md`'de.
+
 Kahvehane görselleri (`assets/kahve/`: salon, masa sahneleri, müdavim portreleri, KAHVEHANE logosu, simgeler, ceviz ve çuha, kart sırtı) aynı dille üretildi; tablo ve krediler `docs/kahvehane.md`'de. Kahvehane ekranı bu kite iki şey ekler: çeteledeki Caveat el yazısı ve sıradaki oyuncunun süresini gösteren ince belli çay bardağı.
 
 ## Nasıl üretildi

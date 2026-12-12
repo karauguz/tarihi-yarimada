@@ -29,6 +29,7 @@ Testler `tests/` altında. `GEÇİCİ` işaretli testler belirtilen fazda başka
 | Gece ışık parlaması (bloom) | Otomatik | duman: "gece ışık parlaması …" |
 | Kalite profilleri ve dinamik çözünürlük | Elle + ölçüm | menü → GÖRÜNTÜ: DÜŞÜK / ORTA / YÜKSEK; `tools/olcum/olcum.js` profilleri ayrı ayrı açar |
 | 2D görünüm ve büyük harita (M), adres arama | Elle | C ile görünümleri çevir; M ile haritayı aç, bir sokak ara |
+| 2D harita (`docs/harita.md`): toplu ulaşım katmanı, zoom katmanına göre etiketler, çakışmayan etiketler, her katmanın sponsor alanı, durak kartı | Otomatik + elle | harita: yedi test; elle dört katmana bak, bir durağa tıkla, dokunmatikte katman düğmesini dene |
 | Mobil düzen ve dokunmatik düğmeler | Elle | telefon ya da tarayıcının mobil öykünmesiyle aç |
 
 ## Oyuncu, dövüş, PvE
