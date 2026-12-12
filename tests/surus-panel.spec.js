@@ -134,14 +134,22 @@ test('?surus=yeni: oyuncunun arabası yeni modelle sürülür, F9 eskiye geçer,
     slopeSet(o, c.x, c.y, c.a, Math.max(1.4, c.L * 0.8), c.Wd / 2);   // sync3 gibi: grup aracın yerinde (enkaz oradan düşer)
     const n0 = ARAC.enkazlar.length, I0 = ARAC.geo('egea').govde.index.count; ARAC.hasarGoster(o, c); const u = o.userData.lod;
     const sonra = { bolme: !!u.parcaG && u.parcaG.children.length > 0, gizli: u.hasar.index.count < I0, enkaz: ARAC.enkazlar.length - n0, cam: o.userData.camK };
+    // kaput düz bir çizgiden kopar: kaput üçgenlerinin hiçbir köşesi ön camın dibindeki kesim çizgisinin gerisinde kalmaz (üçgen
+    // üçgen seçilince kenar testere dişi oluyordu). Uzak (sade) örgüde de kaput yoktur: kaputun üst yüzüne denk gelen üçgen kalmaz.
+    const G = ARAC.geo('egea'), kb = ARAC.kabin('egea'), xK = kb.xf + 0.03, KP = G.kes.attributes.position.array, KI = G.kes.index.array;
+    let enGeri = 1e9; for (const t of ARAC.parcaBolge('egea').kaput.tri) for (let k = 0; k < 3; k++) enGeri = Math.min(enGeri, KP[KI[t + k] * 3]);
+    o.userData.icAcik = false; ARAC.duzey(o, 500); const ug = u.gv.geometry, UP = ug.attributes.position.array, UI = ug.index.array;
+    let kaputUst = 0; for (let t = 0; t < UI.length; t += 3) { const a = UI[t] * 3, b = UI[t + 1] * 3, d = UI[t + 2] * 3, x = (UP[a] + UP[b] + UP[d]) / 3, y = (UP[a + 1] + UP[b + 1] + UP[d + 1]) / 3, z = (UP[a + 2] + UP[b + 2] + UP[d + 2]) / 3;
+      if (x > xK + 0.15 && x < xK + 0.5 && Math.abs(z) < kb.sw * 0.5 && y > kb.belt * 0.95) kaputUst++; }
+    const kenar = { duz: enGeri >= xK - 1e-4, uzak: u.li === 1 && kaputUst === 0 }; ARAC.duzey(o, 0);
     // enkaz yere düşer ve yatar (oyunun saatinden bağımsız: enkaz(T) kendi adımını T farkından alır)
     let t = 1000; for (let i = 0; i < 240; i++) ARAC.enkaz(t += 1 / 60);
     const e = ARAC.enkazlar.slice(n0).find(k => k.kok); const yerde = !!e && e.yat && Math.abs(e.kok.position.y - hAt(e.kok.position.x, e.kok.position.z)) < 0.8;
     c.dents = []; ARAC.hasarGoster(o, c);
     const tamir = { sarkan: !!u.parcaG, hasar: !!u.hasar, cam: o.userData.camK };
-    R3.scene.remove(o); return { durum: [D.p.onTampon, D.p.kaput >= 1, D.cam & 1], sonra, yerde, tamir };
+    R3.scene.remove(o); return { durum: [D.p.onTampon, D.p.kaput >= 1, D.cam & 1], sonra, kenar, yerde, tamir };
   });
-  expect(parca).toEqual({ durum: [2, true, 1], sonra: { bolme: true, gizli: true, enkaz: 3, cam: 1 }, yerde: true, tamir: { sarkan: false, hasar: false, cam: 0 } });
+  expect(parca).toEqual({ durum: [2, true, 1], sonra: { bolme: true, gizli: true, enkaz: 3, cam: 1 }, kenar: { duz: true, uzak: true }, yerde: true, tamir: { sarkan: false, hasar: false, cam: 0 } });
   expect({ yeni, eski: eski.model, yaris }).toEqual({
     yeni: { model: 'yeni', etiket: 'YENİ SÜRÜŞ · F9' }, eski: 'eski', yaris: { model: 'eski', etiket: 'ESKİ SÜRÜŞ (yarış) · F9' },
   });
