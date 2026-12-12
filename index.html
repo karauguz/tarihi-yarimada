@@ -194,6 +194,16 @@ body.touch #ytchase{bottom:auto;top:150px;left:12px;width:204px}body.touch .yt-f
 <script src="yolpayi.js" charset="utf-8"></script>
 <script src="kadikoy.js" charset="utf-8"></script>
 <script src="kalite.js" charset="utf-8"></script>
+<script src="ses/hesap.js" charset="utf-8"></script>
+<script src="ses/cekirdek.js" charset="utf-8"></script>
+<script src="ses/konum.js" charset="utf-8"></script>
+<script src="ses/baglanti.js" charset="utf-8"></script>
+<script src="ses/motor-tarifleri.js" charset="utf-8"></script>
+<script src="ses/arac.js" charset="utf-8"></script>
+<script src="ses/lastik.js" charset="utf-8"></script>
+<script src="ses/trafik.js" charset="utf-8"></script>
+<script src="ses/yanki.js" charset="utf-8"></script>
+<script src="ses/ortam.js" charset="utf-8"></script>
 <script>
 'use strict';
 // =============================================================== temel
@@ -605,12 +615,7 @@ try{const s=JSON.parse(localStorage.getItem(SAVEKEY)||'null');if(s){Object.assig
 // koken: kaydın yazıldığı haritanın kuzey sınırı (data.js lat0). Harita büyüyünce oyun koordinatları kayar; kayıttaki konumlar (GPS hedefi) bir kez düzeltilir.
 {const kk=state.koken||41.036;if(kk!==LAT0&&Array.isArray(state.wp))state.wp=[state.wp[0],state.wp[1]+(LAT0-kk)*KY];state.koken=LAT0;}
 function save(){if(typeof NOSAVE!=='undefined'&&NOSAVE)return;state._t=Date.now();try{localStorage.setItem(SAVEKEY,JSON.stringify(state));}catch(e){}if(window.netDirty)netDirty();}
-let AC=null;
-function audio(){if(!AC){try{AC=new (window.AudioContext||window.webkitAudioContext)();}catch(e){}}if(AC&&AC.state==='suspended')AC.resume();return AC;}
-function tone(freqs,dur,type='square',vol=0.08){const a=audio();if(!a)return;const t=a.currentTime,gn=a.createGain();gn.gain.setValueAtTime(vol,t);gn.gain.exponentialRampToValueAtTime(0.001,t+dur);gn.connect(a.destination);
- for(const f of freqs){const o=a.createOscillator();o.type=type;o.frequency.value=f;o.connect(gn);o.start(t);o.stop(t+dur);}}
-function noise(dur,vol=0.3){const a=audio();if(!a)return;const n=(a.sampleRate*dur)|0,b=a.createBuffer(1,n,a.sampleRate),d=b.getChannelData(0);for(let i=0;i<n;i++)d[i]=(Math.random()*2-1)*Math.pow(1-i/n,2);
- const s=a.createBufferSource(),gn=a.createGain(),f=a.createBiquadFilter();f.type='lowpass';f.frequency.value=700;gn.gain.value=vol;s.buffer=b;s.connect(f);f.connect(gn);gn.connect(a.destination);s.start();}
+// ses bağlamı (AC) ve audio(), tone(), noise(): ses/baglanti.js (çekirdek: ses/cekirdek.js, bus'lar ve sınırlayıcı)
 const toastsEl=document.getElementById('toasts');
 function toast(msg,cls=''){const d=document.createElement('div');d.className='toast '+cls;d.textContent=msg;toastsEl.appendChild(d);setTimeout(()=>d.remove(),4200);while(toastsEl.children.length>3)toastsEl.firstChild.remove();}
 function money(v,why){state.money=Math.max(0,Math.round(state.money+v));hook('money',v);if(why)toast((v>=0?'+₺':'−₺')+Math.abs(Math.round(v))+' · '+why,v>=0?'good':'bad');if(v>0)tone([880,1320],0.18,'triangle',0.06);save();}
@@ -1406,7 +1411,7 @@ function loop(t){const dt=Math.min(0.05,(t-last)/1000||0.016);last=t;
  else if(MODE==='fight'){updateFight(dt);renderFight();}
  else if(MODE==='title'){T+=dt;CX+=dt*3;CY+=dt*1.2;VX=BX=CX;VY=BY=CY;VROT=-Math.PI/2;if(!kapakAcik())render();}   // kapak görseli haritayı örtüyorsa boşuna çizme
  else if(MODE==='screen'){if(fight)renderFight();else{V3()?render3d(0):render();drawMini();}}
- engineSound2();sirenSound();
+ engineSound2();sesKaresi();   // motor; dinleyici, sirenler, helikopter ve vapur (ses/baglanti.js)
  }catch(err){console.error(err);}
  requestAnimationFrame(loop);}
 
@@ -1571,19 +1576,8 @@ function busted(){const W_=Math.floor(wanted),fine=Math.min(state.money,Math.rou
  const[x,y]=freeSpot(...P(...EMNIYET),0.5);player.x=x;player.y=y;CX=BX=VX=x;CY=BY=VY=y;
  showScreen(`<h2 style="color:#e64a3c">🚔 YAKALANDIN!</h2><div class="sub">Vatan Caddesi · Emniyet Müdürlüğü</div><p>İfaden alındı, ${W_} yıldızlık aranma için ceza kesildi: <b style="color:#ffd84a">₺${fine}</b>.<br>İpucu: aranırken bir ⚙ tamirhaneye girersen araç boyanır, polis izini kaybeder.</p><button class="btn" data-act="close">DEVAM</button>`);}
 
-// =============================================================== ses: motor & siren
-let ENG=null,SIR=null;
-function engineSound(){const a=AC;if(!a)return;const c=player.car;
- if(!ENG){const o=a.createOscillator(),o2=a.createOscillator(),f=a.createBiquadFilter(),gn=a.createGain();o.type='sawtooth';o2.type='square';f.type='lowpass';f.frequency.value=420;gn.gain.value=0;o.connect(f);o2.connect(f);f.connect(gn);gn.connect(a.destination);o.start();o2.start();ENG={o,o2,gn};}
- const t=a.currentTime;
- if(!c||c.wreck||MODE!=='world'||!player.hidden){ENG.gn.gain.setTargetAtTime(0,t,0.08);return;}
- const sp=Math.hypot(c.vx,c.vy),m=c.m,moto=m.type==='moto',gears=5,gr=m.vmax/gears,gear=Math.min(gears-1,Math.floor(sp/gr));
- let rpm=sp<0.4?0.12+c.thr*0.25:0.25+((sp-gear*gr)/gr)*0.75;
- const base=moto?62:m.body==='bus'||m.body==='minibus'?30:m.body==='sport'?48:m.body==='super'||m.body==='coupe'?54:38,f=base+rpm*base*2.3;
- ENG.o.frequency.setTargetAtTime(f,t,0.05);ENG.o2.frequency.setTargetAtTime(f*0.5,t,0.05);ENG.gn.gain.setTargetAtTime(0.018+rpm*0.025+c.thr*0.012,t,0.08);}
-function sirenSound(){const a=AC;if(!a)return;
- if(!SIR){const o=a.createOscillator(),gn=a.createGain();o.type='triangle';gn.gain.value=0;o.connect(gn);gn.connect(a.destination);o.start();SIR={o,gn};}
- const song=chaseSongPlaying()&&!(player.car&&player.car.siren);const t=a.currentTime,on=sirenOn&&MODE==='world'&&!song;SIR.gn.gain.setTargetAtTime(on?0.022:0,t,0.12);if(on)SIR.o.frequency.setTargetAtTime(((T*1.6)|0)%2?960:720,t,0.03);}
+// =============================================================== ses: siren
+// sirenler artık konumlu: her polis aracının kendi sireni (ses/baglanti.js sirenSound, S3)
 
 // =============================================================== ekranlar (başlık, menü, sonuç)
 const scrEl=document.getElementById('screen'),fadeEl=document.getElementById('fade');
@@ -3034,14 +3028,16 @@ function msPick(i){const r=msList[i];if(!r)return;let x=r.x,y=r.y;if(!walk(x,y))
 const SKID={max:2400,n:0,seg:new Float32Array(2400*5),dirty:true};
 function skidAdd(x1,y1,x2,y2,w){const k=(SKID.n%SKID.max)*5,S=SKID.seg;S[k]=x1;S[k+1]=y1;S[k+2]=x2;S[k+3]=y2;S[k+4]=w;SKID.n++;SKID.dirty=true;}
 function skidTick(c,dt){const m=c.m,moto=m.type==='moto',fx=Math.cos(c.a),fy=Math.sin(c.a),fw=c.vx*fx+c.vy*fy,lt=-c.vx*fy+c.vy*fx,sp=Math.hypot(c.vx,c.vy);
- let brakeSk,slide,hand,burn,on,amt;
+ let brakeSk,slide,hand,burn,on,ad;
  if(c.model==='yeni'&&c.kayma){   // yeni sürüş modeli: iz lastiğin gerçek kaymasından (SURUS.yeni.iz); ön tekerler yalnız önü kayarken iz bırakır
   const I=SURUS.yeni.iz,tp=SURUS.yeni.lastik.tepeAci*DER,k=c.kayma,ka=Math.max(0,Math.abs(k.arka)/tp-I.arka),ko=Math.max(0,Math.abs(k.on)/tp-I.on),pat=sp>1&&!!(k.patinajArka||k.patinajOn);
   hand=c.hb&&sp>3;brakeSk=c.bp>0.85&&fw>11;slide=sp>4&&(ka>0||ko>0);burn=pat;on=ko>0||brakeSk||(pat&&!!k.patinajOn);
-  amt=Math.max(slide?Math.min(1,0.35+Math.max(ka,ko)/I.aralik):0,hand?0.8:0,pat?0.7:0,brakeSk?0.35:0);}
+  ad=[[brakeSk?0.35:0,'fren'],[slide?Math.min(1,0.35+Math.max(ka,ko)/I.aralik):0,'kayma'],[hand?0.8:0,'el'],[pat?0.7:0,'patinaj']];}
  else{brakeSk=c.bp>0.75&&fw>11;slide=Math.abs(lt)>2.6&&sp>5;hand=c.hb&&sp>3;burn=c.thr>0.9&&fw>0.5&&fw<9&&m.acc>=8.5;on=brakeSk||slide;
-  amt=Math.max(brakeSk?Math.min(1,(fw-7)/10+0.4):0,slide?Math.min(1,(Math.abs(lt)-2.6)/4+0.4):0,hand?0.8:0,burn?0.7:0);}
- c.skid=amt;const W=[];const hl=c.L/2-0.85,hw=c.Wd/2-0.18;
+  ad=[[brakeSk?Math.min(1,(fw-7)/10+0.4):0,'fren'],[slide?Math.min(1,(Math.abs(lt)-2.6)/4+0.4):0,'kayma'],[hand?0.8:0,'el'],[burn?0.7:0,'patinaj']];}
+ let en=ad[0];for(const q of ad)if(q[0]>en[0])en=q;const amt=en[0];
+ c.skid=amt;c.skidTur=amt?en[1]:null;   // skidTur: lastik sesinin türü (ses/lastik.js)
+ const W=[];const hl=c.L/2-0.85,hw=c.Wd/2-0.18;
  if(moto)W.push([-c.L/2+0.36,0]);else{W.push([-hl,hw],[-hl,-hw]);if(on)W.push([hl,hw],[hl,-hw]);}
  if(!amt){c.skp=null;return;}
  const P=W.map(([ox,oy])=>[c.x+fx*ox-fy*oy,c.y+fy*ox+fx*oy]);
@@ -3061,40 +3057,43 @@ function skids3D(){if(!SKID.dirty)return;SKID.dirty=false;
  R3.skidDone=SKID.n;geo.attributes.position.needsUpdate=true;geo.attributes.color.needsUpdate=true;geo.setDrawRange(0,Math.min(SKID.n,SKID.max)*6);}
 
 // =============================================================== sesler: motor, lastik, korna
-let NOISEBUF=null;function noiseBuf(a){if(!NOISEBUF){NOISEBUF=a.createBuffer(1,a.sampleRate*2,a.sampleRate);const d=NOISEBUF.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1;}return NOISEBUF;}
+function noiseBuf(a){return SES.gurultuTamponu();} // ortak 2 sn beyaz gürültü (ses/cekirdek.js): motor, lastik, radyo davulları, noise()
 function shaperCurve(k){const n=1024,c=new Float32Array(n);for(let i=0;i<n;i++){const x=i/(n-1)*2-1;c[i]=(1+k)*x/(1+k*Math.abs(x));}return c;}
 let ENG2=null,HORN={stop:0};
 function engineSound2(){const a=AC;if(!a)return;const t=a.currentTime,c=player.car;
- if(!ENG2){const out=a.createGain();out.gain.value=0;const comp=a.createDynamicsCompressor();out.connect(comp);comp.connect(a.destination);
+ if(!ENG2){const out=a.createGain();out.gain.value=0;const comp=a.createDynamicsCompressor();out.connect(comp);comp.connect(SES.bus('arac'));
   const lp=a.createBiquadFilter();lp.type='lowpass';lp.Q.value=2.2;const sh=a.createWaveShaper();sh.curve=shaperCurve(3);sh.connect(lp);lp.connect(out);
   const mk=(type,gv)=>{const o=a.createOscillator();o.type=type;const gn=a.createGain();gn.gain.value=gv;o.connect(gn);gn.connect(sh);o.start();return o;};
   const o1=mk('sawtooth',0.5),o2=mk('sawtooth',0.42),o3=mk('square',0.16),o4=mk('sine',0.7);
   const ns=a.createBufferSource();ns.buffer=noiseBuf(a);ns.loop=true;const bp=a.createBiquadFilter();bp.type='bandpass';bp.Q.value=1.2;const ng=a.createGain();ng.gain.value=0;ns.connect(bp);bp.connect(ng);ng.connect(out);ns.start();
-  // lastik sesi
-  const ns2=a.createBufferSource();ns2.buffer=noiseBuf(a);ns2.loop=true;const sq=a.createBiquadFilter();sq.type='bandpass';sq.frequency.value=1500;sq.Q.value=7;const sg=a.createGain();sg.gain.value=0;ns2.connect(sq);sq.connect(sg);sg.connect(comp);ns2.start();
   // korna: iki ton, kare + testere, bant geçiren + doyum
   const hb=a.createBiquadFilter();hb.type='bandpass';hb.frequency.value=1100;hb.Q.value=0.7;const hs=a.createWaveShaper();hs.curve=shaperCurve(6);const hg=a.createGain();hg.gain.value=0;
   const h1=a.createOscillator(),h2=a.createOscillator();h1.type='sawtooth';h2.type='sawtooth';h1.frequency.value=415;h2.frequency.value=523;h1.connect(hs);h2.connect(hs);hs.connect(hb);hb.connect(hg);hg.connect(comp);h1.start();h2.start();
-  ENG2={out,lp,o1,o2,o3,o4,bp,ng,sq,sg,hg,h1,h2};}
+  ENG2={out,lp,o1,o2,o3,o4,bp,ng,hg,h1,h2};}
  const E=ENG2;
  // korna
  const hOn=MODE==='world'&&(t<HORN.stop||keys.KeyQ&&HORN.held);E.hg.gain.setTargetAtTime(hOn?0.11:0,t,hOn?0.008:0.03);
- if(!c||c.wreck||MODE!=='world'||!player.hidden){E.out.gain.setTargetAtTime(0,t,0.1);E.sg.gain.setTargetAtTime(0,t,0.05);return;}
+ if(!c||c.wreck||MODE!=='world'||!player.hidden){E.out.gain.setTargetAtTime(0,t,0.1);if(SES.lastik)SES.lastik.guncelle({kayma:0});SES.arac.guncelle({acik:false});return;}
  const m=c.m,moto=m.type==='moto',sup=m.body==='super'||m.body==='coupe',bus=m.body==='bus'||m.body==='minibus';
- const fw=Math.abs(c.vx*Math.cos(c.a)+c.vy*Math.sin(c.a)),gears=sup?7:bus?4:moto?6:5,top=m.vmax*0.97;
- // vites oranları: alt vitesler kısa
- let gear=0,lo=0,hi=top/gears*0.7;const edges=[];for(let k=0;k<gears;k++){edges.push(top*Math.pow((k+1)/gears,0.85));}
- while(gear<gears-1&&fw>edges[gear])gear++;lo=gear?edges[gear-1]*0.62:0;hi=edges[gear];
- if(c.gear!==undefined&&gear>c.gear)c.shiftT=0.12;c.gear=gear;c.shiftT=Math.max(0,(c.shiftT||0)-1/60);
- let rpm=fw<0.6?0.08+c.thr*0.35:clamp((fw-lo)/(hi-lo),0,1)*0.85+0.15;if(c.shiftT>0)rpm*=0.8;
- c.rpmS=(c.rpmS??rpm)+(rpm-(c.rpmS??rpm))*0.18;const r=c.rpmS;
+ const top=m.vmax*0.97;
+ // Vites ve devir sürüşün şanzımanından (surus.js sanziman, aracDurum): ses dalının şanzımanı (kullanıcının oyunda onayladığı
+ // vites düzeni) oraya taşındı, 120 Hz fizik adımında, kare hızından bağımsız. devirOrani sözleşmesi 0 rölanti, 1 kesme;
+ // sentez rölantiyi 0,08'de bekler (SURUS.sanziman.taban), taban burada geri eklenir.
+ const ad=aracDurum(c),Z=SURUS.sanziman,r=Z.taban+(1-Z.taban)*ad.devirOrani;c.rpmS=r;
  const idle=moto?34:bus?17:sup?26:22,maxf=moto?190:bus?70:sup?150:110,f=idle+(maxf-idle)*r,wob=1+Math.sin(t*(30+r*20))*0.012*(1-r);
  E.o1.frequency.setTargetAtTime(f*wob,t,0.03);E.o2.frequency.setTargetAtTime(f*1.006*wob,t,0.03);E.o3.frequency.setTargetAtTime(f*2.01,t,0.03);E.o4.frequency.setTargetAtTime(f*0.5,t,0.03);
  E.lp.frequency.setTargetAtTime(220+r*(sup?2600:1500)+c.thr*700,t,0.05);
  E.bp.frequency.setTargetAtTime(f*4,t,0.05);E.ng.gain.setTargetAtTime((bus?0.05:0.02)+c.thr*0.05*r,t,0.06);
- E.out.gain.setTargetAtTime((0.05+r*0.06+c.thr*0.04)*(moto?0.9:1),t,0.08);
- // lastik
- const sk=c.skid||0;E.sg.gain.setTargetAtTime(sk*0.09,t,0.05);E.sq.frequency.setTargetAtTime(1200+sk*900+Math.sin(t*13)*120,t,0.05);}
+ // fiziksel motor modeli (ses/arac.js) hazırsa motoru o çalar, sentezin motor kısmı susar; lastik ve korna sentezde kalır.
+ // vites atarken (aracDurum.vitesGecisi) gaz kesilmiş gibi çalar.
+ const modelde=SES.arac.guncelle({acik:true,mk:c.mk,m,oran:ad.devirOrani,hizOrani:Math.abs(ad.ileri)/top,gaz:ad.vitesGecisi?0:ad.gaz});
+ E.out.gain.setTargetAtTime(modelde?0:(0.05+r*0.06+c.thr*0.04)*(moto?0.9:1),t,0.08);
+ // lastik: fren kilidi, yanlama, el freni, patinaj (ses/lastik.js; tür ve miktar skidTick'ten); zemin (asfalt, taş, çim…) ses/baglanti.js.
+ // Yeni sürüş modelinde kayma sesi lastiklerin gerçek kayma açısından (aracDurum kaymaOn/kaymaArka, ses/hesap.js kaymaSesi): lastik
+ // tutuşun sınırına gelince hafif, sınırı aşıp kayınca güçlü cıyaklar; eski modelde skidTick'in değeri olduğu gibi.
+ if(SES.lastik){const yk=ad.model==='yeni'&&SURUS.yeni,
+  L=SES_HESAP.kaymaSesi(yk?ad.kaymaOn:NaN,yk?ad.kaymaArka:NaN,yk?SURUS.yeni.lastik.tepeAci:0,Math.hypot(c.vx,c.vy),c.skid||0,c.skidTur);
+  SES.lastik.guncelle({kayma:L.kayma,tur:L.tur,hiz:Math.hypot(c.vx,c.vy),moto,zemin:typeof zeminTuru==='function'?zeminTuru(c.x,c.y,c.kat):'asfalt'});}}
 function hornSound(){const a=audio();if(!a)return;const moto=player.car&&player.car.type==='moto',bus=player.car&&player.car.m.body==='bus';engineSound2();
  const E=ENG2,t=a.currentTime;E.h1.frequency.setValueAtTime(moto?620:bus?311:415,t);E.h2.frequency.setValueAtTime(moto?740:bus?392:523,t);HORN.stop=t+0.32;HORN.held=true;}
 
@@ -3102,7 +3101,7 @@ function hornSound(){const a=audio();if(!a)return;const moto=player.car&&player.
 const RADIO={st:-1,nextT:0,step:0,bar:0,bus:null,gtr:null,mel:{n:0,left:0}};
 const m2f=m=>440*Math.pow(2,(m-69)/12);
 function rBus(){const a=AC;if(RADIO.bus)return RADIO.bus;const gn=a.createGain();gn.gain.value=0;const lp=a.createBiquadFilter();lp.type='lowpass';lp.frequency.value=7000;const hp=a.createBiquadFilter();hp.type='highpass';hp.frequency.value=70;
- const comp=a.createDynamicsCompressor();comp.threshold.value=-18;comp.ratio.value=4;gn.connect(hp);hp.connect(lp);lp.connect(comp);comp.connect(a.destination);RADIO.bus=gn;RADIO.lp=lp;
+ const comp=a.createDynamicsCompressor();comp.threshold.value=-18;comp.ratio.value=4;gn.connect(hp);hp.connect(lp);lp.connect(comp);comp.connect(SES.bus('radyo'));RADIO.bus=gn;RADIO.lp=lp;
  const gi=a.createGain();const sh=a.createWaveShaper();sh.curve=shaperCurve(40);const gl=a.createBiquadFilter();gl.type='lowpass';gl.frequency.value=2600;const go=a.createGain();go.gain.value=0.22;gi.connect(sh);sh.connect(gl);gl.connect(go);go.connect(gn);RADIO.gtr=gi;return gn;}
 function rTone(type,f,t,d,v,o={}){const a=AC,os=a.createOscillator(),gn=a.createGain();os.type=type;os.frequency.setValueAtTime(o.from||f,t);if(o.from)os.frequency.exponentialRampToValueAtTime(f,t+(o.glide||0.06));
  if(o.det)os.detune.value=o.det;let node=os;if(o.cut){const fl=a.createBiquadFilter();fl.type=o.ft||'lowpass';fl.frequency.value=o.cut;fl.Q.value=o.q||0.8;os.connect(fl);node=fl;}
@@ -3176,15 +3175,16 @@ function chaseYT(){if(CHASE.ytTried)return;CHASE.ytTried=true;
 function chaseSongPlaying(){return CHASE.on&&((CHASE.src==='file'&&CHASE.el&&!CHASE.el.paused)||(CHASE.src==='yt'&&CHASE.ytState===1));}
 setInterval(()=>{if(MODE==='world'&&!CHASE.el)chaseFile(); // dosya var mı diye erkenden yokla
  if(!CHASE.el)return;if(Math.floor(wanted)<1)CHASE.kapali=false; // kovalamaca tamamen bitince kapatma da sıfırlanır
- const want=Math.floor(wanted)>=1&&T-chaseSeenT<CHASE_KAYIP&&!CHASE.kapali&&MODE!=='title'&&MODE!=='loading';
+ const want=Math.floor(wanted)>=1&&T-chaseSeenT<CHASE_KAYIP&&!CHASE.kapali&&SES.secenek('kovalamacaMuzigi')&&MODE!=='title'&&MODE!=='loading'; // menü → SES: kalıcı kapatma
  if(want&&!CHASE.on){CHASE.on=true;CHASE.onT=performance.now();const bastan=CHASE.vol<0.02&&performance.now()-CHASE.offT>CHASE_SURDUR;
   if(CHASE.src!=='yt'){const a=CHASE.el;if(a.paused){if(bastan)a.currentTime=0;const pr=a.play();if(pr&&pr.catch)pr.catch(()=>{});}}
   else if(CHASE.vol<0.02||CHASE.ytState!==1)CHASE.ytPending=bastan?'bastan':'surdur';}
  if(!want&&CHASE.on){CHASE.on=false;CHASE.offT=performance.now();}
  const inMenu=MODE==='screen'&&!!scrEl.dataset.menu,tgt=CHASE.on&&!inMenu?0.9:0,rate=CHASE.on?0.12:0.022; // hızlı gir, ~2,5 sn'de kısıl
  CHASE.vol+=clamp(tgt-CHASE.vol,-rate,rate);
- if(CHASE.src==='file'){const a=CHASE.el;a.volume=clamp(CHASE.vol,0,1);if(!CHASE.on&&CHASE.vol<=0.001&&!a.paused)a.pause();}
- else if(CHASE.src==='yt'&&CHASE.ytReady){const y=CHASE.yt;y.setVolume(Math.round(clamp(CHASE.vol,0,1)*100));
+ const muzikK=SES.kazanc('muzik'); // şarkı Web Audio grafiğine girmiyor: ses ayarı çarpan olarak uygulanır
+ if(CHASE.src==='file'){const a=CHASE.el;a.volume=clamp(CHASE.vol*muzikK,0,1);if(!CHASE.on&&CHASE.vol<=0.001&&!a.paused)a.pause();}
+ else if(CHASE.src==='yt'&&CHASE.ytReady){const y=CHASE.yt;y.setVolume(Math.round(clamp(CHASE.vol*muzikK,0,1)*100));
   if(CHASE.on&&CHASE.ytPending){if(CHASE.ytPending!=='surdur')y.seekTo(0,true);CHASE.ytPending=false;y.unMute();y.playVideo();}
   if(!CHASE.on&&CHASE.vol<=0.001&&(CHASE.ytState===1||CHASE.ytState===3))y.pauseVideo();}
  const show=CHASE.src==='yt'&&!inMenu&&!CHASE.kapali&&(CHASE.on||CHASE.vol>0.001||CHASE.ytState===1);document.body.classList.toggle('ytchase',show);
@@ -3319,5 +3319,6 @@ setTimeout(()=>{try{init();}catch(e){document.getElementById('loading').innerHTM
 <script src="kahve.js" charset="utf-8"></script>
 <script src="gokyuzu.js" charset="utf-8"></script>
 <script src="bloom.js" charset="utf-8"></script>
+<script src="ses/ayar.js" charset="utf-8"></script>
 </body>
 </html>
