@@ -2563,7 +2563,8 @@ function buildHG(){const S=HG.S,w=Math.ceil(WX/S)+2,h=Math.ceil(WY/S)+2;HG.w=w;H
  // biraz yumuşat
  const B=new Float32Array(A);for(let j=1;j<h-1;j++)for(let i=1;i<w-1;i++){const k=j*w+i;if(!D[k])continue;B[k]=(A[k]*4+A[k-1]+A[k+1]+A[k-w]+A[k+w])/8;}
  // suya bitişik kara hücreleri 0: yoksa ara değerleme kıyıdaki suyu 0,5 m'ye kadar kaldırır, tekne gövdeleri ve yüzenler zeminin altında kalır
- for(let k=0;k<w*h;k++)if(D[k]&&D[k]<S*1.5)B[k]=0;
+ // (sıfırlanmamış hali HG.ham: yolyuzey.js sahil yolunu bununla düzler, yoksa yol bu hücrelerden geçerken çukura düşer)
+ HG.ham=new Float32Array(B);for(let k=0;k<w*h;k++)if(D[k]&&D[k]<S*1.5)B[k]=0;
  HG.a=B;}
 // hAt0: yalnız arazi (zemin döşemesi bununla kurulur). hAt: arazi + köprü güvertesi (kopruler.js KOPRUH'u kurar)
 let KOPRUH=null;
@@ -2615,7 +2616,8 @@ function buildGround(i,j){const GPX=(window.KALITE&&KALITE.p.zeminPx)||4,S=TS*GP
  x.strokeStyle='#6f6552';x.lineWidth=1.2;x.stroke(LANDPATH);
  if(t.arrows){x.fillStyle='rgba(255,255,255,0.35)';x.beginPath();for(const a of t.arrows){const cc=Math.cos(a[2]),ss=Math.sin(a[2]);x.moveTo(a[0]+cc*1.3,a[1]+ss*1.3);x.lineTo(a[0]-cc*0.7-ss*0.7,a[1]-ss*0.7+cc*0.7);x.lineTo(a[0]-cc*0.7+ss*0.7,a[1]-ss*0.7-cc*0.7);x.closePath();}x.fill();}
  const tex=new THREE.CanvasTexture(c);tex.anisotropy=R3.maxAniso;
- const NS=32,geo=new THREE.PlaneGeometry(TS,TS,NS,NS).rotateX(-Math.PI/2),pa=geo.attributes.position;for(let k=0;k<pa.count;k++){const gx=pa.getX(k)+i*TS+TS/2,gz=pa.getZ(k)+j*TS+TS/2;pa.setY(k,hAt0(gx,gz));}geo.computeVertexNormals();
+ // 4 m'de bir köşe: yolyuzey.js'in düzlediği yol yüzeyi 4 m'lik düğümlerden; seyrek ağda yol kenarı görünenle fizikte ayrışırdı
+ const NS=64,geo=new THREE.PlaneGeometry(TS,TS,NS,NS).rotateX(-Math.PI/2),pa=geo.attributes.position;for(let k=0;k<pa.count;k++){const gx=pa.getX(k)+i*TS+TS/2,gz=pa.getZ(k)+j*TS+TS/2;pa.setY(k,hAt0(gx,gz));}geo.computeVertexNormals();
  const m=new THREE.Mesh(geo,new THREE.MeshLambertMaterial({map:tex,color:0xd0d0d0}));m.position.set(i*TS+TS/2,0,j*TS+TS/2);m.receiveShadow=true;
  R3.scene.add(m);if(boya3)YOLCIZGI.kur(m,i,j);return m;}
 
@@ -3270,6 +3272,7 @@ function init(){
  requestAnimationFrame(loop);}
 setTimeout(()=>{try{init();}catch(e){document.getElementById('loading').innerHTML='Hata<small>'+e.message+'</small>';console.error(e);}},40);
 </script>
+<script src="yolyuzey.js" charset="utf-8"></script>
 <script src="mmo.js" charset="utf-8"></script>
 <script src="envanter.js" charset="utf-8"></script>
 <script src="sokak.js" charset="utf-8"></script>
@@ -3302,6 +3305,8 @@ setTimeout(()=>{try{init();}catch(e){document.getElementById('loading').innerHTM
 <script src="donati.js" charset="utf-8"></script>
 <script src="zemin.js" charset="utf-8"></script>
 <script src="yolcizgi.js" charset="utf-8"></script>
+<script src="asfalt.js" charset="utf-8"></script>
+<script src="bordur.js" charset="utf-8"></script>
 <script src="agaclar.js" charset="utf-8"></script>
 <script src="suspansiyon.js" charset="utf-8"></script>
 <script src="surus-panel.js" charset="utf-8"></script>
